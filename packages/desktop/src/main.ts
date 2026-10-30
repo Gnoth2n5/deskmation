@@ -107,6 +107,7 @@ async function startN8nBackend(port: number): Promise<void> {
 
 	const env = {
 		...process.env,
+		ELECTRON_RUN_AS_NODE: '1',
 		N8N_PORT: String(port),
 		N8N_LISTEN_ADDRESS: '127.0.0.1',
 		N8N_USER_FOLDER: userDataPath,
