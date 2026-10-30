@@ -190,14 +190,31 @@ function createMainWindow(): void {
 	// Hiện cửa sổ khi đã sẵn sàng
 	mainWindow.once('ready-to-show', () => {
 		mainWindow?.show();
-		// Tự động mở Chrome DevTools để xem Console & Network log khi debug
-		mainWindow?.webContents.openDevTools({ mode: 'right' });
+		// Chỉ tự động mở DevTools nếu người dùng bật biến môi trường DESKTOP_DEVTOOLS=true
+		if (process.env.DESKTOP_DEVTOOLS === 'true') {
+			mainWindow?.webContents.openDevTools({ mode: 'right' });
+		}
 	});
 
-	// Chuyển toàn bộ console log từ giao diện Vue 3 ra terminal
-	mainWindow.webContents.on('console-message', (_event, level, message) => {
-		console.log(`[Frontend Console] ${message}`);
+	// Phím tắt F12 hoặc Ctrl+Shift+I để bật/tắt DevTools khi cần kiểm tra
+	mainWindow.webContents.on('before-input-event', (event, input) => {
+		if (input.type === 'keyDown') {
+			if (
+				input.key === 'F12' ||
+				(input.control && input.shift && input.key.toLowerCase() === 'i')
+			) {
+				mainWindow?.webContents.toggleDevTools();
+				event.preventDefault();
+			}
+		}
 	});
+
+	// Chuyển console log từ frontend ra terminal khi có biến môi trường DESKTOP_DEBUG=true
+	if (process.env.DESKTOP_DEBUG === 'true') {
+		mainWindow.webContents.on('console-message', (_event, level, message) => {
+			console.log(`[Frontend Console] ${message}`);
+		});
+	}
 
 	// Khi bấm nút X, ẩn xuống System Tray thay vì thoát ứng dụng hoàn toàn
 	mainWindow.on('close', (event) => {
@@ -259,6 +276,12 @@ function createSystemTray(): void {
 			click: () => {
 				const userDataPath = path.join(app.getPath('userData'), 'n8n_data');
 				shell.openPath(userDataPath);
+			},
+		},
+		{
+			label: 'Bật / Tắt DevTools (F12)',
+			click: () => {
+				mainWindow?.webContents.toggleDevTools();
 			},
 		},
 		{
