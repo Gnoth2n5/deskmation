@@ -3,6 +3,7 @@ import type { Repository } from '@n8n/typeorm';
 import { DataSource, In, IsNull, Not } from '@n8n/typeorm';
 
 import { BaseRepository } from './base-repository';
+import { GLOBAL_OWNER_ROLE } from '../constants';
 import { Person } from '../entities';
 import type { IPersonalizationSurveyAnswers } from '../entities/types-db';
 import { type OperationContext, TransactionRunner } from '../services/transaction';
@@ -35,6 +36,14 @@ export class PersonRepository {
 
 	async findByIdWithRole(id: string, ctx: OperationContext = {}): Promise<Person | null> {
 		return await this.table.managerFor(ctx).findOne(Person, { where: { id }, relations: ['role'] });
+	}
+
+	/** Find the global owner instance user for desktop auto-login or system operations */
+	async findOwner(): Promise<Person | null> {
+		return await this.table.findOne({
+			where: { role: { slug: GLOBAL_OWNER_ROLE.slug } },
+			relations: ['authIdentities', 'role'],
+		});
 	}
 
 	/** With the role and the auth identities, which login and SSO checks read. */

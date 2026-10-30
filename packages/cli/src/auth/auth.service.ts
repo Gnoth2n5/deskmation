@@ -211,6 +211,18 @@ export class AuthService {
 				}
 			}
 
+			// Desktop auto-login: if no session cookie, auto-authenticate as instance owner
+			if (!req.user && process.env.N8N_DESKTOP_AUTO_LOGIN === 'true') {
+				try {
+					const owner = await this.personRepository.findOwner();
+					if (owner) {
+						req.user = owner;
+						req.authInfo = { usedMfa: false };
+						this.issueCookie(res, owner, false);
+					}
+				} catch {}
+			}
+
 			const isPreviewMode = process.env.N8N_PREVIEW_MODE === 'true';
 			const shouldSkipAuth = (allowSkipPreviewAuth && isPreviewMode) || allowUnauthenticated;
 

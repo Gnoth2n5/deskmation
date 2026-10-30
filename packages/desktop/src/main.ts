@@ -134,6 +134,7 @@ async function startN8nBackend(port: number): Promise<void> {
 		EXECUTIONS_MODE: 'regular',
 		N8N_EXPRESSION_ENGINE: 'legacy',
 		N8N_SECURE_COOKIE: 'false',
+		N8N_DESKTOP_AUTO_LOGIN: 'true',
 		N8N_RUNNERS_BROKER_PORT: String(port + 1),
 		N8N_LOG_LEVEL: 'debug',
 		N8N_DIAGNOSTICS_ENABLED: 'false',
