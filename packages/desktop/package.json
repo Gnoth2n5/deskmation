@@ -1,0 +1,25 @@
+{
+  "name": "@n8n/desktop",
+  "version": "2.46.0",
+  "private": true,
+  "description": "Deskmation - n8n Desktop Application for Windows, macOS and Linux",
+  "main": "dist/main.js",
+  "scripts": {
+    "clean": "rimraf dist",
+    "build": "tsc && node -e \"require('fs').copyFileSync('src/splash.html', 'dist/splash.html')\"",
+    "watch": "tsc -w",
+    "start": "pnpm run build && electron .",
+    "package:dir": "pnpm run build && electron-builder --dir",
+    "package:win": "pnpm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "n8n": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "rimraf": "^5.0.5",
+    "typescript": "catalog:typescript"
+  }
+}
