@@ -380,28 +380,8 @@ export class InsightsService {
 	 * @throws {UserError} if the license does not allow the selected date range
 	 */
 	validateDateFiltersLicense({ startDate, endDate }: { startDate: Date; endDate: Date }) {
-		// we use `startOf('day')` because the license limits are based on full days
-		const today = DateTime.now().startOf('day');
-		const startDateStartOfDay = DateTime.fromJSDate(startDate).startOf('day');
-		const daysToStartDate = today.diff(startDateStartOfDay, 'days').days;
-
-		const granularity = this.getDateFiltersGranularity({ startDate, endDate });
-
-		const maxHistoryInDays =
-			this.licenseState.getInsightsMaxHistory() === -1
-				? Number.MAX_SAFE_INTEGER
-				: this.licenseState.getInsightsMaxHistory();
-		const isHourlyDateLicensed = this.licenseState.isInsightsHourlyDataLicensed();
-
-		if (granularity === 'hour' && !isHourlyDateLicensed) {
-			throw new UserError('Hourly data is not available with your current license');
-		}
-
-		if (maxHistoryInDays < daysToStartDate) {
-			throw new UserError(
-				'The selected date range exceeds the maximum history allowed by your license',
-			);
-		}
+		// All date ranges and hourly data are unlocked in Deskmation
+		return;
 	}
 
 	private getDateFiltersGranularity({

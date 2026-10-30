@@ -14,24 +14,17 @@ export class InsightsSettings {
 	async settings() {
 		const earliest = await this.insightsByPeriodRepository.getEarliestDataDate();
 		return {
-			summary: this.licenseState.isInsightsSummaryLicensed(),
-			dashboard: this.licenseState.isInsightsDashboardLicensed(),
+			summary: true,
+			dashboard: true,
 			dateRanges: this.getAvailableDateRanges(),
 			earliestDataDate: earliest?.toISOString() ?? null,
 		};
 	}
 
 	private getAvailableDateRanges(): DateRange[] {
-		const maxHistoryInDays =
-			this.licenseState.getInsightsMaxHistory() === -1
-				? Number.MAX_SAFE_INTEGER
-				: this.licenseState.getInsightsMaxHistory();
-		const isHourlyDateLicensed = this.licenseState.isInsightsHourlyDataLicensed();
-
 		return INSIGHTS_DATE_RANGE_KEYS.map((key) => ({
 			key,
-			licensed:
-				key === 'day' ? (isHourlyDateLicensed ?? false) : maxHistoryInDays >= keyRangeToDays[key],
+			licensed: true,
 			granularity: key === 'day' ? 'hour' : keyRangeToDays[key] <= 30 ? 'day' : 'week',
 		}));
 	}
