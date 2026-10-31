@@ -51,6 +51,14 @@ const fallbackNodesList: NodeDescriptor[] = [
     outputs: ['main'],
   },
   {
+    type: 'deskmation.code',
+    name: 'Code (JavaScript)',
+    category: 'action',
+    description: 'Thực thi mã JS để xử lý dữ liệu ($input)',
+    icon: 'code',
+    outputs: ['main'],
+  },
+  {
     type: 'deskmation.fileSystem',
     name: 'File System',
     category: 'action',
@@ -141,7 +149,7 @@ export default function App() {
 
   // Chuyển đổi Workflow Model sang React Flow Nodes & Edges
   const loadWorkflowToCanvas = (wf: Workflow) => {
-    const flowNodes: Node[] = wf.nodes.map((n) => ({
+    const flowNodes: Node[] = (wf.nodes || []).map((n) => ({
       id: n.id,
       type: 'custom',
       position: { x: n.position.x, y: n.position.y },
@@ -174,6 +182,7 @@ export default function App() {
 
     setNodes(flowNodes);
     setEdges(flowEdges);
+    setSelectedNode(null);
   };
 
   const onNodesChange: OnNodesChange = useCallback(
@@ -264,6 +273,58 @@ export default function App() {
       ...prev,
       nodes: [...prev.nodes, newNodeData],
     }));
+  };
+
+  // Export workflow ra định dạng file JSON (tương thích n8n)
+  const handleExportWorkflow = () => {
+    const newConnections: Record<string, Record<string, any[][]>> = {};
+    edges.forEach((edge) => {
+      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
+      if (!newConnections[edge.source]) {
+        newConnections[edge.source] = { main: [] };
+      }
+      while (newConnections[edge.source].main.length <= outputIndex) {
+        newConnections[edge.source].main.push([]);
+      }
+      newConnections[edge.source].main[outputIndex].push({
+        node: edge.target,
+        type: 'main',
+        index: 0,
+      });
+    });
+
+    const exportData: Workflow = {
+      ...workflow,
+      nodes: nodes.map((n) => ({
+        ...((n.data as any)?.nodeData || {}),
+        position: n.position,
+      })),
+      connections: newConnections,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `${(workflow.name || 'workflow').toLowerCase().replace(/\s+/g, '_')}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+  };
+
+  // Import workflow từ file JSON
+  const handleImportWorkflow = (jsonText: string) => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (parsed.nodes && Array.isArray(parsed.nodes)) {
+        setWorkflow(parsed);
+        loadWorkflowToCanvas(parsed);
+      } else {
+        alert('File JSON không hợp lệ: Không tìm thấy mảng nodes.');
+      }
+    } catch (err: any) {
+      alert('Không thể phân tích cú pháp file JSON: ' + err.message);
+    }
   };
 
   // Chạy workflow và cập nhật kết quả
@@ -378,6 +439,8 @@ export default function App() {
         onNameChange={(name) => setWorkflow((w) => ({ ...w, name }))}
         onRun={handleRunWorkflow}
         isRunning={isRunning}
+        onExport={handleExportWorkflow}
+        onImport={handleImportWorkflow}
       />
 
       <div className="flex flex-1 w-full h-[calc(100vh-3.5rem)] relative overflow-hidden">
@@ -397,12 +460,13 @@ export default function App() {
           {selectedNode && (
             <PropertyPanel
               node={selectedNode}
+              nodeResult={executionResult?.nodeResults?.[selectedNode.id]}
               onClose={() => setSelectedNode(null)}
               onUpdate={handleUpdateNode}
             />
           )}
 
-          {/* Panel hiển thị kết quả JSON sau khi chạy xong */}
+          {/* Panel hiển thị kết quả JSON tổng sau khi chạy xong */}
           {executionResult && (
             <div className="absolute bottom-4 right-4 max-w-lg max-h-72 w-full bg-slate-900/95 border border-slate-700/80 rounded-xl shadow-2xl backdrop-blur-md p-4 flex flex-col gap-2 z-20">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
