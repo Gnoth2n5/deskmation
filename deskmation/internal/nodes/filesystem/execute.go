@@ -13,6 +13,26 @@ import (
 	"deskmation/internal/model"
 )
 
+func copyFile(src, dst string) (int64, error) {
+	srcFile, err := os.Open(src)
+	if err != nil {
+		return 0, fmt.Errorf("không thể mở file nguồn '%s': %w", src, err)
+	}
+	defer srcFile.Close()
+
+	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+		return 0, fmt.Errorf("không thể tạo thư mục đích: %w", err)
+	}
+
+	dstFile, err := os.Create(dst)
+	if err != nil {
+		return 0, fmt.Errorf("không thể tạo file đích '%s': %w", dst, err)
+	}
+	defer dstFile.Close()
+
+	return io.Copy(dstFile, srcFile)
+}
+
 // Execute thực hiện các thao tác tệp tin Text, Binary và Thư mục
 func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	var currentItem model.Item
@@ -25,15 +45,9 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	destPath, _ := node.Parameters["destinationPath"].(string)
 	content, _ := node.Parameters["content"].(string)
 
-	if evalPath, err := expr.EvaluateString(filePath, currentItem, inputItems, execCtx); err == nil && evalPath != "" {
-		filePath = evalPath
-	}
-	if evalDest, err := expr.EvaluateString(destPath, currentItem, inputItems, execCtx); err == nil && evalDest != "" {
-		destPath = evalDest
-	}
-	if evalContent, err := expr.EvaluateString(content, currentItem, inputItems, execCtx); err == nil {
-		content = evalContent
-	}
+	filePath, _ = expr.EvaluateString(filePath, currentItem, inputItems, execCtx)
+	destPath, _ = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
+	content, _ = expr.EvaluateString(content, currentItem, inputItems, execCtx)
 
 	if filePath == "" {
 		return nil, fmt.Errorf("đường dẫn tệp/thư mục (filePath) không được để trống")
@@ -124,23 +138,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 			return nil, fmt.Errorf("không tìm thấy dữ liệu nhị phân (binary.data) từ node trước để ghi ra đĩa")
 		}
 
-		srcFile, err := os.Open(binData.FilePath)
-		if err != nil {
-			return nil, fmt.Errorf("không thể mở file nguồn tạm '%s': %w", binData.FilePath, err)
-		}
-		defer srcFile.Close()
-
-		if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục đích: %w", err)
-		}
-
-		dstFile, err := os.Create(filePath)
-		if err != nil {
-			return nil, fmt.Errorf("không thể tạo file đích '%s': %w", filePath, err)
-		}
-		defer dstFile.Close()
-
-		written, err := io.Copy(dstFile, srcFile)
+		written, err := copyFile(binData.FilePath, filePath)
 		if err != nil {
 			return nil, fmt.Errorf("lỗi sao chép dữ liệu nhị phân: %w", err)
 		}
@@ -206,23 +204,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 			return nil, fmt.Errorf("đường dẫn đích (destinationPath) không được để trống khi sao chép")
 		}
 
-		srcFile, err := os.Open(filePath)
-		if err != nil {
-			return nil, fmt.Errorf("không thể mở file nguồn '%s': %w", filePath, err)
-		}
-		defer srcFile.Close()
-
-		if err := os.MkdirAll(filepath.Dir(destPath), 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục đích: %w", err)
-		}
-
-		dstFile, err := os.Create(destPath)
-		if err != nil {
-			return nil, fmt.Errorf("không thể tạo file đích '%s': %w", destPath, err)
-		}
-		defer dstFile.Close()
-
-		written, err := io.Copy(dstFile, srcFile)
+		written, err := copyFile(filePath, destPath)
 		if err != nil {
 			return nil, fmt.Errorf("lỗi sao chép file: %w", err)
 		}

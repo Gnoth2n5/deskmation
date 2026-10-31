@@ -35,6 +35,34 @@ func (m *Manager) SetNotifier(fn func(title, msg string)) {
 	m.notifier = fn
 }
 
+func (m *Manager) notify(prefix, wfName string, err error, res *model.ExecutionResult, successMsg string) {
+	m.mu.Lock()
+	notifier := m.notifier
+	m.mu.Unlock()
+	if notifier == nil {
+		return
+	}
+	if err != nil {
+		notifier(fmt.Sprintf("%s: %s Thất bại", prefix, wfName), err.Error())
+	} else if res != nil && res.Status == "error" {
+		notifier(fmt.Sprintf("%s: %s Lỗi", prefix, wfName), res.Error)
+	} else {
+		notifier(fmt.Sprintf("%s: %s Hoàn tất", prefix, wfName), successMsg)
+	}
+}
+
+func flatten(values map[string][]string) map[string]interface{} {
+	res := make(map[string]interface{}, len(values))
+	for k, v := range values {
+		if len(v) == 1 {
+			res[k] = v[0]
+		} else {
+			res[k] = v
+		}
+	}
+	return res
+}
+
 // NewManager khởi tạo TriggerManager với cổng webhook và engine
 func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string) *Manager {
 	if webhookAddr == "" {
@@ -140,19 +168,7 @@ func (m *Manager) ReloadWorkflows() {
 					if err == nil && m.storage != nil && res != nil {
 						_ = m.storage.SaveExecution(res)
 					}
-
-					m.mu.Lock()
-					notifier := m.notifier
-					m.mu.Unlock()
-					if notifier != nil {
-						if err != nil {
-							notifier(fmt.Sprintf("Cron: %s Thất bại", targetWf.Name), err.Error())
-						} else if res != nil && res.Status == "error" {
-							notifier(fmt.Sprintf("Cron: %s Lỗi", targetWf.Name), res.Error)
-						} else {
-							notifier(fmt.Sprintf("Cron: %s Hoàn tất", targetWf.Name), "Workflow chạy định kỳ thành công")
-						}
-					}
+					m.notify("Cron", targetWf.Name, err, res, "Workflow chạy định kỳ thành công")
 				})
 
 				if err == nil {
@@ -208,25 +224,8 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 			bodyData = map[string]interface{}{}
 		}
 
-		// Headers
-		headers := make(map[string]interface{})
-		for k, v := range r.Header {
-			if len(v) == 1 {
-				headers[k] = v[0]
-			} else {
-				headers[k] = v
-			}
-		}
-
-		// Query Params
-		query := make(map[string]interface{})
-		for k, v := range r.URL.Query() {
-			if len(v) == 1 {
-				query[k] = v[0]
-			} else {
-				query[k] = v
-			}
-		}
+		headers := flatten(r.Header)
+		query := flatten(r.URL.Query())
 
 		// Tìm workflow khớp với webhook path
 		if m.storage == nil {
@@ -299,19 +298,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		if result != nil && m.storage != nil {
 			_ = m.storage.SaveExecution(result)
 		}
-
-		m.mu.Lock()
-		notifier := m.notifier
-		m.mu.Unlock()
-		if notifier != nil {
-			if err != nil {
-				notifier(fmt.Sprintf("Webhook: %s Thất bại", targetWorkflow.Name), err.Error())
-			} else if result != nil && result.Status == "error" {
-				notifier(fmt.Sprintf("Webhook: %s Lỗi", targetWorkflow.Name), result.Error)
-			} else {
-				notifier(fmt.Sprintf("Webhook: %s Hoàn tất", targetWorkflow.Name), fmt.Sprintf("Nhận request %s %s thành công", r.Method, r.URL.Path))
-			}
-		}
+		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Nhận request %s %s thành công", r.Method, r.URL.Path))
 
 		w.Header().Set("Content-Type", "application/json")
 		if err != nil {

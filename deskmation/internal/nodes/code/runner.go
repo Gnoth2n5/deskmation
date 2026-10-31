@@ -61,6 +61,16 @@ func setupVM(vm *goja.Runtime, execCtx *model.ExecutionContext, nodeID string) {
 	_ = vm.Set("$now", nowObj)
 }
 
+func normalizeItem(val interface{}, bin map[string]model.BinaryData) model.Item {
+	if m, ok := val.(map[string]interface{}); ok {
+		if innerJSON, ok := m["json"].(map[string]interface{}); ok {
+			return model.Item{JSON: innerJSON, Binary: bin}
+		}
+		return model.Item{JSON: m, Binary: bin}
+	}
+	return model.Item{JSON: map[string]interface{}{"value": val}, Binary: bin}
+}
+
 // Execute khởi tạo môi trường Goja và chạy mã JavaScript
 func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	jsCode, _ := node.Parameters["jsCode"].(string)
@@ -82,15 +92,10 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 	})
 	defer stopTimer.Stop()
 
-	stopCtxWatch := make(chan struct{})
-	defer close(stopCtxWatch)
-	go func() {
-		select {
-		case <-ctx.Done():
-			vm.Interrupt(ctx.Err())
-		case <-stopCtxWatch:
-		}
-	}()
+	stopCtxWatch := context.AfterFunc(ctx, func() {
+		vm.Interrupt(ctx.Err())
+	})
+	defer stopCtxWatch()
 
 	wrappedScript := fmt.Sprintf("(function() {\n%s\n})()", jsCode)
 
@@ -112,40 +117,21 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 
 			exported := val.Export()
 			if exported == nil {
-				// Nếu user cập nhật trực tiếp $json mà không có câu lệnh return
 				if v := vm.Get("$json"); v != nil {
 					if m, ok := v.Export().(map[string]interface{}); ok && len(m) > 0 {
 						outputItems = append(outputItems, model.Item{JSON: m, Binary: it.Binary})
-						continue
 					}
 				}
 				continue
 			}
 
 			switch v := exported.(type) {
-			case map[string]interface{}:
-				if innerJSON, ok := v["json"].(map[string]interface{}); ok {
-					outputItems = append(outputItems, model.Item{JSON: innerJSON, Binary: it.Binary})
-				} else {
-					outputItems = append(outputItems, model.Item{JSON: v, Binary: it.Binary})
-				}
 			case []interface{}:
 				for _, raw := range v {
-					if m, ok := raw.(map[string]interface{}); ok {
-						if innerJSON, ok := m["json"].(map[string]interface{}); ok {
-							outputItems = append(outputItems, model.Item{JSON: innerJSON, Binary: it.Binary})
-						} else {
-							outputItems = append(outputItems, model.Item{JSON: m, Binary: it.Binary})
-						}
-					} else {
-						outputItems = append(outputItems, model.Item{JSON: map[string]interface{}{"value": raw}, Binary: it.Binary})
-					}
+					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
 				}
 			default:
-				outputItems = append(outputItems, model.Item{
-					JSON:   map[string]interface{}{"result": v},
-					Binary: it.Binary,
-				})
+				outputItems = append(outputItems, normalizeItem(v, it.Binary))
 			}
 		}
 
@@ -196,32 +182,16 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 			if i < len(inputItems) {
 				bin = inputItems[i].Binary
 			}
-			if m, ok := raw.(map[string]interface{}); ok {
-				if innerJSON, hasJSON := m["json"].(map[string]interface{}); hasJSON {
-					outputItems = append(outputItems, model.Item{JSON: innerJSON, Binary: bin})
-				} else {
-					outputItems = append(outputItems, model.Item{JSON: m, Binary: bin})
-				}
-			} else {
-				outputItems = append(outputItems, model.Item{JSON: map[string]interface{}{"value": raw}, Binary: bin})
-			}
-		}
-	case map[string]interface{}:
-		var bin map[string]model.BinaryData
-		if len(inputItems) > 0 {
-			bin = inputItems[0].Binary
-		}
-		if innerJSON, hasJSON := v["json"].(map[string]interface{}); hasJSON {
-			outputItems = append(outputItems, model.Item{JSON: innerJSON, Binary: bin})
-		} else {
-			outputItems = append(outputItems, model.Item{JSON: v, Binary: bin})
+			outputItems = append(outputItems, normalizeItem(raw, bin))
 		}
 	case nil:
 		outputItems = []model.Item{}
 	default:
-		outputItems = append(outputItems, model.Item{
-			JSON: map[string]interface{}{"result": v},
-		})
+		var bin map[string]model.BinaryData
+		if len(inputItems) > 0 {
+			bin = inputItems[0].Binary
+		}
+		outputItems = append(outputItems, normalizeItem(v, bin))
 	}
 
 	return [][]model.Item{outputItems}, nil

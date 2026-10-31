@@ -48,8 +48,8 @@ func TestSetFieldsNode_BuilderAndExpressions(t *testing.T) {
 	if outItem.JSON["greeting"] != "Hello Alice" {
 		t.Errorf("Expected greeting 'Hello Alice', got '%v'", outItem.JSON["greeting"])
 	}
-	if outItem.JSON["age"] != int64(30) {
-		t.Errorf("Expected age 30 (int64), got '%v' (%T)", outItem.JSON["age"], outItem.JSON["age"])
+	if outItem.JSON["age"] != float64(30) && outItem.JSON["age"] != int64(30) {
+		t.Errorf("Expected age 30, got '%v' (%T)", outItem.JSON["age"], outItem.JSON["age"])
 	}
 	if outItem.JSON["isActive"] != true {
 		t.Errorf("Expected isActive true (bool), got '%v' (%T)", outItem.JSON["isActive"], outItem.JSON["isActive"])

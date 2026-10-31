@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"deskmation/internal/expr"
@@ -74,21 +73,9 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 func autoCast(val string) interface{} {
 	trimmed := strings.TrimSpace(val)
-	if trimmed == "true" {
-		return true
-	}
-	if trimmed == "false" {
-		return false
-	}
-	if trimmed == "null" {
-		return nil
-	}
-	if n, err := strconv.ParseFloat(trimmed, 64); err == nil && !strings.Contains(trimmed, " ") {
-		// Nếu là số nguyên vừa vặn
-		if n == float64(int64(n)) && !strings.Contains(trimmed, ".") {
-			return int64(n)
-		}
-		return n
+	var v any
+	if json.Unmarshal([]byte(trimmed), &v) == nil {
+		return v
 	}
 	return val
 }
