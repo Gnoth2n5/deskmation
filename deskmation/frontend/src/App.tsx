@@ -27,6 +27,22 @@ const fallbackNodesList: NodeDescriptor[] = [
     outputs: ['main'],
   },
   {
+    type: 'deskmation.scheduleTrigger',
+    name: 'Schedule Trigger',
+    category: 'trigger',
+    description: 'Kích hoạt định kỳ theo Cron/Lịch trình',
+    icon: 'clock',
+    outputs: ['main'],
+  },
+  {
+    type: 'deskmation.webhookTrigger',
+    name: 'Webhook Trigger',
+    category: 'trigger',
+    description: 'Lắng nghe HTTP request cục bộ',
+    icon: 'radio',
+    outputs: ['main'],
+  },
+  {
     type: 'deskmation.httpRequest',
     name: 'HTTP Request',
     category: 'action',

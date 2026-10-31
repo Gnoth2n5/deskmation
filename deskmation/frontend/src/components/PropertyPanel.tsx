@@ -271,6 +271,55 @@ return items.map(item => ({
           </div>
         )}
 
+        {node.type === 'deskmation.scheduleTrigger' && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-slate-400 font-medium">Cron Expression</label>
+              <input
+                type="text"
+                placeholder="*/5 * * * * (mỗi 5 phút) hoặc 0 9 * * * (9h sáng)"
+                value={params.cronExpression || ''}
+                onChange={(e) => updateParam('cronExpression', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Định dạng 5 trường chuẩn Cron: phút, giờ, ngày trong tháng, tháng, ngày trong tuần.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {node.type === 'deskmation.webhookTrigger' && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-slate-400 font-medium">HTTP Method</label>
+              <select
+                value={params.httpMethod || 'POST'}
+                onChange={(e) => updateParam('httpMethod', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
+              >
+                <option value="POST">POST</option>
+                <option value="GET">GET</option>
+                <option value="ALL">ALL (Mọi method)</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-slate-400 font-medium">Webhook Path</label>
+              <input
+                type="text"
+                placeholder="/my-webhook-path"
+                value={params.path || ''}
+                onChange={(e) => updateParam('path', e.target.value)}
+                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Endpoint lắng nghe: <code className="text-sky-400">http://localhost:5678{params.path || '/webhook'}</code>
+              </p>
+            </div>
+          </div>
+        )}
+
         {node.type === 'deskmation.manualTrigger' && (
             <p className="text-slate-400 italic">
               Node này kích hoạt luồng thủ công khi bấm nút "Test Workflow" và không yêu cầu thêm tham số.

@@ -1,12 +1,16 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const getIcon = (type: string) => {
   switch (type) {
     case 'deskmation.manualTrigger':
       return <Play className="w-5 h-5 text-emerald-400" />;
+    case 'deskmation.scheduleTrigger':
+      return <Clock className="w-5 h-5 text-emerald-400" />;
+    case 'deskmation.webhookTrigger':
+      return <Radio className="w-5 h-5 text-emerald-400" />;
     case 'deskmation.httpRequest':
       return <Globe className="w-5 h-5 text-sky-400" />;
     case 'deskmation.if':
@@ -27,7 +31,10 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
     nodeData: WorkflowNode;
     status?: 'success' | 'error' | 'running';
   };
-  const isTrigger = node.nodeData?.type === 'deskmation.manualTrigger';
+  const isTrigger =
+    node.nodeData?.type === 'deskmation.manualTrigger' ||
+    node.nodeData?.type === 'deskmation.scheduleTrigger' ||
+    node.nodeData?.type === 'deskmation.webhookTrigger';
   const isIf = node.nodeData?.type === 'deskmation.if';
 
   return (

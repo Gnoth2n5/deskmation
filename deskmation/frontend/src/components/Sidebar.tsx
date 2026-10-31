@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Plus } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, Plus } from 'lucide-react';
 import { NodeDescriptor } from '../types/workflow';
 
 interface SidebarProps {
@@ -24,6 +24,10 @@ const getIcon = (type: string) => {
   switch (type) {
     case 'deskmation.manualTrigger':
       return <Play className="w-4 h-4 text-emerald-400" />;
+    case 'deskmation.scheduleTrigger':
+      return <Clock className="w-4 h-4 text-emerald-400" />;
+    case 'deskmation.webhookTrigger':
+      return <Radio className="w-4 h-4 text-emerald-400" />;
     case 'deskmation.httpRequest':
       return <Globe className="w-4 h-4 text-sky-400" />;
     case 'deskmation.if':
