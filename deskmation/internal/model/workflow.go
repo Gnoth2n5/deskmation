@@ -49,12 +49,12 @@ type Workflow struct {
 
 // NodeExecutionResult kết quả chạy của 1 node cụ thể
 type NodeExecutionResult struct {
-	NodeID    string        `json:"nodeId"`
-	NodeName  string        `json:"nodeName"`
-	Status    string        `json:"status"` // "success", "error", "skipped"
+	NodeID        string        `json:"nodeId"`
+	NodeName      string        `json:"nodeName"`
+	Status        string        `json:"status"` // "success", "error", "skipped"
 	ExecutionTime time.Duration `json:"executionTime"`
-	Data      []Item        `json:"data"`
-	Error     string        `json:"error,omitempty"`
+	Data          [][]Item      `json:"data"` // Mảng 2 chiều theo từng output port
+	Error         string        `json:"error,omitempty"`
 }
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow

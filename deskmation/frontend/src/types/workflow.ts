@@ -24,6 +24,8 @@ export interface ConnectionTarget {
   index: number;
 }
 
+// Cấu trúc connections chuẩn n8n:
+// [sourceNodeId][connectionType][outputIndex] -> Array of ConnectionTarget
 export type Connections = Record<string, Record<string, ConnectionTarget[][]>>;
 
 export interface Workflow {
@@ -42,7 +44,7 @@ export interface NodeExecutionResult {
   nodeName: string;
   status: 'success' | 'error' | 'running';
   executionTime: number; // in nanoseconds
-  data?: Item[];
+  data?: Item[][]; // Mảng 2 chiều theo từng output port
   error?: string;
 }
 
@@ -62,4 +64,5 @@ export interface NodeDescriptor {
   category: 'trigger' | 'action' | 'logic';
   description: string;
   icon: string;
+  outputs?: string[];
 }

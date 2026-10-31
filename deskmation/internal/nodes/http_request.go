@@ -29,10 +29,11 @@ func (n *HTTPRequestNode) Descriptor() NodeDescriptor {
 		Category:    "action",
 		Description: "Gửi REST API request (GET, POST, PUT, DELETE) và trả về kết quả JSON",
 		Icon:        "globe",
+		Outputs:     []string{"main"},
 	}
 }
 
-func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([]model.Item, error) {
+func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	url, _ := node.Parameters["url"].(string)
 	if url == "" {
 		url = "https://httpbin.org/json"
@@ -69,9 +70,11 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		jsonResult["statusCode"] = resp.StatusCode
 	}
 
-	return []model.Item{
+	return [][]model.Item{
 		{
-			JSON: jsonResult,
+			{
+				JSON: jsonResult,
+			},
 		},
 	}, nil
 }

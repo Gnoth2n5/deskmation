@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Play, Globe, GitBranch, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const getIcon = (type: string) => {
@@ -9,6 +9,8 @@ const getIcon = (type: string) => {
       return <Play className="w-5 h-5 text-emerald-400" />;
     case 'deskmation.httpRequest':
       return <Globe className="w-5 h-5 text-sky-400" />;
+    case 'deskmation.if':
+      return <GitBranch className="w-5 h-5 text-amber-400" />;
     default:
       return <Play className="w-5 h-5 text-indigo-400" />;
   }
@@ -20,6 +22,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
     status?: 'success' | 'error' | 'running';
   };
   const isTrigger = node.nodeData?.type === 'deskmation.manualTrigger';
+  const isIf = node.nodeData?.type === 'deskmation.if';
 
   return (
     <div
@@ -61,12 +64,43 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
         )}
       </div>
 
-      {/* Source handle (Output) */}
-      <Handle
-        type="source"
-        position={Position.Right}
-        className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
-      />
+      {/* Source handles (Output) */}
+      {isIf ? (
+        <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-1">
+          {/* Output 0: True */}
+          <div className="relative flex items-center">
+            <Handle
+              type="source"
+              position={Position.Right}
+              id="output-0"
+              className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
+            />
+            <span className="absolute right-3 text-[10px] font-semibold text-emerald-400 pointer-events-none select-none">
+              true
+            </span>
+          </div>
+
+          {/* Output 1: False */}
+          <div className="relative flex items-center">
+            <Handle
+              type="source"
+              position={Position.Right}
+              id="output-1"
+              className="!w-3 !h-3 !bg-rose-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
+            />
+            <span className="absolute right-3 text-[10px] font-semibold text-rose-400 pointer-events-none select-none">
+              false
+            </span>
+          </div>
+        </div>
+      ) : (
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="output-0"
+          className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
+        />
+      )}
     </div>
   );
 });

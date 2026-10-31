@@ -22,6 +22,7 @@ const fallbackNodesList: NodeDescriptor[] = [
     category: 'trigger',
     description: 'Bắt đầu workflow thủ công',
     icon: 'play',
+    outputs: ['main'],
   },
   {
     type: 'deskmation.httpRequest',
@@ -29,6 +30,15 @@ const fallbackNodesList: NodeDescriptor[] = [
     category: 'action',
     description: 'Gọi REST API và nhận kết quả JSON',
     icon: 'globe',
+    outputs: ['main'],
+  },
+  {
+    type: 'deskmation.if',
+    name: 'If Condition',
+    category: 'logic',
+    description: 'Rẽ nhánh True / False theo điều kiện',
+    icon: 'git-branch',
+    outputs: ['true', 'false'],
   },
 ];
 
@@ -42,7 +52,7 @@ const fallbackWorkflow: Workflow = {
       name: 'Manual Trigger',
       type: 'deskmation.manualTrigger',
       typeVersion: 1,
-      position: { x: 120, y: 220 },
+      position: { x: 100, y: 220 },
       parameters: {},
     },
     {
@@ -50,16 +60,31 @@ const fallbackWorkflow: Workflow = {
       name: 'HTTP Request',
       type: 'deskmation.httpRequest',
       typeVersion: 1,
-      position: { x: 480, y: 220 },
+      position: { x: 400, y: 220 },
       parameters: {
         url: 'https://httpbin.org/json',
         method: 'GET',
+      },
+    },
+    {
+      id: 'node_3',
+      name: 'Check Status',
+      type: 'deskmation.if',
+      typeVersion: 1,
+      position: { x: 700, y: 220 },
+      parameters: {
+        field: 'statusCode',
+        operation: 'equals',
+        value: '200',
       },
     },
   ],
   connections: {
     node_1: {
       main: [[{ node: 'node_2', type: 'main', index: 0 }]],
+    },
+    node_2: {
+      main: [[{ node: 'node_3', type: 'main', index: 0 }]],
     },
   },
 };
@@ -110,14 +135,18 @@ export default function App() {
     const flowEdges: Edge[] = [];
     Object.entries(wf.connections || {}).forEach(([sourceNode, outputMap]) => {
       Object.entries(outputMap).forEach(([outputType, targetLists]) => {
-        targetLists.forEach((targets) => {
+        targetLists.forEach((targets, outputIndex) => {
           targets.forEach((target) => {
             flowEdges.push({
-              id: `e-${sourceNode}-${target.node}`,
+              id: `e-${sourceNode}-${outputIndex}-${target.node}`,
               source: sourceNode,
+              sourceHandle: `output-${outputIndex}`,
               target: target.node,
               animated: true,
-              style: { stroke: '#38bdf8', strokeWidth: 2 },
+              style: {
+                stroke: outputIndex === 1 ? '#f43f5e' : '#38bdf8',
+                strokeWidth: 2,
+              },
             });
           });
         });
@@ -140,12 +169,16 @@ export default function App() {
 
   const onConnect: OnConnect = useCallback(
     (connection) => {
+      const isFalseBranch = connection.sourceHandle === 'output-1';
       setEdges((eds) =>
         addEdge(
           {
             ...connection,
             animated: true,
-            style: { stroke: '#38bdf8', strokeWidth: 2 },
+            style: {
+              stroke: isFalseBranch ? '#f43f5e' : '#38bdf8',
+              strokeWidth: 2,
+            },
           },
           eds
         )
@@ -188,13 +221,17 @@ export default function App() {
     setIsRunning(true);
     setExecutionResult(null);
 
-    // Cập nhật cấu trúc connections từ edges hiện tại
+    // Cập nhật cấu trúc connections n8n chuẩn đa cổng ra
     const newConnections: Record<string, Record<string, any[][]>> = {};
     edges.forEach((edge) => {
+      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
       if (!newConnections[edge.source]) {
-        newConnections[edge.source] = { main: [[]] };
+        newConnections[edge.source] = { main: [] };
       }
-      newConnections[edge.source].main[0].push({
+      while (newConnections[edge.source].main.length <= outputIndex) {
+        newConnections[edge.source].main.push([]);
+      }
+      newConnections[edge.source].main[outputIndex].push({
         node: edge.target,
         type: 'main',
         index: 0,
@@ -239,14 +276,24 @@ export default function App() {
               nodeName: 'Manual Trigger',
               status: 'success',
               executionTime: 1200000,
-              data: [{ json: { triggered: true, timestamp: new Date().toISOString() } }],
+              data: [[{ json: { triggered: true, timestamp: new Date().toISOString() } }]],
             },
             node_2: {
               nodeId: 'node_2',
               nodeName: 'HTTP Request',
               status: 'success',
               executionTime: 180000000,
-              data: [{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }],
+              data: [[{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }]],
+            },
+            node_3: {
+              nodeId: 'node_3',
+              nodeName: 'Check Status',
+              status: 'success',
+              executionTime: 500000,
+              data: [
+                [{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }], // Cổng True có data
+                [], // Cổng False rỗng
+              ],
             },
           },
         };

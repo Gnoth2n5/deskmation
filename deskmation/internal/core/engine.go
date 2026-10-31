@@ -9,7 +9,7 @@ import (
 	"deskmation/internal/nodes"
 )
 
-// Engine bộ máy thực thi workflow theo mô hình đồ thị DAG
+// Engine bộ máy thực thi workflow theo mô hình đồ thị DAG đa cổng ra
 type Engine struct {
 	registry *nodes.Registry
 }
@@ -20,7 +20,7 @@ func NewEngine(registry *nodes.Registry) *Engine {
 	}
 }
 
-// Execute chạy một workflow hoàn chỉnh
+// Execute chạy một workflow hoàn chỉnh với khả năng định tuyến đa cổng ra
 func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.ExecutionResult, error) {
 	startTime := time.Now()
 	result := &model.ExecutionResult{
@@ -88,14 +88,14 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 			break
 		}
 
-		// Lấy dữ liệu từ các node trước đó (nếu có)
+		// Lấy dữ liệu từ đúng cổng ra của các node cha nối tới currNodeID
 		var inputData []model.Item
 		for srcID, targetsByType := range wf.Connections {
 			for _, targetLists := range targetsByType {
-				for _, targets := range targetLists {
+				for outputIdx, targets := range targetLists {
 					for _, t := range targets {
 						if t.Node == currNodeID {
-							prevOutput := execCtx.GetNodeOutput(srcID)
+							prevOutput := execCtx.GetNodeOutput(srcID, outputIdx)
 							inputData = append(inputData, prevOutput...)
 						}
 					}
@@ -104,7 +104,7 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 		}
 
 		nodeStart := time.Now()
-		outputItems, err := handler.Execute(ctx, execCtx, &currNode, inputData)
+		outputData, err := handler.Execute(ctx, execCtx, &currNode, inputData)
 		nodeDuration := time.Since(nodeStart)
 
 		if err != nil {
@@ -120,23 +120,26 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 			break
 		}
 
-		// Lưu kết quả và tiếp tục
-		execCtx.SetNodeOutput(currNodeID, outputItems)
+		// Lưu kết quả ra mảng 2 chiều theo từng output port
+		execCtx.SetNodeOutput(currNodeID, outputData)
 		result.NodeResults[currNodeID] = model.NodeExecutionResult{
 			NodeID:        currNodeID,
 			NodeName:      currNode.Name,
 			Status:        "success",
 			ExecutionTime: nodeDuration,
-			Data:          outputItems,
+			Data:          outputData,
 		}
 
-		// Đưa các node đích tiếp theo vào queue
-		if nextTargets, ok := wf.Connections[currNodeID]; ok {
-			for _, targetLists := range nextTargets {
-				for _, targets := range targetLists {
-					for _, t := range targets {
-						if !visited[t.Node] {
-							queue = append(queue, t.Node)
+		// Kích hoạt các node tiếp theo DỰA TRÊN CỔNG RA CÓ DỮ LIỆU
+		if typeConnections, ok := wf.Connections[currNodeID]; ok {
+			for _, targetLists := range typeConnections {
+				for outputIdx, targets := range targetLists {
+					// Chỉ kích hoạt nhánh này nếu cổng ra đó có dữ liệu (theo chuẩn n8n)
+					if outputIdx < len(outputData) && len(outputData[outputIdx]) > 0 {
+						for _, t := range targets {
+							if !visited[t.Node] {
+								queue = append(queue, t.Node)
+							}
 						}
 					}
 				}

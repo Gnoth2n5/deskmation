@@ -35,7 +35,7 @@ export namespace model {
 	    nodeName: string;
 	    status: string;
 	    executionTime: number;
-	    data: Item[];
+	    data: Item[][];
 	    error?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -230,6 +230,7 @@ export namespace nodes {
 	    category: string;
 	    description: string;
 	    icon: string;
+	    outputs: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new NodeDescriptor(source);
@@ -242,6 +243,7 @@ export namespace nodes {
 	        this.category = source["category"];
 	        this.description = source["description"];
 	        this.icon = source["icon"];
+	        this.outputs = source["outputs"];
 	    }
 	}
 

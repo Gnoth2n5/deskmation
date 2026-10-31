@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Globe, Plus } from 'lucide-react';
+import { Play, Globe, GitBranch, Plus } from 'lucide-react';
 import { NodeDescriptor } from '../types/workflow';
 
 interface SidebarProps {
@@ -13,6 +13,8 @@ const getCategoryBadge = (category: string) => {
       return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Trigger</span>;
     case 'action':
       return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">Action</span>;
+    case 'logic':
+      return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Logic</span>;
     default:
       return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Node</span>;
   }
@@ -24,6 +26,8 @@ const getIcon = (type: string) => {
       return <Play className="w-4 h-4 text-emerald-400" />;
     case 'deskmation.httpRequest':
       return <Globe className="w-4 h-4 text-sky-400" />;
+    case 'deskmation.if':
+      return <GitBranch className="w-4 h-4 text-amber-400" />;
     default:
       return <Play className="w-4 h-4 text-indigo-400" />;
   }
