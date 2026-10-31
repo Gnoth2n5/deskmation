@@ -7,4 +7,8 @@ export function GetAvailableNodes():Promise<Array<nodes.NodeDescriptor>>;
 
 export function GetDefaultWorkflow():Promise<model.Workflow>;
 
+export function ListWorkflows():Promise<Array<model.Workflow>>;
+
 export function RunWorkflow(arg1:model.Workflow):Promise<model.ExecutionResult>;
+
+export function SaveWorkflow(arg1:model.Workflow):Promise<void>;

@@ -291,6 +291,49 @@ export default function App() {
     }));
   };
 
+  // Lưu workflow vào SQLite (hoặc localStorage trên web fallback)
+  const handleSaveWorkflow = async () => {
+    const newConnections: Record<string, Record<string, any[][]>> = {};
+    edges.forEach((edge) => {
+      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
+      if (!newConnections[edge.source]) {
+        newConnections[edge.source] = { main: [] };
+      }
+      while (newConnections[edge.source].main.length <= outputIndex) {
+        newConnections[edge.source].main.push([]);
+      }
+      newConnections[edge.source].main[outputIndex].push({
+        node: edge.target,
+        type: 'main',
+        index: 0,
+      });
+    });
+
+    const currentWf: Workflow = {
+      ...workflow,
+      nodes: nodes.map((n) => ({
+        ...((n.data as any)?.nodeData || {}),
+        position: n.position,
+      })),
+      connections: newConnections,
+      updatedAt: new Date().toISOString(),
+    };
+
+    setWorkflow(currentWf);
+
+    try {
+      // @ts-ignore
+      if (window.go?.main?.App) {
+        // @ts-ignore
+        await window.go.main.App.SaveWorkflow(currentWf);
+      } else {
+        localStorage.setItem(`wf_${currentWf.id}`, JSON.stringify(currentWf));
+      }
+    } catch (err) {
+      console.error('Lỗi lưu workflow:', err);
+    }
+  };
+
   // Export workflow ra định dạng file JSON (tương thích n8n)
   const handleExportWorkflow = () => {
     const newConnections: Record<string, Record<string, any[][]>> = {};
@@ -454,6 +497,7 @@ export default function App() {
         workflowName={workflow.name}
         onNameChange={(name) => setWorkflow((w) => ({ ...w, name }))}
         onRun={handleRunWorkflow}
+        onSave={handleSaveWorkflow}
         isRunning={isRunning}
         onExport={handleExportWorkflow}
         onImport={handleImportWorkflow}

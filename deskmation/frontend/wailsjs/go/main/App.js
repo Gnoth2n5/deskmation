@@ -10,6 +10,14 @@ export function GetDefaultWorkflow() {
   return window['go']['main']['App']['GetDefaultWorkflow']();
 }
 
+export function ListWorkflows() {
+  return window['go']['main']['App']['ListWorkflows']();
+}
+
 export function RunWorkflow(arg1) {
   return window['go']['main']['App']['RunWorkflow'](arg1);
+}
+
+export function SaveWorkflow(arg1) {
+  return window['go']['main']['App']['SaveWorkflow'](arg1);
 }

@@ -1,10 +1,11 @@
-import React, { useRef } from 'react';
-import { Play, Save, Download, Upload, Workflow as WorkflowIcon } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon } from 'lucide-react';
 
 interface HeaderProps {
   workflowName: string;
   onNameChange: (name: string) => void;
   onRun: () => void;
+  onSave: () => Promise<void>;
   isRunning: boolean;
   onExport: () => void;
   onImport: (content: string) => void;
@@ -14,11 +15,13 @@ export const Header: React.FC<HeaderProps> = ({
   workflowName,
   onNameChange,
   onRun,
+  onSave,
   isRunning,
   onExport,
   onImport,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [saved, setSaved] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -32,8 +35,13 @@ export const Header: React.FC<HeaderProps> = ({
       }
     };
     reader.readAsText(file);
-    // Reset file input value
     e.target.value = '';
+  };
+
+  const handleSaveClick = async () => {
+    await onSave();
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   };
 
   return (
@@ -80,6 +88,19 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Download className="w-3.5 h-3.5 text-emerald-400" />
           <span>Export</span>
+        </button>
+
+        <button
+          onClick={handleSaveClick}
+          title="Save to local SQLite DB"
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+            saved
+              ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
+              : 'text-slate-300 hover:text-white hover:bg-slate-900 border-slate-800'
+          }`}
+        >
+          {saved ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Save className="w-3.5 h-3.5" />}
+          <span>{saved ? 'Saved' : 'Save'}</span>
         </button>
 
         <div className="h-4 w-px bg-slate-800 mx-1" />

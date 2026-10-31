@@ -1,0 +1,158 @@
+package storage
+
+import (
+	"database/sql"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"deskmation/internal/model"
+	_ "modernc.org/sqlite"
+)
+
+// Storage quản lý lưu trữ SQLite cục bộ
+type Storage struct {
+	db *sql.DB
+}
+
+// NewStorage khởi tạo database SQLite tại đường dẫn chỉ định
+// (thường là %APPDATA%/Deskmation hoặc ~/.config/deskmation)
+func NewStorage(dbPath string) (*Storage, error) {
+	dir := filepath.Dir(dbPath)
+	if dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return nil, fmt.Errorf("không thể tạo thư mục lưu trữ: %w", err)
+		}
+	}
+
+	db, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		return nil, fmt.Errorf("không thể mở cơ sở dữ liệu SQLite: %w", err)
+	}
+
+	s := &Storage{db: db}
+	if err := s.initSchema(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("khởi tạo schema SQLite thất bại: %w", err)
+	}
+
+	return s, nil
+}
+
+// initSchema tạo các bảng cần thiết nếu chưa tồn tại
+func (s *Storage) initSchema() error {
+	query := `
+	CREATE TABLE IF NOT EXISTS workflows (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		active INTEGER NOT NULL DEFAULT 0,
+		data_json TEXT NOT NULL,
+		created_at DATETIME NOT NULL,
+		updated_at DATETIME NOT NULL
+	);
+
+	CREATE TABLE IF NOT EXISTS executions (
+		id TEXT PRIMARY KEY,
+		workflow_id TEXT NOT NULL,
+		status TEXT NOT NULL,
+		data_json TEXT NOT NULL,
+		started_at DATETIME NOT NULL,
+		finished_at DATETIME NOT NULL
+	);
+	`
+	_, err := s.db.Exec(query)
+	return err
+}
+
+// SaveWorkflow lưu hoặc cập nhật một workflow
+func (s *Storage) SaveWorkflow(wf *model.Workflow) error {
+	dataBytes, err := json.Marshal(wf)
+	if err != nil {
+		return fmt.Errorf("lỗi serialize workflow JSON: %w", err)
+	}
+
+	activeInt := 0
+	if wf.Active {
+		activeInt = 1
+	}
+
+	now := time.Now()
+	if wf.CreatedAt.IsZero() {
+		wf.CreatedAt = now
+	}
+	wf.UpdatedAt = now
+
+	query := `
+	INSERT INTO workflows (id, name, active, data_json, created_at, updated_at)
+	VALUES (?, ?, ?, ?, ?, ?)
+	ON CONFLICT(id) DO UPDATE SET
+		name = excluded.name,
+		active = excluded.active,
+		data_json = excluded.data_json,
+		updated_at = excluded.updated_at;
+	`
+	_, err = s.db.Exec(query, wf.ID, wf.Name, activeInt, string(dataBytes), wf.CreatedAt, wf.UpdatedAt)
+	return err
+}
+
+// GetWorkflow lấy workflow theo ID
+func (s *Storage) GetWorkflow(id string) (*model.Workflow, error) {
+	row := s.db.QueryRow("SELECT data_json FROM workflows WHERE id = ?", id)
+	var dataJSON string
+	if err := row.Scan(&dataJSON); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("workflow '%s' không tồn tại", id)
+		}
+		return nil, err
+	}
+
+	var wf model.Workflow
+	if err := json.Unmarshal([]byte(dataJSON), &wf); err != nil {
+		return nil, fmt.Errorf("lỗi deserialize workflow: %w", err)
+	}
+	return &wf, nil
+}
+
+// ListWorkflows lấy danh sách tóm tắt tất cả workflows
+func (s *Storage) ListWorkflows() ([]*model.Workflow, error) {
+	rows, err := s.db.Query("SELECT data_json FROM workflows ORDER BY updated_at DESC")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []*model.Workflow
+	for rows.Next() {
+		var dataJSON string
+		if err := rows.Scan(&dataJSON); err != nil {
+			continue
+		}
+		var wf model.Workflow
+		if err := json.Unmarshal([]byte(dataJSON), &wf); err == nil {
+			list = append(list, &wf)
+		}
+	}
+	return list, nil
+}
+
+// SaveExecution lưu lại lịch sử một lần thực thi
+func (s *Storage) SaveExecution(res *model.ExecutionResult) error {
+	dataBytes, err := json.Marshal(res)
+	if err != nil {
+		return fmt.Errorf("lỗi serialize execution JSON: %w", err)
+	}
+
+	query := `
+	INSERT INTO executions (id, workflow_id, status, data_json, started_at, finished_at)
+	VALUES (?, ?, ?, ?, ?, ?)
+	`
+	_, err = s.db.Exec(query, res.ExecutionID, res.WorkflowID, res.Status, string(dataBytes), res.StartedAt, res.FinishedAt)
+	return err
+}
+
+// Close đóng kết nối SQLite
+func (s *Storage) Close() error {
+	return s.db.Close()
+}
