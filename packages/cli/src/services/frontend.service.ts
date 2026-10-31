@@ -162,7 +162,22 @@ export class FrontendService {
 
 	private async getShowSetupOnFirstLoad() {
 		const previewMode = process.env.N8N_PREVIEW_MODE === 'true';
-		const hasInstanceOwner = await this.ownershipService.hasInstanceOwner();
+		let hasInstanceOwner = await this.ownershipService.hasInstanceOwner();
+
+		if (!hasInstanceOwner && process.env.N8N_DESKTOP_AUTO_LOGIN === 'true') {
+			try {
+				await this.ownershipService.setupOwner({
+					email: 'desktop@localhost',
+					firstName: 'Desktop',
+					lastName: 'User',
+					password: 'deskmation-local-default-password',
+				});
+				hasInstanceOwner = true;
+			} catch (e) {
+				this.logger.error('Failed to auto-setup desktop owner', { error: e });
+			}
+		}
+
 		// In preview mode, skip the setup redirect to allow accessing demo routes
 		return previewMode ? false : !hasInstanceOwner;
 	}

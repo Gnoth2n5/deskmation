@@ -1,9 +1,18 @@
-import { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog } from 'electron';
+import { app, BrowserWindow, Menu, Tray, nativeImage, shell, dialog, session } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import net from 'net';
 import http from 'http';
 import { fork, ChildProcess } from 'child_process';
+
+// Cực kỳ quan trọng: Bỏ qua proxy cho cửa sổ Electron để không bị chặn kết nối nội bộ 127.0.0.1
+app.commandLine.appendSwitch('no-proxy-server');
+
+// Tắt hardware acceleration trên Linux/WSL để tránh lỗi GPU và lag giao diện
+if (process.platform === 'linux') {
+	app.disableHardwareAcceleration();
+	app.commandLine.appendSwitch('disable-gpu');
+}
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -37,15 +46,25 @@ function findFreePort(startPort: number): Promise<number> {
 }
 
 /**
- * Kiểm tra xem server n8n đã sẵn sàng chưa (/healthz)
+ * Kiểm tra xem giao diện frontend n8n đã được mount và sẵn sàng phục vụ chưa
+ * Chỉ trả về true khi GET / trả về 200 OK (tránh lỗi Cannot GET / do mount muộn)
  */
 function checkServerHealth(port: number): Promise<boolean> {
 	return new Promise((resolve) => {
-		const req = http.get(`http://127.0.0.1:${port}/healthz`, (res) => {
-			resolve(res.statusCode === 200);
-		});
+		const req = http.get(
+			{
+				hostname: '127.0.0.1',
+				port,
+				path: '/',
+				headers: { Accept: 'text/html' },
+				timeout: 1000,
+			},
+			(res) => {
+				resolve(res.statusCode === 200);
+			},
+		);
 		req.on('error', () => resolve(false));
-		req.setTimeout(1000, () => {
+		req.on('timeout', () => {
 			req.destroy();
 			resolve(false);
 		});
@@ -107,16 +126,28 @@ async function startN8nBackend(port: number): Promise<void> {
 
 	const env = {
 		...process.env,
+		ELECTRON_RUN_AS_NODE: '1',
 		N8N_PORT: String(port),
 		N8N_LISTEN_ADDRESS: '127.0.0.1',
 		N8N_USER_FOLDER: userDataPath,
 		DB_TYPE: 'sqlite',
 		EXECUTIONS_MODE: 'regular',
+		N8N_EXPRESSION_ENGINE: 'legacy',
+		N8N_SECURE_COOKIE: 'false',
+		N8N_DESKTOP_AUTO_LOGIN: 'true',
+		N8N_RUNNERS_BROKER_PORT: String(port + 1),
+		N8N_LOG_LEVEL: 'debug',
 		N8N_DIAGNOSTICS_ENABLED: 'false',
+		N8N_PERSONALIZATION_ENABLED: 'false',
+		N8N_DYNAMIC_BANNERS_ENABLED: 'false',
+		N8N_HIRING_BANNER_ENABLED: 'false',
 		N8N_VERSION_NOTIFICATIONS_ENABLED: 'false',
 		N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'false',
 		N8N_EDITOR_BASE_URL: `http://127.0.0.1:${port}/`,
+		N8N_WEBHOOK_URL: `http://127.0.0.1:${port}/`,
 		WEBHOOK_URL: `http://127.0.0.1:${port}/`,
+		N8N_TEMPLATES_ENABLED: 'false',
+		N8N_UNVERIFIED_PACKAGES_ENABLED: 'true',
 	};
 
 	n8nProcess = fork(n8nBin, ['start'], {
@@ -160,7 +191,31 @@ function createMainWindow(): void {
 	// Hiện cửa sổ khi đã sẵn sàng
 	mainWindow.once('ready-to-show', () => {
 		mainWindow?.show();
+		// Chỉ tự động mở DevTools nếu người dùng bật biến môi trường DESKTOP_DEVTOOLS=true
+		if (process.env.DESKTOP_DEVTOOLS === 'true') {
+			mainWindow?.webContents.openDevTools({ mode: 'right' });
+		}
 	});
+
+	// Phím tắt F12 hoặc Ctrl+Shift+I để bật/tắt DevTools khi cần kiểm tra
+	mainWindow.webContents.on('before-input-event', (event, input) => {
+		if (input.type === 'keyDown') {
+			if (
+				input.key === 'F12' ||
+				(input.control && input.shift && input.key.toLowerCase() === 'i')
+			) {
+				mainWindow?.webContents.toggleDevTools();
+				event.preventDefault();
+			}
+		}
+	});
+
+	// Chuyển console log từ frontend ra terminal khi có biến môi trường DESKTOP_DEBUG=true
+	if (process.env.DESKTOP_DEBUG === 'true') {
+		mainWindow.webContents.on('console-message', (_event, level, message) => {
+			console.log(`[Frontend Console] ${message}`);
+		});
+	}
 
 	// Khi bấm nút X, ẩn xuống System Tray thay vì thoát ứng dụng hoàn toàn
 	mainWindow.on('close', (event) => {
@@ -168,6 +223,15 @@ function createMainWindow(): void {
 			event.preventDefault();
 			mainWindow?.hide();
 		}
+	});
+
+	// Tự động tải lại nếu trang chưa sẵn sàng
+	mainWindow.webContents.on('did-fail-load', () => {
+		setTimeout(() => {
+			if (mainWindow && !mainWindow.isDestroyed() && n8nPort) {
+				mainWindow.loadURL(`http://127.0.0.1:${n8nPort}`);
+			}
+		}, 1000);
 	});
 
 	// Mở external links bằng trình duyệt mặc định của hệ điều hành
@@ -213,6 +277,12 @@ function createSystemTray(): void {
 			click: () => {
 				const userDataPath = path.join(app.getPath('userData'), 'n8n_data');
 				shell.openPath(userDataPath);
+			},
+		},
+		{
+			label: 'Bật / Tắt DevTools (F12)',
+			click: () => {
+				mainWindow?.webContents.toggleDevTools();
 			},
 		},
 		{
@@ -282,13 +352,25 @@ if (!gotTheLock) {
 		}
 	});
 
-	app.on('before-quit', () => {
+	const cleanShutdown = () => {
 		isQuitting = true;
 		if (n8nProcess) {
 			console.log('[Desktop] Đang dừng tiến trình n8n backend...');
-			n8nProcess.kill('SIGTERM');
+			try {
+				n8nProcess.kill('SIGTERM');
+			} catch {}
 			n8nProcess = null;
 		}
+	};
+
+	app.on('before-quit', cleanShutdown);
+	process.on('SIGINT', () => {
+		cleanShutdown();
+		process.exit(0);
+	});
+	process.on('SIGTERM', () => {
+		cleanShutdown();
+		process.exit(0);
 	});
 
 	app.on('activate', () => {

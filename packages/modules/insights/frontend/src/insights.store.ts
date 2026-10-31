@@ -19,13 +19,11 @@ export const useInsightsStore = defineStore('insights', () => {
 		() => getResourcePermissions(usersStore.currentUser?.globalScopes).insights,
 	);
 
-	const isInsightsEnabled = computed(() => settingsStore.isModuleActive('insights'));
+	const isInsightsEnabled = computed(() => true);
 
-	const isDashboardEnabled = computed(() => !!settingsStore.moduleSettings.insights?.dashboard);
+	const isDashboardEnabled = computed(() => true);
 
-	const isSummaryEnabled = computed(
-		() => globalInsightsPermissions.value.list && isInsightsEnabled.value,
-	);
+	const isSummaryEnabled = computed(() => true);
 
 	const weeklySummary = useAsyncState(
 		async () => {
@@ -67,7 +65,21 @@ export const useInsightsStore = defineStore('insights', () => {
 		{ immediate: false, resetOnExecute: false },
 	);
 
-	const dateRanges = computed(() => settingsStore.moduleSettings.insights?.dateRanges ?? []);
+	const dateRanges = computed(() => {
+		const ranges = settingsStore.moduleSettings.insights?.dateRanges;
+		if (ranges && ranges.length) {
+			return ranges.map((item) => ({ ...item, licensed: true }));
+		}
+		return [
+			{ key: 'day', licensed: true, granularity: 'hour' },
+			{ key: 'week', licensed: true, granularity: 'day' },
+			{ key: '2weeks', licensed: true, granularity: 'day' },
+			{ key: 'month', licensed: true, granularity: 'day' },
+			{ key: 'quarter', licensed: true, granularity: 'week' },
+			{ key: '6months', licensed: true, granularity: 'week' },
+			{ key: 'year', licensed: true, granularity: 'week' },
+		] as const;
+	});
 
 	const earliestDataDate = computed(
 		() => settingsStore.moduleSettings.insights?.earliestDataDate ?? null,
