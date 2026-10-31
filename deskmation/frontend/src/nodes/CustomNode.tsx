@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const getIcon = (type: string) => {
@@ -11,6 +11,10 @@ const getIcon = (type: string) => {
       return <Globe className="w-5 h-5 text-sky-400" />;
     case 'deskmation.if':
       return <GitBranch className="w-5 h-5 text-amber-400" />;
+    case 'deskmation.fileSystem':
+      return <FileText className="w-5 h-5 text-purple-400" />;
+    case 'deskmation.setFields':
+      return <Edit className="w-5 h-5 text-teal-400" />;
     default:
       return <Play className="w-5 h-5 text-indigo-400" />;
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Globe, GitBranch, Plus } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Plus } from 'lucide-react';
 import { NodeDescriptor } from '../types/workflow';
 
 interface SidebarProps {
@@ -28,6 +28,10 @@ const getIcon = (type: string) => {
       return <Globe className="w-4 h-4 text-sky-400" />;
     case 'deskmation.if':
       return <GitBranch className="w-4 h-4 text-amber-400" />;
+    case 'deskmation.fileSystem':
+      return <FileText className="w-4 h-4 text-purple-400" />;
+    case 'deskmation.setFields':
+      return <Edit className="w-4 h-4 text-teal-400" />;
     default:
       return <Play className="w-4 h-4 text-indigo-400" />;
   }

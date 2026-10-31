@@ -10,6 +10,7 @@ import {
   OnNodesChange,
   OnEdgesChange,
   OnConnect,
+  NodeMouseHandler,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '../nodes/CustomNode';
@@ -24,6 +25,7 @@ interface CanvasProps {
   onNodesChange: OnNodesChange;
   onEdgesChange: OnEdgesChange;
   onConnect: OnConnect;
+  onNodeClick: NodeMouseHandler;
 }
 
 export const Canvas: React.FC<CanvasProps> = ({
@@ -32,6 +34,7 @@ export const Canvas: React.FC<CanvasProps> = ({
   onNodesChange,
   onEdgesChange,
   onConnect,
+  onNodeClick,
 }) => {
   return (
     <div className="flex-1 w-full h-full bg-slate-950 relative overflow-hidden">
@@ -41,6 +44,7 @@ export const Canvas: React.FC<CanvasProps> = ({
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        onNodeClick={onNodeClick}
         nodeTypes={nodeTypes}
         fitView
         colorMode="dark"

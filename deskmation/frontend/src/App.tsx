@@ -8,11 +8,13 @@ import {
   OnNodesChange,
   OnEdgesChange,
   OnConnect,
+  NodeMouseHandler,
 } from '@xyflow/react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
-import { NodeDescriptor, Workflow, ExecutionResult } from './types/workflow';
+import { PropertyPanel } from './components/PropertyPanel';
+import { NodeDescriptor, Workflow, WorkflowNode, ExecutionResult } from './types/workflow';
 
 // Fallback data khi chạy thử nghiệm bằng Vite trên trình duyệt web thông thường
 const fallbackNodesList: NodeDescriptor[] = [
@@ -39,6 +41,22 @@ const fallbackNodesList: NodeDescriptor[] = [
     description: 'Rẽ nhánh True / False theo điều kiện',
     icon: 'git-branch',
     outputs: ['true', 'false'],
+  },
+  {
+    type: 'deskmation.setFields',
+    name: 'Edit Fields (Set)',
+    category: 'action',
+    description: 'Gán và biến đổi các trường dữ liệu JSON',
+    icon: 'edit',
+    outputs: ['main'],
+  },
+  {
+    type: 'deskmation.fileSystem',
+    name: 'File System',
+    category: 'action',
+    description: 'Đọc/ghi tệp tin trên máy tính',
+    icon: 'file-text',
+    outputs: ['main'],
   },
 ];
 
@@ -96,6 +114,7 @@ export default function App() {
   const [edges, setEdges] = useState<Edge[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
+  const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
 
   // Khởi tạo và nạp dữ liệu từ Wails backend (hoặc fallback)
   useEffect(() => {
@@ -187,11 +206,42 @@ export default function App() {
     []
   );
 
+  const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
+    const nodeData = (node.data as any)?.nodeData;
+    if (nodeData) {
+      setSelectedNode(nodeData);
+    }
+  }, []);
+
+  const handleUpdateNode = (updatedNode: WorkflowNode) => {
+    setNodes((nds) =>
+      nds.map((n) => {
+        if (n.id === updatedNode.id) {
+          return {
+            ...n,
+            data: {
+              ...n.data,
+              nodeData: updatedNode,
+            },
+          };
+        }
+        return n;
+      })
+    );
+
+    setWorkflow((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((n) => (n.id === updatedNode.id ? updatedNode : n)),
+    }));
+
+    setSelectedNode(updatedNode);
+  };
+
   // Thêm node mới vào canvas từ Sidebar
   const handleAddNode = (nodeType: string) => {
     const desc = descriptors.find((d) => d.type === nodeType);
     const newId = `node_${Date.now()}`;
-    const newNodeData = {
+    const newNodeData: WorkflowNode = {
       id: newId,
       name: desc?.name || 'New Node',
       type: nodeType,
@@ -291,8 +341,8 @@ export default function App() {
               status: 'success',
               executionTime: 500000,
               data: [
-                [{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }], // Cổng True có data
-                [], // Cổng False rỗng
+                [{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }],
+                [],
               ],
             },
           },
@@ -340,7 +390,17 @@ export default function App() {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onNodeClick={onNodeClick}
           />
+
+          {/* Slide-over Property Panel */}
+          {selectedNode && (
+            <PropertyPanel
+              node={selectedNode}
+              onClose={() => setSelectedNode(null)}
+              onUpdate={handleUpdateNode}
+            />
+          )}
 
           {/* Panel hiển thị kết quả JSON sau khi chạy xong */}
           {executionResult && (
