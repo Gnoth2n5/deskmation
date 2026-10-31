@@ -1,0 +1,69 @@
+package model
+
+import "time"
+
+// Item đại diện cho 1 phần tử dữ liệu trong luồng thực thi (tương tự như { json, binary } trong n8n)
+type Item struct {
+	JSON   map[string]interface{} `json:"json"`
+	Binary map[string]interface{} `json:"binary,omitempty"`
+}
+
+// Position tọa độ node trên React Flow canvas [X, Y]
+type Position struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// Node đại diện cho một node trong workflow
+type Node struct {
+	ID          string                 `json:"id"`
+	Name        string                 `json:"name"`
+	Type        string                 `json:"type"`        // e.g. "deskmation.manualTrigger", "deskmation.httpRequest"
+	TypeVersion int                    `json:"typeVersion"` // e.g. 1
+	Position    Position               `json:"position"`
+	Parameters  map[string]interface{} `json:"parameters"`
+	Disabled    bool                   `json:"disabled,omitempty"`
+}
+
+// ConnectionTarget đích đến của kết nối
+type ConnectionTarget struct {
+	Node  string `json:"node"`  // Node ID đích
+	Type  string `json:"type"`  // e.g. "main"
+	Index int    `json:"index"` // Output index (thường là 0)
+}
+
+// Connections đại diện cho đồ thị liên kết giữa các node (SourceNodeID -> OutputType -> TargetList)
+type Connections map[string]map[string][][]ConnectionTarget
+
+// Workflow cấu trúc dữ liệu workflow hoàn chỉnh
+type Workflow struct {
+	ID          string                 `json:"id"`
+	Name        string                 `json:"name"`
+	Active      bool                   `json:"active"`
+	Nodes       []Node                 `json:"nodes"`
+	Connections Connections            `json:"connections"`
+	Settings    map[string]interface{} `json:"settings,omitempty"`
+	CreatedAt   time.Time              `json:"createdAt"`
+	UpdatedAt   time.Time              `json:"updatedAt"`
+}
+
+// NodeExecutionResult kết quả chạy của 1 node cụ thể
+type NodeExecutionResult struct {
+	NodeID    string        `json:"nodeId"`
+	NodeName  string        `json:"nodeName"`
+	Status    string        `json:"status"` // "success", "error", "skipped"
+	ExecutionTime time.Duration `json:"executionTime"`
+	Data      []Item        `json:"data"`
+	Error     string        `json:"error,omitempty"`
+}
+
+// ExecutionResult kết quả toàn bộ lượt chạy workflow
+type ExecutionResult struct {
+	ExecutionID string                         `json:"executionId"`
+	WorkflowID  string                         `json:"workflowId"`
+	Status       string                         `json:"status"` // "running", "success", "error"
+	StartedAt   time.Time                      `json:"startedAt"`
+	FinishedAt  time.Time                      `json:"finishedAt"`
+	NodeResults map[string]NodeExecutionResult `json:"nodeResults"`
+	Error       string                         `json:"error,omitempty"`
+}

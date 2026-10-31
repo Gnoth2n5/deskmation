@@ -1,0 +1,65 @@
+export interface Item {
+  json: Record<string, any>;
+  binary?: Record<string, any>;
+}
+
+export interface NodePosition {
+  x: number;
+  y: number;
+}
+
+export interface WorkflowNode {
+  id: string;
+  name: string;
+  type: string;
+  typeVersion: number;
+  position: NodePosition;
+  parameters: Record<string, any>;
+  disabled?: boolean;
+}
+
+export interface ConnectionTarget {
+  node: string;
+  type: string;
+  index: number;
+}
+
+export type Connections = Record<string, Record<string, ConnectionTarget[][]>>;
+
+export interface Workflow {
+  id: string;
+  name: string;
+  active: boolean;
+  nodes: WorkflowNode[];
+  connections: Connections;
+  settings?: Record<string, any>;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface NodeExecutionResult {
+  nodeId: string;
+  nodeName: string;
+  status: 'success' | 'error' | 'running';
+  executionTime: number; // in nanoseconds
+  data?: Item[];
+  error?: string;
+}
+
+export interface ExecutionResult {
+  executionId: string;
+  workflowId: string;
+  status: 'running' | 'success' | 'error';
+  startedAt: string;
+  finishedAt: string;
+  nodeResults: Record<string, NodeExecutionResult>;
+  error?: string;
+}
+
+export interface NodeDescriptor {
+  type: string;
+  name: string;
+  category: 'trigger' | 'action' | 'logic';
+  description: string;
+  icon: string;
+}
