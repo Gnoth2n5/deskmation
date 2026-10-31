@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"deskmation/internal/model"
+	"deskmation/internal/vault"
 )
 
 func TestStorageCRUD(t *testing.T) {
@@ -71,5 +72,58 @@ func TestStorageCRUD(t *testing.T) {
 	}
 	if err := store.SaveExecution(exec); err != nil {
 		t.Fatalf("Failed to save execution: %v", err)
+	}
+
+	// 5. Test Credentials with Vault
+	vaultKeyPath := filepath.Join(tempDir, ".vault.key")
+	v, err := vault.NewVaultWithKeyFile(vaultKeyPath)
+	if err != nil {
+		t.Fatalf("Failed to create vault: %v", err)
+	}
+	store.SetVault(v)
+
+	cred := &model.Credential{
+		ID:   "cred_test_1",
+		Name: "GitHub Token",
+		Type: "httpBearerAuth",
+		Data: map[string]interface{}{
+			"token": "ghp_secretToken12345",
+		},
+	}
+
+	if err := store.SaveCredential(cred); err != nil {
+		t.Fatalf("Failed to save credential: %v", err)
+	}
+
+	// Verify encryption in DB (DataEncrypted must not be plaintext)
+	if cred.DataEncrypted == "" || cred.DataEncrypted == "ghp_secretToken12345" {
+		t.Fatalf("Expected encrypted payload, got: %s", cred.DataEncrypted)
+	}
+
+	// Retrieve and verify decryption
+	fetchedCred, err := store.GetCredential("cred_test_1")
+	if err != nil {
+		t.Fatalf("Failed to get credential: %v", err)
+	}
+	if fetchedCred.Data["token"] != "ghp_secretToken12345" {
+		t.Fatalf("Expected decrypted token 'ghp_secretToken12345', got %v", fetchedCred.Data["token"])
+	}
+
+	// List summaries
+	credList, err := store.ListCredentials()
+	if err != nil {
+		t.Fatalf("Failed to list credentials: %v", err)
+	}
+	if len(credList) != 1 || credList[0].Name != "GitHub Token" {
+		t.Fatalf("Unexpected credential list: %+v", credList)
+	}
+
+	// Delete
+	if err := store.DeleteCredential("cred_test_1"); err != nil {
+		t.Fatalf("Failed to delete credential: %v", err)
+	}
+	_, err = store.GetCredential("cred_test_1")
+	if err == nil {
+		t.Fatal("Expected error getting deleted credential, but got nil")
 	}
 }

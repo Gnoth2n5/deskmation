@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -98,5 +99,79 @@ func TestEngineDAGWithIfCondition(t *testing.T) {
 	// Kiểm tra: node_false_action KHÔNG ĐƯỢC CHẠY (vì điều kiện true)
 	if _, ok := result.NodeResults["node_false_action"]; ok {
 		t.Errorf("Expected node_false_action to be skipped, but it was executed")
+	}
+}
+
+func TestEngineContextCancellation(t *testing.T) {
+	registry := nodes.DefaultRegistry()
+	engine := NewEngine(registry)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // Cancel immediately
+
+	wf := &model.Workflow{
+		ID:   "test_wf_cancel",
+		Name: "Cancelled Workflow",
+		Nodes: []model.Node{
+			{ID: "node_1", Name: "Start", Type: "deskmation.manualTrigger"},
+		},
+	}
+
+	res, err := engine.Execute(ctx, wf)
+	if err == nil {
+		t.Fatal("Expected error on cancelled context, got nil")
+	}
+	if res.Status != "cancelled" {
+		t.Errorf("Expected status 'cancelled', got '%s'", res.Status)
+	}
+}
+
+type mockCredResolver struct {
+	creds map[string]*model.Credential
+}
+
+func (m *mockCredResolver) GetCredential(id string) (*model.Credential, error) {
+	c, ok := m.creds[id]
+	if !ok {
+		return nil, fmt.Errorf("credential not found")
+	}
+	return c, nil
+}
+
+func TestEngineCredentialResolution(t *testing.T) {
+	registry := nodes.DefaultRegistry()
+	engine := NewEngine(registry)
+
+	resolver := &mockCredResolver{
+		creds: map[string]*model.Credential{
+			"cred_1": {
+				ID:   "cred_1",
+				Name: "Test Token",
+				Type: "httpBearerAuth",
+				Data: map[string]interface{}{"token": "tok_xyz"},
+			},
+		},
+	}
+	engine.SetCredentialResolver(resolver)
+
+	wf := &model.Workflow{
+		ID:   "test_wf_cred",
+		Name: "Cred Workflow",
+		Nodes: []model.Node{
+			{
+				ID:          "node_1",
+				Name:        "Start",
+				Type:        "deskmation.manualTrigger",
+				Credentials: map[string]string{"httpBearerAuth": "cred_1"},
+			},
+		},
+	}
+
+	res, err := engine.Execute(context.Background(), wf)
+	if err != nil {
+		t.Fatalf("Execute failed: %v", err)
+	}
+	if res.Status != "success" {
+		t.Errorf("Expected success, got %s", res.Status)
 	}
 }

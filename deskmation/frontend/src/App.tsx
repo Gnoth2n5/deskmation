@@ -14,6 +14,7 @@ import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
 import { PropertyPanel } from './components/PropertyPanel';
+import { CredentialsModal } from './components/CredentialsModal';
 import { NodeDescriptor, Workflow, WorkflowNode, ExecutionResult } from './types/workflow';
 
 // Fallback data khi chạy thử nghiệm bằng Vite trên trình duyệt web thông thường
@@ -139,6 +140,7 @@ export default function App() {
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
+  const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
 
   // Khởi tạo và nạp dữ liệu từ Wails backend (hoặc fallback)
   useEffect(() => {
@@ -386,6 +388,19 @@ export default function App() {
     }
   };
 
+  // Dừng workflow đang chạy
+  const handleCancelWorkflow = async () => {
+    try {
+      // @ts-ignore
+      if (window.go?.main?.App?.CancelExecution) {
+        // @ts-ignore
+        await window.go.main.App.CancelExecution();
+      }
+    } catch (err: any) {
+      console.error('Lỗi khi hủy workflow:', err);
+    }
+  };
+
   // Chạy workflow và cập nhật kết quả
   const handleRunWorkflow = async () => {
     setIsRunning(true);
@@ -497,7 +512,9 @@ export default function App() {
         workflowName={workflow.name}
         onNameChange={(name) => setWorkflow((w) => ({ ...w, name }))}
         onRun={handleRunWorkflow}
+        onCancelRun={handleCancelWorkflow}
         onSave={handleSaveWorkflow}
+        onOpenCredentials={() => setIsCredsModalOpen(true)}
         isRunning={isRunning}
         onExport={handleExportWorkflow}
         onImport={handleImportWorkflow}
@@ -520,11 +537,18 @@ export default function App() {
           {selectedNode && (
             <PropertyPanel
               node={selectedNode}
+              descriptor={descriptors.find((d) => d.type === selectedNode.type)}
               nodeResult={executionResult?.nodeResults?.[selectedNode.id]}
               onClose={() => setSelectedNode(null)}
               onUpdate={handleUpdateNode}
             />
           )}
+
+          {/* Credentials Manager Modal */}
+          <CredentialsModal
+            isOpen={isCredsModalOpen}
+            onClose={() => setIsCredsModalOpen(false)}
+          />
 
           {/* Panel hiển thị kết quả JSON tổng sau khi chạy xong */}
           {executionResult && (

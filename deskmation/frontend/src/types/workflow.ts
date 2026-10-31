@@ -15,6 +15,7 @@ export interface WorkflowNode {
   typeVersion: number;
   position: NodePosition;
   parameters: Record<string, any>;
+  credentials?: Record<string, string>;
   disabled?: boolean;
 }
 
@@ -45,17 +46,41 @@ export interface NodeExecutionResult {
   status: 'success' | 'error' | 'running';
   executionTime: number; // in nanoseconds
   data?: Item[][]; // Mảng 2 chiều theo từng output port
+  logs?: string[];
   error?: string;
 }
 
 export interface ExecutionResult {
   executionId: string;
   workflowId: string;
-  status: 'running' | 'success' | 'error';
+  status: 'running' | 'success' | 'error' | 'cancelled';
   startedAt: string;
   finishedAt: string;
   nodeResults: Record<string, NodeExecutionResult>;
   error?: string;
+}
+
+export interface PropertyOption {
+  name: string;
+  value: any;
+  description?: string;
+}
+
+export interface DisplayOptions {
+  show?: Record<string, any[]>;
+  hide?: Record<string, any[]>;
+}
+
+export interface PropertyDefinition {
+  name: string;
+  displayName: string;
+  type: string;
+  default?: any;
+  placeholder?: string;
+  description?: string;
+  required?: boolean;
+  options?: PropertyOption[];
+  displayOptions?: DisplayOptions;
 }
 
 export interface NodeDescriptor {
@@ -65,4 +90,30 @@ export interface NodeDescriptor {
   description: string;
   icon: string;
   outputs?: string[];
+  supportedCredentials?: string[];
+  properties?: PropertyDefinition[];
+}
+
+export interface CredentialSummary {
+  id: string;
+  name: string;
+  type: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CredentialTypeDescriptor {
+  type: string;
+  displayName: string;
+  description: string;
+  properties: PropertyDefinition[];
+}
+
+export interface Credential {
+  id: string;
+  name: string;
+  type: string;
+  data?: Record<string, any>;
+  createdAt?: string;
+  updatedAt?: string;
 }

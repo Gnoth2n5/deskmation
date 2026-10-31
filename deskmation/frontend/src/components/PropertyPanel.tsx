@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Settings, Database, Save, CheckCircle2, XCircle, Clock, Copy, Check } from 'lucide-react';
-import { WorkflowNode, NodeExecutionResult } from '../types/workflow';
+import { X, Settings, Database, Save, CheckCircle2, XCircle, Clock, Copy, Check, Key, Terminal } from 'lucide-react';
+import { WorkflowNode, NodeDescriptor, NodeExecutionResult, CredentialSummary } from '../types/workflow';
+import { DynamicForm } from './DynamicForm';
 
 interface PropertyPanelProps {
   node: WorkflowNode | null;
+  descriptor?: NodeDescriptor;
   nodeResult?: NodeExecutionResult;
   onClose: () => void;
   onUpdate: (node: WorkflowNode) => void;
@@ -11,6 +13,7 @@ interface PropertyPanelProps {
 
 export const PropertyPanel: React.FC<PropertyPanelProps> = ({
   node,
+  descriptor,
   nodeResult,
   onClose,
   onUpdate,
@@ -20,23 +23,48 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
   const [activeTab, setActiveTab] = useState<'parameters' | 'output'>('parameters');
   const [name, setName] = useState(node.name);
   const [params, setParams] = useState<Record<string, any>>({ ...node.parameters });
+  const [nodeCreds, setNodeCreds] = useState<Record<string, string>>({ ...(node.credentials || {}) });
+  const [availableCreds, setAvailableCreds] = useState<CredentialSummary[]>([]);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setName(node.name);
     setParams({ ...node.parameters });
+    setNodeCreds({ ...(node.credentials || {}) });
   }, [node]);
+
+  useEffect(() => {
+    // Tải danh sách credentials khả dụng
+    if ((window as any).go?.main?.App?.ListCredentials) {
+      (window as any).go.main.App.ListCredentials().then((list: CredentialSummary[]) => {
+        setAvailableCreds(list || []);
+      });
+    }
+  }, []);
 
   const handleSave = () => {
     onUpdate({
       ...node,
       name,
       parameters: params,
+      credentials: nodeCreds,
     });
   };
 
   const updateParam = (key: string, value: any) => {
     setParams((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateCredential = (credType: string, credId: string) => {
+    setNodeCreds((prev) => {
+      const next = { ...prev };
+      if (!credId) {
+        delete next[credType];
+      } else {
+        next[credType] = credId;
+      }
+      return next;
+    });
   };
 
   const handleCopyJSON = () => {
@@ -46,6 +74,8 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
       setTimeout(() => setCopied(false), 2000);
     }
   };
+
+  const supportedCreds = descriptor?.supportedCredentials || [];
 
   return (
     <div className="absolute right-0 top-0 bottom-0 w-96 bg-slate-900/95 border-l border-slate-800 shadow-2xl backdrop-blur-md flex flex-col z-30 select-none transition-all duration-300">
@@ -88,14 +118,16 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
           <Database className="w-3.5 h-3.5" />
           <span>Output Data</span>
           {nodeResult && (
-            <span className={`w-2 h-2 rounded-full ${
-              nodeResult.status === 'success' ? 'bg-emerald-400' : 'bg-rose-400'
-            }`} />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                nodeResult.status === 'success' ? 'bg-emerald-400' : 'bg-rose-400'
+              }`}
+            />
           )}
         </button>
       </div>
 
-      {/* Tab: Parameters */}
+      {/* Tab: Parameters (Schema-Driven) */}
       {activeTab === 'parameters' && (
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 text-xs">
           {/* Node Name */}
@@ -115,216 +147,46 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
             <span className="font-mono text-sky-400">{node.type}</span>
           </div>
 
+          {/* Credentials Section (if supported by node) */}
+          {supportedCreds.length > 0 && (
+            <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800/80 flex flex-col gap-2.5">
+              <div className="flex items-center gap-2 text-amber-400 font-medium">
+                <Key className="w-3.5 h-3.5" />
+                <span>Credential Authentication</span>
+              </div>
+              {supportedCreds.map((credType) => {
+                const currentVal = nodeCreds[credType] || '';
+                const matchedCreds = availableCreds.filter((c) => c.type === credType);
+
+                return (
+                  <div key={credType} className="flex flex-col gap-1">
+                    <label className="text-[11px] text-slate-400 font-mono">{credType}</label>
+                    <select
+                      value={currentVal}
+                      onChange={(e) => updateCredential(credType, e.target.value)}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-sky-500"
+                    >
+                      <option value="">(Không dùng credential / Không xác thực)</option>
+                      {matchedCreds.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <div className="h-px bg-slate-800/80 my-1" />
 
-          {/* Parameters based on Node Type */}
-          {node.type === 'deskmation.httpRequest' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">HTTP Method</label>
-                <select
-                  value={params.method || 'GET'}
-                  onChange={(e) => updateParam('method', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                >
-                  <option value="GET">GET</option>
-                  <option value="POST">POST</option>
-                  <option value="PUT">PUT</option>
-                  <option value="DELETE">DELETE</option>
-                  <option value="PATCH">PATCH</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">Request URL</label>
-                <input
-                  type="text"
-                  placeholder="https://api.example.com/data"
-                  value={params.url || ''}
-                  onChange={(e) => updateParam('url', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              {(params.method === 'POST' || params.method === 'PUT' || params.method === 'PATCH') && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-slate-400 font-medium">Body (JSON text)</label>
-                  <textarea
-                    rows={4}
-                    placeholder='{"name": "test"}'
-                    value={params.body || ''}
-                    onChange={(e) => updateParam('body', e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {node.type === 'deskmation.if' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">Field to check</label>
-                <input
-                  type="text"
-                  placeholder="statusCode hoặc fieldName"
-                  value={params.field || ''}
-                  onChange={(e) => updateParam('field', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">Operation</label>
-                <select
-                  value={params.operation || 'equals'}
-                  onChange={(e) => updateParam('operation', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                >
-                  <option value="equals">Equals (==)</option>
-                  <option value="notEquals">Not Equals (!=)</option>
-                  <option value="contains">Contains (Chứa)</option>
-                  <option value="notContains">Not Contains (Không chứa)</option>
-                  <option value="isEmpty">Is Empty (Rỗng)</option>
-                  <option value="isNotEmpty">Is Not Empty (Không rỗng)</option>
-                </select>
-              </div>
-
-              {params.operation !== 'isEmpty' && params.operation !== 'isNotEmpty' && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-slate-400 font-medium">Compare Value</label>
-                  <input
-                    type="text"
-                    placeholder="Giá trị đối chiếu (ví dụ 200)"
-                    value={params.value || ''}
-                    onChange={(e) => updateParam('value', e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {node.type === 'deskmation.fileSystem' && (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">File Operation</label>
-                <select
-                  value={params.operation || 'read'}
-                  onChange={(e) => updateParam('operation', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                >
-                  <option value="read">Read File (Đọc file)</option>
-                  <option value="write">Write File (Ghi đè file)</option>
-                  <option value="append">Append File (Ghi nối tiếp)</option>
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label className="text-slate-400 font-medium">File Path</label>
-                <input
-                  type="text"
-                  placeholder="C:\data\output.txt hoặc ./log.txt"
-                  value={params.path || ''}
-                  onChange={(e) => updateParam('path', e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              {params.operation !== 'read' && (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-slate-400 font-medium">File Content</label>
-                  <textarea
-                    rows={4}
-                    placeholder="Nội dung file cần ghi..."
-                    value={params.content || ''}
-                    onChange={(e) => updateParam('content', e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {node.type === 'deskmation.code' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-slate-400 font-medium">JavaScript Code</label>
-                <span className="text-[10px] text-slate-500 font-mono">$input.all(), $input.first()</span>
-              </div>
-              <textarea
-                rows={10}
-                placeholder={`// Access input items:
-const items = $input.all();
-return items.map(item => ({
-  json: {
-    ...item.json,
-    processedAt: new Date().toISOString()
-  }
-}));`}
-                value={params.jsCode || ''}
-                onChange={(e) => updateParam('jsCode', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg p-3 text-emerald-400 font-mono text-xs focus:outline-none focus:border-sky-500 leading-relaxed"
-              />
-            </div>
-          </div>
-        )}
-
-        {node.type === 'deskmation.scheduleTrigger' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-slate-400 font-medium">Cron Expression</label>
-              <input
-                type="text"
-                placeholder="*/5 * * * * (mỗi 5 phút) hoặc 0 9 * * * (9h sáng)"
-                value={params.cronExpression || ''}
-                onChange={(e) => updateParam('cronExpression', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
-              />
-              <p className="text-[11px] text-slate-500 mt-1">
-                Định dạng 5 trường chuẩn Cron: phút, giờ, ngày trong tháng, tháng, ngày trong tuần.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {node.type === 'deskmation.webhookTrigger' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-slate-400 font-medium">HTTP Method</label>
-              <select
-                value={params.httpMethod || 'POST'}
-                onChange={(e) => updateParam('httpMethod', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-sky-500"
-              >
-                <option value="POST">POST</option>
-                <option value="GET">GET</option>
-                <option value="ALL">ALL (Mọi method)</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-slate-400 font-medium">Webhook Path</label>
-              <input
-                type="text"
-                placeholder="/my-webhook-path"
-                value={params.path || ''}
-                onChange={(e) => updateParam('path', e.target.value)}
-                className="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-sky-500"
-              />
-              <p className="text-[11px] text-slate-500 mt-1">
-                Endpoint lắng nghe: <code className="text-sky-400">http://localhost:5678{params.path || '/webhook'}</code>
-              </p>
-            </div>
-          </div>
-        )}
-
-        {node.type === 'deskmation.manualTrigger' && (
-            <p className="text-slate-400 italic">
-              Node này kích hoạt luồng thủ công khi bấm nút "Test Workflow" và không yêu cầu thêm tham số.
-            </p>
-          )}
+          {/* Schema-Driven Dynamic Form: Tự động vẽ form từ đặc tả của Node */}
+          <DynamicForm
+            properties={descriptor?.properties || []}
+            values={params}
+            onChange={updateParam}
+          />
         </div>
       )}
 
@@ -354,6 +216,24 @@ return items.map(item => ({
                 </div>
               )}
 
+              {/* Execution Logs (e.g. from Code node console.log) */}
+              {nodeResult.logs && nodeResult.logs.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center gap-1.5 text-slate-400 font-medium">
+                    <Terminal className="w-3.5 h-3.5 text-sky-400" />
+                    <span>Console Logs ({nodeResult.logs.length})</span>
+                  </div>
+                  <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80 font-mono text-[11px] text-amber-300 flex flex-col gap-1 max-h-36 overflow-y-auto">
+                    {nodeResult.logs.map((logMsg, idx) => (
+                      <div key={idx} className="flex gap-2">
+                        <span className="text-slate-600 select-none">{idx + 1}</span>
+                        <span>{logMsg}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex items-center justify-between mt-1">
                 <span className="text-slate-400 font-medium">Output JSON Data</span>
                 <button
@@ -365,7 +245,7 @@ return items.map(item => ({
                 </button>
               </div>
 
-              <pre className="flex-1 min-h-[200px] overflow-auto bg-slate-950 p-3 rounded-lg border border-slate-800 text-emerald-400 font-mono text-[11px]">
+              <pre className="flex-1 min-h-[160px] overflow-auto bg-slate-950 p-3 rounded-lg border border-slate-800 text-emerald-400 font-mono text-[11px]">
                 {JSON.stringify(nodeResult.data, null, 2)}
               </pre>
             </>

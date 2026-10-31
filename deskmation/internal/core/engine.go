@@ -9,15 +9,26 @@ import (
 	"deskmation/internal/nodes"
 )
 
-// Engine bộ máy thực thi workflow theo mô hình đồ thị DAG đa cổng ra
+// CredentialResolver interface trừu tượng để Engine lấy dữ liệu credentials đã giải mã
+type CredentialResolver interface {
+	GetCredential(id string) (*model.Credential, error)
+}
+
+// Engine bộ máy thực thi workflow theo mô hình đồ thị DAG đa cổng ra với bảo vệ chống lặp và timeout
 type Engine struct {
-	registry *nodes.Registry
+	registry     *nodes.Registry
+	credResolver CredentialResolver
 }
 
 func NewEngine(registry *nodes.Registry) *Engine {
 	return &Engine{
 		registry: registry,
 	}
+}
+
+// SetCredentialResolver thiết lập bộ phân giải credentials
+func (e *Engine) SetCredentialResolver(resolver CredentialResolver) {
+	e.credResolver = resolver
 }
 
 // Execute chạy một workflow hoàn chỉnh với khả năng định tuyến đa cổng ra
@@ -65,9 +76,28 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 	}
 
 	visited := make(map[string]bool)
+	stepCount := 0
+	const maxSteps = 500 // Giới hạn số bước thực thi tối đa để chống vòng lặp vô tận (Loop Protection)
 
 	// 4. Vòng lặp duyệt đồ thị
 	for len(queue) > 0 {
+		// Kiểm tra context cancellation / timeout
+		select {
+		case <-ctx.Done():
+			result.Status = "cancelled"
+			result.Error = "Workflow đã dừng do người dùng hủy hoặc hết thời gian chờ (timeout)"
+			result.FinishedAt = time.Now()
+			return result, ctx.Err()
+		default:
+		}
+
+		stepCount++
+		if stepCount > maxSteps {
+			result.Status = "error"
+			result.Error = fmt.Sprintf("Phát hiện nguy cơ lặp vô tận: workflow đã vượt quá giới hạn %d bước thực thi", maxSteps)
+			break
+		}
+
 		currNodeID := queue[0]
 		queue = queue[1:]
 
@@ -79,6 +109,17 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 		currNode, exists := nodeMap[currNodeID]
 		if !exists || currNode.Disabled {
 			continue
+		}
+
+		// Nạp credentials nếu node yêu cầu
+		if len(currNode.Credentials) > 0 && e.credResolver != nil {
+			for _, credID := range currNode.Credentials {
+				if credID != "" && execCtx.GetCredential(credID) == nil {
+					if cred, err := e.credResolver.GetCredential(credID); err == nil && cred != nil && cred.Data != nil {
+						execCtx.SetCredential(credID, cred.Data)
+					}
+				}
+			}
 		}
 
 		handler, err := e.registry.Get(currNode.Type)
@@ -106,6 +147,7 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 		nodeStart := time.Now()
 		outputData, err := handler.Execute(ctx, execCtx, &currNode, inputData)
 		nodeDuration := time.Since(nodeStart)
+		nodeLogs := execCtx.GetNodeLogs(currNodeID)
 
 		if err != nil {
 			result.NodeResults[currNodeID] = model.NodeExecutionResult{
@@ -114,6 +156,7 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 				Status:        "error",
 				ExecutionTime: nodeDuration,
 				Error:         err.Error(),
+				Logs:          nodeLogs,
 			}
 			result.Status = "error"
 			result.Error = fmt.Sprintf("Node '%s' thực thi lỗi: %v", currNode.Name, err)
@@ -128,6 +171,7 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 			Status:        "success",
 			ExecutionTime: nodeDuration,
 			Data:          outputData,
+			Logs:          nodeLogs,
 		}
 
 		// Kích hoạt các node tiếp theo DỰA TRÊN CỔNG RA CÓ DỮ LIỆU

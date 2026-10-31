@@ -1,11 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon } from 'lucide-react';
+import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Square } from 'lucide-react';
 
 interface HeaderProps {
   workflowName: string;
   onNameChange: (name: string) => void;
   onRun: () => void;
+  onCancelRun?: () => void;
   onSave: () => Promise<void>;
+  onOpenCredentials: () => void;
   isRunning: boolean;
   onExport: () => void;
   onImport: (content: string) => void;
@@ -15,7 +17,9 @@ export const Header: React.FC<HeaderProps> = ({
   workflowName,
   onNameChange,
   onRun,
+  onCancelRun,
   onSave,
+  onOpenCredentials,
   isRunning,
   onExport,
   onImport,
@@ -72,6 +76,16 @@ export const Header: React.FC<HeaderProps> = ({
           className="hidden"
         />
 
+        {/* Credentials Manager Modal Trigger */}
+        <button
+          onClick={onOpenCredentials}
+          title="Quản lý Credentials bảo mật"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/10 border border-amber-500/30 transition-all"
+        >
+          <Key className="w-3.5 h-3.5" />
+          <span>Credentials</span>
+        </button>
+
         <button
           onClick={() => fileInputRef.current?.click()}
           title="Import Workflow JSON"
@@ -92,7 +106,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={handleSaveClick}
-          title="Save to local SQLite DB"
+          title="Lưu vào SQLite cục bộ"
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
             saved
               ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400'
@@ -105,18 +119,24 @@ export const Header: React.FC<HeaderProps> = ({
 
         <div className="h-4 w-px bg-slate-800 mx-1" />
 
-        <button
-          onClick={onRun}
-          disabled={isRunning}
-          className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all ${
-            isRunning
-              ? 'bg-amber-600/60 text-amber-200 cursor-not-allowed'
-              : 'bg-emerald-600 hover:bg-emerald-500 text-white hover:shadow-emerald-500/20 active:scale-95'
-          }`}
-        >
-          <Play className={`w-3.5 h-3.5 ${isRunning ? 'animate-pulse' : 'fill-current'}`} />
-          <span>{isRunning ? 'Running...' : 'Test Workflow'}</span>
-        </button>
+        {isRunning ? (
+          <button
+            onClick={onCancelRun}
+            title="Dừng khẩn cấp workflow"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-600/20 transition-all animate-pulse"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>Stop Workflow</span>
+          </button>
+        ) : (
+          <button
+            onClick={onRun}
+            className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all bg-emerald-600 hover:bg-emerald-500 text-white hover:shadow-emerald-500/20 active:scale-95"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Test Workflow</span>
+          </button>
+        )}
       </div>
     </header>
   );

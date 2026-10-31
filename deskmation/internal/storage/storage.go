@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"deskmation/internal/model"
+	"deskmation/internal/vault"
 	_ "modernc.org/sqlite"
 )
 
 // Storage quản lý lưu trữ SQLite cục bộ
 type Storage struct {
-	db *sql.DB
+	db    *sql.DB
+	vault *vault.Vault
 }
 
 // NewStorage khởi tạo database SQLite tại đường dẫn chỉ định
@@ -61,8 +63,105 @@ func (s *Storage) initSchema() error {
 		started_at DATETIME NOT NULL,
 		finished_at DATETIME NOT NULL
 	);
+
+	CREATE TABLE IF NOT EXISTS credentials (
+		id TEXT PRIMARY KEY,
+		name TEXT NOT NULL,
+		type TEXT NOT NULL,
+		data_encrypted TEXT NOT NULL,
+		created_at DATETIME NOT NULL,
+		updated_at DATETIME NOT NULL
+	);
 	`
 	_, err := s.db.Exec(query)
+	return err
+}
+
+// SetVault liên kết Vault mã hóa với Storage
+func (s *Storage) SetVault(v *vault.Vault) {
+	s.vault = v
+}
+
+// SaveCredential mã hóa và lưu credential vào SQLite
+func (s *Storage) SaveCredential(c *model.Credential) error {
+	now := time.Now()
+	if c.CreatedAt.IsZero() {
+		c.CreatedAt = now
+	}
+	c.UpdatedAt = now
+
+	// Mã hóa c.Data sang c.DataEncrypted nếu có Vault
+	if s.vault != nil && c.Data != nil {
+		rawBytes, err := json.Marshal(c.Data)
+		if err != nil {
+			return fmt.Errorf("lỗi serialize credential data: %w", err)
+		}
+		encrypted, err := s.vault.Encrypt(rawBytes)
+		if err != nil {
+			return fmt.Errorf("lỗi mã hóa AES credential: %w", err)
+		}
+		c.DataEncrypted = encrypted
+	}
+
+	query := `
+	INSERT INTO credentials (id, name, type, data_encrypted, created_at, updated_at)
+	VALUES (?, ?, ?, ?, ?, ?)
+	ON CONFLICT(id) DO UPDATE SET
+		name = excluded.name,
+		type = excluded.type,
+		data_encrypted = excluded.data_encrypted,
+		updated_at = excluded.updated_at;
+	`
+	_, err := s.db.Exec(query, c.ID, c.Name, c.Type, c.DataEncrypted, c.CreatedAt, c.UpdatedAt)
+	return err
+}
+
+// GetCredential lấy và giải mã một credential theo ID
+func (s *Storage) GetCredential(id string) (*model.Credential, error) {
+	row := s.db.QueryRow("SELECT id, name, type, data_encrypted, created_at, updated_at FROM credentials WHERE id = ?", id)
+	var c model.Credential
+	if err := row.Scan(&c.ID, &c.Name, &c.Type, &c.DataEncrypted, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("credential '%s' không tồn tại", id)
+		}
+		return nil, err
+	}
+
+	// Giải mã DataEncrypted về c.Data nếu có Vault
+	if s.vault != nil && c.DataEncrypted != "" {
+		decryptedBytes, err := s.vault.Decrypt(c.DataEncrypted)
+		if err == nil {
+			var data map[string]interface{}
+			if err := json.Unmarshal(decryptedBytes, &data); err == nil {
+				c.Data = data
+			}
+		}
+	}
+
+	return &c, nil
+}
+
+// ListCredentials liệt kê danh sách tóm tắt credentials (không để lộ dữ liệu mật)
+func (s *Storage) ListCredentials() ([]*model.CredentialSummary, error) {
+	rows, err := s.db.Query("SELECT id, name, type, created_at, updated_at FROM credentials ORDER BY updated_at DESC")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []*model.CredentialSummary
+	for rows.Next() {
+		var item model.CredentialSummary
+		if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.CreatedAt, &item.UpdatedAt); err == nil {
+			list = append(list, &item)
+		}
+	}
+	return list, nil
+}
+
+// DeleteCredential xóa credential theo ID
+func (s *Storage) DeleteCredential(id string) error {
+	_, err := s.db.Exec("DELETE FROM credentials WHERE id = ?", id)
 	return err
 }
 

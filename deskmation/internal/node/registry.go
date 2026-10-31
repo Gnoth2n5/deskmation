@@ -1,4 +1,4 @@
-package nodes
+package node
 
 import (
 	"fmt"
@@ -18,6 +18,11 @@ var defaultRegistry = &Registry{
 // DefaultRegistry trả về singleton registry
 func DefaultRegistry() *Registry {
 	return defaultRegistry
+}
+
+// Register đăng ký một node handler vào default registry
+func Register(handler NodeHandler) {
+	defaultRegistry.Register(handler)
 }
 
 // Register đăng ký một node handler

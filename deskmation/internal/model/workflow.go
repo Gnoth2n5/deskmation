@@ -22,6 +22,7 @@ type Node struct {
 	TypeVersion int                    `json:"typeVersion"` // e.g. 1
 	Position    Position               `json:"position"`
 	Parameters  map[string]interface{} `json:"parameters"`
+	Credentials map[string]string      `json:"credentials,omitempty"` // map[credentialType] -> credentialID
 	Disabled    bool                   `json:"disabled,omitempty"`
 }
 
@@ -54,6 +55,7 @@ type NodeExecutionResult struct {
 	Status        string        `json:"status"` // "success", "error", "skipped"
 	ExecutionTime time.Duration `json:"executionTime"`
 	Data          [][]Item      `json:"data"` // Mảng 2 chiều theo từng output port
+	Logs          []string      `json:"logs,omitempty"`
 	Error         string        `json:"error,omitempty"`
 }
 

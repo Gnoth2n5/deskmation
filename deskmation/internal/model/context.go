@@ -8,8 +8,10 @@ import (
 type ExecutionContext struct {
 	mu          sync.RWMutex
 	Workflow    *Workflow
-	NodeOutputs map[string][][]Item // map[NodeID][outputIndex] -> []Item
+	NodeOutputs map[string][][]Item               // map[NodeID][outputIndex] -> []Item
 	Variables   map[string]interface{}
+	Credentials map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
+	NodeLogs    map[string][]string               // map[NodeID] -> logs (e.g. from console.log)
 }
 
 // NewExecutionContext khởi tạo context mới cho lượt chạy
@@ -18,7 +20,40 @@ func NewExecutionContext(wf *Workflow) *ExecutionContext {
 		Workflow:    wf,
 		NodeOutputs: make(map[string][][]Item),
 		Variables:   make(map[string]interface{}),
+		Credentials: make(map[string]map[string]interface{}),
+		NodeLogs:    make(map[string][]string),
 	}
+}
+
+// SetCredential lưu dữ liệu credential đã giải mã vào context
+func (c *ExecutionContext) SetCredential(id string, data map[string]interface{}) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Credentials[id] = data
+}
+
+// GetCredential lấy dữ liệu credential theo ID
+func (c *ExecutionContext) GetCredential(id string) map[string]interface{} {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.Credentials[id]
+}
+
+// AppendNodeLog ghi thêm log cho một node
+func (c *ExecutionContext) AppendNodeLog(nodeID string, msg string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.NodeLogs[nodeID] = append(c.NodeLogs[nodeID], msg)
+}
+
+// GetNodeLogs lấy toàn bộ log của một node
+func (c *ExecutionContext) GetNodeLogs(nodeID string) []string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	logs := c.NodeLogs[nodeID]
+	res := make([]string, len(logs))
+	copy(res, logs)
+	return res
 }
 
 // SetNodeOutput lưu kết quả dữ liệu ra của 1 node (mảng 2 chiều theo từng output port)
