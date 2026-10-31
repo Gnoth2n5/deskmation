@@ -24,7 +24,15 @@ type Manager struct {
 	server      *http.Server
 	cron        *cron.Cron
 	cronEntries map[string]cron.EntryID
+	notifier    func(title, msg string)
 	mu          sync.Mutex
+}
+
+// SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
+func (m *Manager) SetNotifier(fn func(title, msg string)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.notifier = fn
 }
 
 // NewManager khởi tạo TriggerManager với cổng webhook và engine
@@ -131,6 +139,19 @@ func (m *Manager) ReloadWorkflows() {
 					res, err := m.engine.ExecuteWithTrigger(context.Background(), targetWf, []model.Item{item})
 					if err == nil && m.storage != nil && res != nil {
 						_ = m.storage.SaveExecution(res)
+					}
+
+					m.mu.Lock()
+					notifier := m.notifier
+					m.mu.Unlock()
+					if notifier != nil {
+						if err != nil {
+							notifier(fmt.Sprintf("Cron: %s Thất bại", targetWf.Name), err.Error())
+						} else if res != nil && res.Status == "error" {
+							notifier(fmt.Sprintf("Cron: %s Lỗi", targetWf.Name), res.Error)
+						} else {
+							notifier(fmt.Sprintf("Cron: %s Hoàn tất", targetWf.Name), "Workflow chạy định kỳ thành công")
+						}
 					}
 				})
 
@@ -277,6 +298,19 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		result, err := m.engine.ExecuteWithTrigger(runCtx, targetWorkflow, []model.Item{triggerItem})
 		if result != nil && m.storage != nil {
 			_ = m.storage.SaveExecution(result)
+		}
+
+		m.mu.Lock()
+		notifier := m.notifier
+		m.mu.Unlock()
+		if notifier != nil {
+			if err != nil {
+				notifier(fmt.Sprintf("Webhook: %s Thất bại", targetWorkflow.Name), err.Error())
+			} else if result != nil && result.Status == "error" {
+				notifier(fmt.Sprintf("Webhook: %s Lỗi", targetWorkflow.Name), result.Error)
+			} else {
+				notifier(fmt.Sprintf("Webhook: %s Hoàn tất", targetWorkflow.Name), fmt.Sprintf("Nhận request %s %s thành công", r.Method, r.URL.Path))
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")

@@ -15,6 +15,7 @@ import { Sidebar } from './components/Sidebar';
 import { Canvas } from './components/Canvas';
 import { PropertyPanel } from './components/PropertyPanel';
 import { CredentialsModal } from './components/CredentialsModal';
+import { SettingsModal } from './components/SettingsModal';
 import { NodeDescriptor, Workflow, WorkflowNode, ExecutionResult } from './types/workflow';
 
 const defaultWorkflow: Workflow = {
@@ -34,6 +35,7 @@ export default function App() {
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Khởi tạo và nạp dữ liệu từ Wails backend
   useEffect(() => {
@@ -344,6 +346,7 @@ export default function App() {
         onCancelRun={handleCancelWorkflow}
         onSave={handleSaveWorkflow}
         onOpenCredentials={() => setIsCredsModalOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         isRunning={isRunning}
         onExport={handleExportWorkflow}
         onImport={handleImportWorkflow}
@@ -377,6 +380,12 @@ export default function App() {
           <CredentialsModal
             isOpen={isCredsModalOpen}
             onClose={() => setIsCredsModalOpen(false)}
+          />
+
+          {/* Settings & Lifecycle Modal */}
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
           />
 
           {/* Panel hiển thị kết quả JSON tổng sau khi chạy xong */}

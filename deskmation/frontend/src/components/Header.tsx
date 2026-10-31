@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Square } from 'lucide-react';
+import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Square, Settings } from 'lucide-react';
 
 interface HeaderProps {
   workflowName: string;
@@ -10,6 +10,7 @@ interface HeaderProps {
   onCancelRun?: () => void;
   onSave: () => Promise<void>;
   onOpenCredentials: () => void;
+  onOpenSettings: () => void;
   isRunning: boolean;
   onExport: () => void;
   onImport: (content: string) => void;
@@ -24,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({
   onCancelRun,
   onSave,
   onOpenCredentials,
+  onOpenSettings,
   isRunning,
   onExport,
   onImport,
@@ -102,6 +104,16 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Key className="w-3.5 h-3.5" />
           <span>Credentials</span>
+        </button>
+
+        {/* System Settings & Lifecycle Modal Trigger */}
+        <button
+          onClick={onOpenSettings}
+          title="Cài đặt hệ thống, khởi động & chạy ngầm"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-900 border border-slate-800 transition-all"
+        >
+          <Settings className="w-3.5 h-3.5 text-sky-400" />
+          <span>Settings</span>
         </button>
 
         <button

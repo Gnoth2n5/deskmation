@@ -9,11 +9,13 @@ import (
 	"time"
 
 	"deskmation/internal/core"
+	"deskmation/internal/lifecycle"
 	"deskmation/internal/model"
 	"deskmation/internal/nodes"
 	"deskmation/internal/storage"
 	"deskmation/internal/trigger"
 	"deskmation/internal/vault"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
@@ -75,8 +77,54 @@ func NewApp() *App {
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	if a.triggers != nil {
+		a.triggers.SetNotifier(func(title, msg string) {
+			_ = a.Notify(title, msg)
+		})
 		_ = a.triggers.Start(ctx)
 	}
+}
+
+// HideWindow ẩn cửa sổ ứng dụng để chạy nền
+func (a *App) HideWindow() {
+	if a.ctx != nil {
+		runtime.WindowHide(a.ctx)
+	}
+}
+
+// ShowWindow hiển thị lại cửa sổ ứng dụng
+func (a *App) ShowWindow() {
+	if a.ctx != nil {
+		runtime.WindowShow(a.ctx)
+		runtime.WindowUnminimise(a.ctx)
+	}
+}
+
+// QuitApp thoát hoàn toàn ứng dụng và dừng các background services
+func (a *App) QuitApp() {
+	if a.ctx != nil {
+		runtime.Quit(a.ctx)
+	}
+}
+
+// Notify gửi thông báo hệ thống desktop
+func (a *App) Notify(title, message string) error {
+	if a.ctx == nil {
+		return nil
+	}
+	return runtime.SendNotification(a.ctx, runtime.NotificationOptions{
+		Title: title,
+		Body:  message,
+	})
+}
+
+// IsAutoStartEnabled kiểm tra ứng dụng có tự khởi động cùng máy tính không
+func (a *App) IsAutoStartEnabled() bool {
+	return lifecycle.IsAutoStartEnabled()
+}
+
+// SetAutoStart bật hoặc tắt chế độ tự khởi động cùng máy tính
+func (a *App) SetAutoStart(enable bool) error {
+	return lifecycle.SetAutoStart(enable)
 }
 
 // shutdown is called when the app closes

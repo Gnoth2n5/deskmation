@@ -16,13 +16,20 @@ func main() {
 	// Khởi tạo app struct cùng engine và storage
 	app := NewApp()
 
-	// Cấu hình ứng dụng Wails tối ưu cho Windows
+	// Cấu hình ứng dụng Wails tối ưu cho desktop
 	err := wails.Run(&options.App{
-		Title:     "Deskmation - Workflow Automation",
-		Width:     1366,
-		Height:    860,
-		MinWidth:  1024,
-		MinHeight: 700,
+		Title:             "Deskmation - Workflow Automation",
+		Width:             1366,
+		Height:            860,
+		MinWidth:          1024,
+		MinHeight:         700,
+		HideWindowOnClose: true, // Khi đóng cửa sổ, ẩn xuống nền để tiếp tục chạy Webhook & Cron
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId: "deskmation-automation-single-instance-lock",
+			OnSecondInstanceLaunch: func(secondInstanceData options.SecondInstanceData) {
+				app.ShowWindow()
+			},
+		},
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
