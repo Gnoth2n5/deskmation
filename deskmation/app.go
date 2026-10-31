@@ -12,6 +12,7 @@ import (
 	"deskmation/internal/model"
 	"deskmation/internal/nodes"
 	"deskmation/internal/storage"
+	"deskmation/internal/trigger"
 	"deskmation/internal/vault"
 )
 
@@ -21,6 +22,7 @@ type App struct {
 	engine       *core.Engine
 	storage      *storage.Storage
 	vault        *vault.Vault
+	triggers     *trigger.Manager
 	cancelMu     sync.Mutex
 	activeCancel context.CancelFunc
 }
@@ -58,10 +60,13 @@ func NewApp() *App {
 		engine.SetCredentialResolver(store)
 	}
 
+	triggers := trigger.NewManager(engine, store, ":5679")
+
 	return &App{
-		engine:  engine,
-		storage: store,
-		vault:   v,
+		engine:   engine,
+		storage:  store,
+		vault:    v,
+		triggers: triggers,
 	}
 }
 
@@ -69,6 +74,16 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if a.triggers != nil {
+		_ = a.triggers.Start(ctx)
+	}
+}
+
+// shutdown is called when the app closes
+func (a *App) shutdown(ctx context.Context) {
+	if a.triggers != nil {
+		_ = a.triggers.Stop(ctx)
+	}
 }
 
 // GetAvailableNodes trả về danh mục node cho UI Sidebar
@@ -200,10 +215,15 @@ func (a *App) GetDefaultWorkflow() *model.Workflow {
 	return defaultWf
 }
 
-// SaveWorkflow lưu trữ workflow vào SQLite
+// SaveWorkflow lưu trữ workflow vào SQLite và reload background triggers
 func (a *App) SaveWorkflow(wf *model.Workflow) error {
 	if a.storage != nil {
-		return a.storage.SaveWorkflow(wf)
+		if err := a.storage.SaveWorkflow(wf); err != nil {
+			return err
+		}
+		if a.triggers != nil {
+			a.triggers.ReloadWorkflows()
+		}
 	}
 	return nil
 }

@@ -11,6 +11,7 @@ type ExecutionContext struct {
 	NodeOutputs map[string][][]Item               // map[NodeID][outputIndex] -> []Item
 	Credentials map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
 	NodeLogs    map[string][]string               // map[NodeID] -> logs (e.g. from console.log)
+	TriggerData []Item                            // Dữ liệu kích hoạt ban đầu từ Webhook hoặc Cron
 }
 
 // NewExecutionContext khởi tạo context mới cho lượt chạy

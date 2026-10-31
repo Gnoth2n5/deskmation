@@ -1,0 +1,299 @@
+package trigger
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"deskmation/internal/core"
+	"deskmation/internal/model"
+	"deskmation/internal/storage"
+	"github.com/robfig/cron/v3"
+)
+
+// Manager quản lý các trigger nền: Webhook HTTP Server và Cron Schedule
+type Manager struct {
+	engine      *core.Engine
+	storage     *storage.Storage
+	webhookAddr string
+	server      *http.Server
+	cron        *cron.Cron
+	cronEntries map[string]cron.EntryID
+	mu          sync.Mutex
+}
+
+// NewManager khởi tạo TriggerManager với cổng webhook và engine
+func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string) *Manager {
+	if webhookAddr == "" {
+		webhookAddr = ":5679"
+	}
+	return &Manager{
+		engine:      engine,
+		storage:     store,
+		webhookAddr: webhookAddr,
+		cron:        cron.New(),
+		cronEntries: make(map[string]cron.EntryID),
+	}
+}
+
+// Start kích hoạt HTTP server và cron runner
+func (m *Manager) Start(ctx context.Context) error {
+	m.cron.Start()
+	m.ReloadWorkflows()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/webhook/", m.handleWebhook(false))
+	mux.HandleFunc("/webhook-test/", m.handleWebhook(true))
+
+	m.server = &http.Server{
+		Addr:    m.webhookAddr,
+		Handler: mux,
+	}
+
+	go func() {
+		fmt.Printf("[Deskmation] Webhook Server đang lắng nghe tại http://localhost%s\n", m.webhookAddr)
+		if err := m.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			fmt.Printf("[Deskmation] Webhook Server lỗi: %v\n", err)
+		}
+	}()
+
+	return nil
+}
+
+// Stop dừng Webhook Server và Cron Runner
+func (m *Manager) Stop(ctx context.Context) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.cron != nil {
+		m.cron.Stop()
+	}
+	if m.server != nil {
+		return m.server.Shutdown(ctx)
+	}
+	return nil
+}
+
+// ReloadWorkflows đồng bộ lại các cron jobs và webhook paths từ SQLite
+func (m *Manager) ReloadWorkflows() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if m.storage == nil {
+		return
+	}
+
+	workflows, err := m.storage.ListWorkflows()
+	if err != nil {
+		return
+	}
+
+	// 1. Reset các cron jobs cũ
+	for _, entryID := range m.cronEntries {
+		m.cron.Remove(entryID)
+	}
+	m.cronEntries = make(map[string]cron.EntryID)
+
+	// 2. Đăng ký lại các workflow active có ScheduleTrigger
+	for _, wf := range workflows {
+		if !wf.Active {
+			continue
+		}
+
+		for _, node := range wf.Nodes {
+			if node.Type == "deskmation.scheduleTrigger" && !node.Disabled {
+				cronExpr, _ := node.Parameters["cronExpression"].(string)
+				rule, _ := node.Parameters["rule"].(string)
+
+				if cronExpr == "" {
+					cronExpr = ruleToCron(rule)
+				}
+				if cronExpr == "" {
+					continue
+				}
+
+				targetWf := wf // closure copy
+				entryID, err := m.cron.AddFunc(cronExpr, func() {
+					now := time.Now()
+					item := model.Item{
+						JSON: map[string]interface{}{
+							"timestamp":      now.Format(time.RFC3339),
+							"rule":           rule,
+							"cronExpression": cronExpr,
+							"unix":           now.Unix(),
+						},
+					}
+					res, err := m.engine.ExecuteWithTrigger(context.Background(), targetWf, []model.Item{item})
+					if err == nil && m.storage != nil && res != nil {
+						_ = m.storage.SaveExecution(res)
+					}
+				})
+
+				if err == nil {
+					m.cronEntries[wf.ID] = entryID
+				}
+				break
+			}
+		}
+	}
+}
+
+// ruleToCron chuyển đổi rule định kỳ nhanh sang chuẩn cron 5-field
+func ruleToCron(rule string) string {
+	switch rule {
+	case "everyMinute":
+		return "* * * * *"
+	case "everyHour":
+		return "0 * * * *"
+	case "everyDay":
+		return "0 0 * * *"
+	case "everyWeek":
+		return "0 0 * * 0"
+	default:
+		return rule
+	}
+}
+
+// handleWebhook xử lý request gửi tới /webhook/:path hoặc /webhook-test/:path
+func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		prefix := "/webhook/"
+		if isTest {
+			prefix = "/webhook-test/"
+		}
+		targetPath := strings.TrimPrefix(r.URL.Path, prefix)
+		targetPath = strings.Trim(targetPath, "/")
+
+		if targetPath == "" {
+			http.Error(w, `{"error": "Thiếu webhook path"}`, http.StatusBadRequest)
+			return
+		}
+
+		// Đọc Body
+		bodyBytes, _ := io.ReadAll(r.Body)
+		defer r.Body.Close()
+
+		var bodyData interface{}
+		if len(bodyBytes) > 0 {
+			if err := json.Unmarshal(bodyBytes, &bodyData); err != nil {
+				bodyData = string(bodyBytes)
+			}
+		} else {
+			bodyData = map[string]interface{}{}
+		}
+
+		// Headers
+		headers := make(map[string]interface{})
+		for k, v := range r.Header {
+			if len(v) == 1 {
+				headers[k] = v[0]
+			} else {
+				headers[k] = v
+			}
+		}
+
+		// Query Params
+		query := make(map[string]interface{})
+		for k, v := range r.URL.Query() {
+			if len(v) == 1 {
+				query[k] = v[0]
+			} else {
+				query[k] = v
+			}
+		}
+
+		// Tìm workflow khớp với webhook path
+		if m.storage == nil {
+			http.Error(w, `{"error": "Storage chưa sẵn sàng"}`, http.StatusInternalServerError)
+			return
+		}
+
+		workflows, err := m.storage.ListWorkflows()
+		if err != nil {
+			http.Error(w, fmt.Sprintf(`{"error": "%v"}`, err), http.StatusInternalServerError)
+			return
+		}
+
+		var targetWorkflow *model.Workflow
+		for _, wf := range workflows {
+			if !isTest && !wf.Active {
+				continue
+			}
+
+			for _, node := range wf.Nodes {
+				if node.Type == "deskmation.webhookTrigger" && !node.Disabled {
+					nodePath, _ := node.Parameters["path"].(string)
+					nodePath = strings.Trim(nodePath, "/")
+					nodeMethod, _ := node.Parameters["httpMethod"].(string)
+					if nodeMethod == "" {
+						nodeMethod = "GET"
+					}
+
+					pathMatch := (nodePath == targetPath || wf.ID == targetPath)
+					methodMatch := (nodeMethod == r.Method || nodeMethod == "ANY")
+
+					if pathMatch && methodMatch {
+						targetWorkflow = wf
+						break
+					}
+				}
+			}
+			if targetWorkflow != nil {
+				break
+			}
+		}
+
+		if targetWorkflow == nil {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusNotFound)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"error":   fmt.Sprintf("Không tìm thấy workflow lắng nghe webhook tại '%s' với method %s", targetPath, r.Method),
+				"status":  "not_found",
+				"isTest":  isTest,
+			})
+			return
+		}
+
+		// Khởi tạo Item truyền vào Trigger Node
+		triggerItem := model.Item{
+			JSON: map[string]interface{}{
+				"headers":   headers,
+				"query":     query,
+				"body":      bodyData,
+				"method":    r.Method,
+				"path":      r.URL.Path,
+				"timestamp": time.Now().Format(time.RFC3339),
+			},
+		}
+
+		runCtx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+		defer cancel()
+
+		result, err := m.engine.ExecuteWithTrigger(runCtx, targetWorkflow, []model.Item{triggerItem})
+		if result != nil && m.storage != nil {
+			_ = m.storage.SaveExecution(result)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"status": "error",
+				"error":  err.Error(),
+			})
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"status":      "success",
+			"executionId": result.ExecutionID,
+			"nodeResults": result.NodeResults,
+		})
+	}
+}

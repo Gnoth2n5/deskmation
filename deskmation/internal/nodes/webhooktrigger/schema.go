@@ -10,7 +10,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "my-webhook",
 		Placeholder: "webhook-endpoint",
-		Description: "Đường dẫn endpoint cục bộ (vd: http://localhost:5678/webhook/my-webhook)",
+		Description: "Đường dẫn endpoint (vd: http://localhost:5679/webhook/my-webhook hoặc /webhook-test/my-webhook)",
 		Required:    true,
 	},
 	{
@@ -24,6 +24,7 @@ var Properties = []model.PropertyDefinition{
 			{Name: "POST", Value: "POST"},
 			{Name: "GET", Value: "GET"},
 			{Name: "PUT", Value: "PUT"},
+			{Name: "ANY", Value: "ANY"},
 		},
 	},
 	{

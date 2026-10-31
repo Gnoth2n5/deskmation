@@ -9,6 +9,10 @@ import (
 
 // Execute trả về dữ liệu mẫu hoặc payload webhook đã nhận được
 func (n *WebhookTriggerNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+	if execCtx != nil && len(execCtx.TriggerData) > 0 {
+		return [][]model.Item{execCtx.TriggerData}, nil
+	}
+
 	path, _ := node.Parameters["path"].(string)
 	method, _ := node.Parameters["httpMethod"].(string)
 

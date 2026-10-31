@@ -33,6 +33,11 @@ func (e *Engine) SetCredentialResolver(resolver CredentialResolver) {
 
 // Execute chạy một workflow hoàn chỉnh với khả năng định tuyến đa cổng ra
 func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.ExecutionResult, error) {
+	return e.ExecuteWithTrigger(ctx, wf, nil)
+}
+
+// ExecuteWithTrigger chạy workflow với dữ liệu khởi đầu từ trigger (Webhook/Cron)
+func (e *Engine) ExecuteWithTrigger(ctx context.Context, wf *model.Workflow, triggerData []model.Item) (*model.ExecutionResult, error) {
 	startTime := time.Now()
 	result := &model.ExecutionResult{
 		ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()),
@@ -43,6 +48,7 @@ func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.Execut
 	}
 
 	execCtx := model.NewExecutionContext(wf)
+	execCtx.TriggerData = triggerData
 
 	// 1. Tạo bản đồ tra cứu node theo ID
 	nodeMap := make(map[string]model.Node)

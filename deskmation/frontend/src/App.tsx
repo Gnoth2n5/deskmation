@@ -318,11 +318,28 @@ export default function App() {
     }
   };
 
+  const handleToggleActive = async () => {
+    const nextActive = !workflow.active;
+    const updated = { ...getSerializedWorkflow(), active: nextActive, updatedAt: new Date().toISOString() };
+    setWorkflow(updated);
+    try {
+      // @ts-ignore
+      if (window.go?.main?.App) {
+        // @ts-ignore
+        await window.go.main.App.SaveWorkflow(updated);
+      }
+    } catch (err) {
+      console.error('Lỗi khi đổi trạng thái active:', err);
+    }
+  };
+
   return (
     <div className="flex flex-col w-screen h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
       <Header
         workflowName={workflow.name}
+        isActive={workflow.active}
         onNameChange={(name) => setWorkflow((w) => ({ ...w, name }))}
+        onToggleActive={handleToggleActive}
         onRun={handleRunWorkflow}
         onCancelRun={handleCancelWorkflow}
         onSave={handleSaveWorkflow}

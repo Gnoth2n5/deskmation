@@ -3,7 +3,9 @@ import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Squ
 
 interface HeaderProps {
   workflowName: string;
+  isActive: boolean;
   onNameChange: (name: string) => void;
+  onToggleActive: () => void;
   onRun: () => void;
   onCancelRun?: () => void;
   onSave: () => Promise<void>;
@@ -15,7 +17,9 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   workflowName,
+  isActive,
   onNameChange,
+  onToggleActive,
   onRun,
   onCancelRun,
   onSave,
@@ -63,6 +67,20 @@ export const Header: React.FC<HeaderProps> = ({
             onChange={(e) => onNameChange(e.target.value)}
             className="bg-transparent text-slate-300 hover:text-white focus:text-white font-medium text-sm px-2 py-1 rounded hover:bg-slate-900 focus:bg-slate-900 border border-transparent focus:border-slate-700 outline-none transition-all"
           />
+
+          {/* Active Toggle Switch */}
+          <button
+            onClick={onToggleActive}
+            title={isActive ? 'Workflow đang chạy ngầm (Webhook & Cron). Bấm để tắt.' : 'Bật workflow để chạy ngầm theo Webhook / Cron'}
+            className={`flex items-center gap-1.5 ml-2 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-all ${
+              isActive
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-600'}`} />
+            <span>{isActive ? 'Active' : 'Inactive'}</span>
+          </button>
         </div>
       </div>
 
