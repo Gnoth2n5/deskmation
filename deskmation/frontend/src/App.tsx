@@ -17,124 +17,17 @@ import { PropertyPanel } from './components/PropertyPanel';
 import { CredentialsModal } from './components/CredentialsModal';
 import { NodeDescriptor, Workflow, WorkflowNode, ExecutionResult } from './types/workflow';
 
-// Fallback data khi chạy thử nghiệm bằng Vite trên trình duyệt web thông thường
-const fallbackNodesList: NodeDescriptor[] = [
-  {
-    type: 'deskmation.manualTrigger',
-    name: 'Manual Trigger',
-    category: 'trigger',
-    description: 'Bắt đầu workflow thủ công',
-    icon: 'play',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.scheduleTrigger',
-    name: 'Schedule Trigger',
-    category: 'trigger',
-    description: 'Kích hoạt định kỳ theo Cron/Lịch trình',
-    icon: 'clock',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.webhookTrigger',
-    name: 'Webhook Trigger',
-    category: 'trigger',
-    description: 'Lắng nghe HTTP request cục bộ',
-    icon: 'radio',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.httpRequest',
-    name: 'HTTP Request',
-    category: 'action',
-    description: 'Gọi REST API và nhận kết quả JSON',
-    icon: 'globe',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.if',
-    name: 'If Condition',
-    category: 'logic',
-    description: 'Rẽ nhánh True / False theo điều kiện',
-    icon: 'git-branch',
-    outputs: ['true', 'false'],
-  },
-  {
-    type: 'deskmation.setFields',
-    name: 'Edit Fields (Set)',
-    category: 'action',
-    description: 'Gán và biến đổi các trường dữ liệu JSON',
-    icon: 'edit',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.code',
-    name: 'Code (JavaScript)',
-    category: 'action',
-    description: 'Thực thi mã JS để xử lý dữ liệu ($input)',
-    icon: 'code',
-    outputs: ['main'],
-  },
-  {
-    type: 'deskmation.fileSystem',
-    name: 'File System',
-    category: 'action',
-    description: 'Đọc/ghi tệp tin trên máy tính',
-    icon: 'file-text',
-    outputs: ['main'],
-  },
-];
-
-const fallbackWorkflow: Workflow = {
-  id: 'wf_local',
-  name: 'Sample Workflow',
+const defaultWorkflow: Workflow = {
+  id: 'wf_default',
+  name: 'My Workflow',
   active: false,
-  nodes: [
-    {
-      id: 'node_1',
-      name: 'Manual Trigger',
-      type: 'deskmation.manualTrigger',
-      typeVersion: 1,
-      position: { x: 100, y: 220 },
-      parameters: {},
-    },
-    {
-      id: 'node_2',
-      name: 'HTTP Request',
-      type: 'deskmation.httpRequest',
-      typeVersion: 1,
-      position: { x: 400, y: 220 },
-      parameters: {
-        url: 'https://httpbin.org/json',
-        method: 'GET',
-      },
-    },
-    {
-      id: 'node_3',
-      name: 'Check Status',
-      type: 'deskmation.if',
-      typeVersion: 1,
-      position: { x: 700, y: 220 },
-      parameters: {
-        field: 'statusCode',
-        operation: 'equals',
-        value: '200',
-      },
-    },
-  ],
-  connections: {
-    node_1: {
-      main: [[{ node: 'node_2', type: 'main', index: 0 }]],
-    },
-    node_2: {
-      main: [[{ node: 'node_3', type: 'main', index: 0 }]],
-    },
-  },
+  nodes: [],
+  connections: {},
 };
 
 export default function App() {
-  const [workflow, setWorkflow] = useState<Workflow>(fallbackWorkflow);
-  const [descriptors, setDescriptors] = useState<NodeDescriptor[]>(fallbackNodesList);
+  const [workflow, setWorkflow] = useState<Workflow>(defaultWorkflow);
+  const [descriptors, setDescriptors] = useState<NodeDescriptor[]>([]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [isRunning, setIsRunning] = useState(false);
@@ -142,7 +35,7 @@ export default function App() {
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
 
-  // Khởi tạo và nạp dữ liệu từ Wails backend (hoặc fallback)
+  // Khởi tạo và nạp dữ liệu từ Wails backend
   useEffect(() => {
     async function initData() {
       try {
@@ -153,14 +46,14 @@ export default function App() {
           // @ts-ignore
           const defaultWf = await window.go.main.App.GetDefaultWorkflow();
           if (availableNodes?.length) setDescriptors(availableNodes);
-          if (defaultWf) setWorkflow(defaultWf);
-          loadWorkflowToCanvas(defaultWf || fallbackWorkflow);
-          return;
+          if (defaultWf) {
+            setWorkflow(defaultWf);
+            loadWorkflowToCanvas(defaultWf);
+          }
         }
       } catch (err) {
-        console.warn('Wails backend chưa sẵn sàng, dùng dữ liệu fallback:', err);
+        console.warn('Wails backend chưa sẵn sàng:', err);
       }
-      loadWorkflowToCanvas(fallbackWorkflow);
     }
     initData();
   }, []);
@@ -293,8 +186,8 @@ export default function App() {
     }));
   };
 
-  // Lưu workflow vào SQLite (hoặc localStorage trên web fallback)
-  const handleSaveWorkflow = async () => {
+  // Gom nodes và edges thành object Workflow hoàn chỉnh
+  const getSerializedWorkflow = (): Workflow => {
     const newConnections: Record<string, Record<string, any[][]>> = {};
     edges.forEach((edge) => {
       const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
@@ -311,7 +204,7 @@ export default function App() {
       });
     });
 
-    const currentWf: Workflow = {
+    return {
       ...workflow,
       nodes: nodes.map((n) => ({
         ...((n.data as any)?.nodeData || {}),
@@ -320,7 +213,11 @@ export default function App() {
       connections: newConnections,
       updatedAt: new Date().toISOString(),
     };
+  };
 
+  // Lưu workflow vào SQLite (hoặc localStorage trên web fallback)
+  const handleSaveWorkflow = async () => {
+    const currentWf = getSerializedWorkflow();
     setWorkflow(currentWf);
 
     try {
@@ -338,32 +235,7 @@ export default function App() {
 
   // Export workflow ra định dạng file JSON (tương thích n8n)
   const handleExportWorkflow = () => {
-    const newConnections: Record<string, Record<string, any[][]>> = {};
-    edges.forEach((edge) => {
-      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
-      if (!newConnections[edge.source]) {
-        newConnections[edge.source] = { main: [] };
-      }
-      while (newConnections[edge.source].main.length <= outputIndex) {
-        newConnections[edge.source].main.push([]);
-      }
-      newConnections[edge.source].main[outputIndex].push({
-        node: edge.target,
-        type: 'main',
-        index: 0,
-      });
-    });
-
-    const exportData: Workflow = {
-      ...workflow,
-      nodes: nodes.map((n) => ({
-        ...((n.data as any)?.nodeData || {}),
-        position: n.position,
-      })),
-      connections: newConnections,
-      updatedAt: new Date().toISOString(),
-    };
-
+    const exportData = getSerializedWorkflow();
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
@@ -406,31 +278,7 @@ export default function App() {
     setIsRunning(true);
     setExecutionResult(null);
 
-    // Cập nhật cấu trúc connections n8n chuẩn đa cổng ra
-    const newConnections: Record<string, Record<string, any[][]>> = {};
-    edges.forEach((edge) => {
-      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
-      if (!newConnections[edge.source]) {
-        newConnections[edge.source] = { main: [] };
-      }
-      while (newConnections[edge.source].main.length <= outputIndex) {
-        newConnections[edge.source].main.push([]);
-      }
-      newConnections[edge.source].main[outputIndex].push({
-        node: edge.target,
-        type: 'main',
-        index: 0,
-      });
-    });
-
-    const currentWf: Workflow = {
-      ...workflow,
-      nodes: nodes.map((n) => ({
-        ...((n.data as any)?.nodeData || {}),
-        position: n.position,
-      })),
-      connections: newConnections,
-    };
+    const currentWf = getSerializedWorkflow();
 
     // Đổi trạng thái hiển thị các node thành 'running'
     setNodes((nds) =>
@@ -441,49 +289,13 @@ export default function App() {
     );
 
     try {
-      let result: ExecutionResult;
       // @ts-ignore
-      if (window.go?.main?.App) {
-        // @ts-ignore
-        result = await window.go.main.App.RunWorkflow(currentWf);
-      } else {
-        // Giả lập chạy trên web nếu không có Wails
-        await new Promise((r) => setTimeout(r, 600));
-        result = {
-          executionId: `mock_${Date.now()}`,
-          workflowId: currentWf.id,
-          status: 'success',
-          startedAt: new Date().toISOString(),
-          finishedAt: new Date().toISOString(),
-          nodeResults: {
-            node_1: {
-              nodeId: 'node_1',
-              nodeName: 'Manual Trigger',
-              status: 'success',
-              executionTime: 1200000,
-              data: [[{ json: { triggered: true, timestamp: new Date().toISOString() } }]],
-            },
-            node_2: {
-              nodeId: 'node_2',
-              nodeName: 'HTTP Request',
-              status: 'success',
-              executionTime: 180000000,
-              data: [[{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }]],
-            },
-            node_3: {
-              nodeId: 'node_3',
-              nodeName: 'Check Status',
-              status: 'success',
-              executionTime: 500000,
-              data: [
-                [{ json: { statusCode: 200, message: 'Simulated HTTP Response OK' } }],
-                [],
-              ],
-            },
-          },
-        };
+      if (!window.go?.main?.App) {
+        console.warn('Wails backend không sẵn sàng.');
+        return;
       }
-
+      // @ts-ignore
+      const result: ExecutionResult = await window.go.main.App.RunWorkflow(currentWf);
       setExecutionResult(result);
 
       // Cập nhật trạng thái từng node theo kết quả

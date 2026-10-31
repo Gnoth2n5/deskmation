@@ -1,6 +1,7 @@
 import React from 'react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { NodeDescriptor } from '../types/workflow';
+import { renderNodeIcon } from '../nodes/CustomNode';
 
 interface SidebarProps {
   descriptors: NodeDescriptor[];
@@ -17,29 +18,6 @@ const getCategoryBadge = (category: string) => {
       return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Logic</span>;
     default:
       return <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">Node</span>;
-  }
-};
-
-const getIcon = (type: string) => {
-  switch (type) {
-    case 'deskmation.manualTrigger':
-      return <Play className="w-4 h-4 text-emerald-400" />;
-    case 'deskmation.scheduleTrigger':
-      return <Clock className="w-4 h-4 text-emerald-400" />;
-    case 'deskmation.webhookTrigger':
-      return <Radio className="w-4 h-4 text-emerald-400" />;
-    case 'deskmation.httpRequest':
-      return <Globe className="w-4 h-4 text-sky-400" />;
-    case 'deskmation.if':
-      return <GitBranch className="w-4 h-4 text-amber-400" />;
-    case 'deskmation.fileSystem':
-      return <FileText className="w-4 h-4 text-purple-400" />;
-    case 'deskmation.setFields':
-      return <Edit className="w-4 h-4 text-teal-400" />;
-    case 'deskmation.code':
-      return <Code className="w-4 h-4 text-orange-400" />;
-    default:
-      return <Play className="w-4 h-4 text-indigo-400" />;
   }
 };
 
@@ -61,7 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ descriptors, onAddNode }) => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 rounded-md bg-slate-800 border border-slate-700/50">
-                  {getIcon(desc.type)}
+                  {renderNodeIcon(desc.type, 'w-4 h-4')}
                 </div>
                 <span className="text-sm font-medium text-slate-200 group-hover:text-white">
                   {desc.name}

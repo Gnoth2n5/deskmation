@@ -15,26 +15,10 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
 }) => {
   // Hàm kiểm tra xem property có thỏa mãn điều kiện hiển thị (DisplayOptions) không
   const isVisible = (prop: PropertyDefinition): boolean => {
-    if (!prop.displayOptions) return true;
-
-    // 1. Kiểm tra show condition: nếu có thì field liên quan phải trùng với một trong các giá trị cho phép
-    if (prop.displayOptions.show) {
-      for (const [targetField, expectedValues] of Object.entries(prop.displayOptions.show)) {
-        const currentVal = values[targetField];
-        const match = expectedValues.some((v) => String(v) === String(currentVal));
-        if (!match) return false;
-      }
+    if (!prop.displayOptions?.show) return true;
+    for (const [targetField, expectedValues] of Object.entries(prop.displayOptions.show)) {
+      if (!expectedValues.some((v) => String(v) === String(values[targetField]))) return false;
     }
-
-    // 2. Kiểm tra hide condition: nếu trùng thì ẩn đi
-    if (prop.displayOptions.hide) {
-      for (const [targetField, forbiddenValues] of Object.entries(prop.displayOptions.hide)) {
-        const currentVal = values[targetField];
-        const match = forbiddenValues.some((v) => String(v) === String(currentVal));
-        if (match) return false;
-      }
-    }
-
     return true;
   };
 

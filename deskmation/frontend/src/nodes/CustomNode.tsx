@@ -3,27 +3,21 @@ import { Handle, Position, NodeProps } from '@xyflow/react';
 import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
-const getIcon = (type: string) => {
-  switch (type) {
-    case 'deskmation.manualTrigger':
-      return <Play className="w-5 h-5 text-emerald-400" />;
-    case 'deskmation.scheduleTrigger':
-      return <Clock className="w-5 h-5 text-emerald-400" />;
-    case 'deskmation.webhookTrigger':
-      return <Radio className="w-5 h-5 text-emerald-400" />;
-    case 'deskmation.httpRequest':
-      return <Globe className="w-5 h-5 text-sky-400" />;
-    case 'deskmation.if':
-      return <GitBranch className="w-5 h-5 text-amber-400" />;
-    case 'deskmation.fileSystem':
-      return <FileText className="w-5 h-5 text-purple-400" />;
-    case 'deskmation.setFields':
-      return <Edit className="w-5 h-5 text-teal-400" />;
-    case 'deskmation.code':
-      return <Code className="w-5 h-5 text-orange-400" />;
-    default:
-      return <Play className="w-5 h-5 text-indigo-400" />;
-  }
+const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
+  'deskmation.manualTrigger': { icon: Play, color: 'text-emerald-400' },
+  'deskmation.scheduleTrigger': { icon: Clock, color: 'text-emerald-400' },
+  'deskmation.webhookTrigger': { icon: Radio, color: 'text-emerald-400' },
+  'deskmation.httpRequest': { icon: Globe, color: 'text-sky-400' },
+  'deskmation.if': { icon: GitBranch, color: 'text-amber-400' },
+  'deskmation.fileSystem': { icon: FileText, color: 'text-purple-400' },
+  'deskmation.setFields': { icon: Edit, color: 'text-teal-400' },
+  'deskmation.code': { icon: Code, color: 'text-orange-400' },
+};
+
+export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
+  const meta = ICON_MAP[type] || { icon: Play, color: 'text-indigo-400' };
+  const Icon = meta.icon;
+  return <Icon className={`${size} ${meta.color}`} />;
 };
 
 export const CustomNode = memo(({ data, selected }: NodeProps) => {
@@ -54,7 +48,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
 
       <div className="flex items-center gap-3">
         <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/60 shadow-inner">
-          {getIcon(node.nodeData?.type || '')}
+          {renderNodeIcon(node.nodeData?.type || '')}
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-slate-100 truncate">

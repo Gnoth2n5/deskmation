@@ -40,9 +40,7 @@ func NewApp() *App {
 	v, err := vault.NewVaultWithKeyFile(vaultKeyPath)
 	if err != nil {
 		fmt.Printf("[Warning] Không thể tạo vault key: %v. Dùng vault tạm trong RAM\n", err)
-		tempKey := make([]byte, 32)
-		copy(tempKey, []byte("deskmation_in_memory_default_32b"))
-		v, _ = vault.NewVault(tempKey)
+		v, _ = vault.NewVault([]byte("deskmation_in_memory_default_32b"))
 	}
 
 	store, err := storage.NewStorage(dbPath)
@@ -180,68 +178,18 @@ func (a *App) GetDefaultWorkflow() *model.Workflow {
 		}
 	}
 
+	now := time.Now()
 	defaultWf := &model.Workflow{
 		ID:        "wf_default",
 		Name:      "My First Workflow",
-		Active:    false,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
+		CreatedAt: now,
+		UpdatedAt: now,
 		Nodes: []model.Node{
-			{
-				ID:          "node_1",
-				Name:        "Manual Trigger",
-				Type:        "deskmation.manualTrigger",
-				TypeVersion: 1,
-				Position:    model.Position{X: 100, Y: 220},
-				Parameters:  map[string]interface{}{},
-			},
-			{
-				ID:          "node_2",
-				Name:        "HTTP Request",
-				Type:        "deskmation.httpRequest",
-				TypeVersion: 1,
-				Position:    model.Position{X: 420, Y: 220},
-				Parameters: map[string]interface{}{
-					"url":    "https://httpbin.org/json",
-					"method": "GET",
-				},
-			},
-			{
-				ID:          "node_3",
-				Name:        "Check Status",
-				Type:        "deskmation.if",
-				TypeVersion: 1,
-				Position:    model.Position{X: 720, Y: 220},
-				Parameters: map[string]interface{}{
-					"field":     "statusCode",
-					"operation": "equals",
-					"value":     "200",
-				},
-			},
+			{ID: "node_1", Name: "Manual Trigger", Type: "deskmation.manualTrigger", TypeVersion: 1, Position: model.Position{X: 100, Y: 220}, Parameters: map[string]interface{}{}},
+			{ID: "node_2", Name: "HTTP Request", Type: "deskmation.httpRequest", TypeVersion: 1, Position: model.Position{X: 420, Y: 220}, Parameters: map[string]interface{}{"url": "https://httpbin.org/json", "method": "GET"}},
 		},
 		Connections: model.Connections{
-			"node_1": {
-				"main": {
-					{
-						{
-							Node:  "node_2",
-							Type:  "main",
-							Index: 0,
-						},
-					},
-				},
-			},
-			"node_2": {
-				"main": {
-					{
-						{
-							Node:  "node_3",
-							Type:  "main",
-							Index: 0,
-						},
-					},
-				},
-			},
+			"node_1": {"main": {{{Node: "node_2", Type: "main"}}}},
 		},
 	}
 

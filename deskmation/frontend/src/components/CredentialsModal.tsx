@@ -25,29 +25,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
       if ((window as any).go?.main?.App?.GetCredentialTypes) {
         const tList = await (window as any).go.main.App.GetCredentialTypes();
         setTypes(tList || []);
-      } else {
-        // Fallback demo cho browser
-        setTypes([
-          {
-            type: 'httpBearerAuth',
-            displayName: 'Bearer Token (JWT / API Token)',
-            description: 'Xác thực qua header Authorization: Bearer <token>',
-            properties: [
-              { name: 'token', displayName: 'Bearer Token', type: 'string', required: true },
-            ],
-          },
-          {
-            type: 'httpHeaderAuth',
-            displayName: 'Header Auth (Custom API Key)',
-            description: 'Xác thực qua header tùy chỉnh',
-            properties: [
-              { name: 'name', displayName: 'Header Name', type: 'string', default: 'X-API-KEY', required: true },
-              { name: 'value', displayName: 'Header Value', type: 'string', required: true },
-            ],
-          },
-        ]);
       }
-
       if ((window as any).go?.main?.App?.ListCredentials) {
         const cList = await (window as any).go.main.App.ListCredentials();
         setCredentials(cList || []);

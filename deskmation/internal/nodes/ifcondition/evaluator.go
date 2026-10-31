@@ -102,7 +102,7 @@ func evaluateRules(item model.Item, allItems []model.Item, execCtx *model.Execut
 }
 
 func evaluateSingle(data map[string]interface{}, field string, operation string, expected string) bool {
-	val := extractField(data, field)
+	val := expr.ExtractField(data, field)
 
 	switch operation {
 	case "equals":
@@ -136,26 +136,4 @@ func evaluateSingle(data map[string]interface{}, field string, operation string,
 	default:
 		return false
 	}
-}
-
-// extractField hỗ trợ truy xuất nested key như "data.user.name"
-func extractField(data map[string]interface{}, path string) interface{} {
-	if data == nil {
-		return nil
-	}
-	if val, ok := data[path]; ok {
-		return val
-	}
-
-	parts := strings.Split(path, ".")
-	var current interface{} = data
-
-	for _, part := range parts {
-		if m, ok := current.(map[string]interface{}); ok {
-			current = m[part]
-		} else {
-			return nil
-		}
-	}
-	return current
 }

@@ -2,7 +2,6 @@ package httprequest
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -170,14 +169,8 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		if bodyReader != nil {
 			if seeker, ok := bodyReader.(io.Seeker); ok {
 				_, _ = seeker.Seek(0, io.SeekStart)
-				reqBody = bodyReader
-			} else if rawBody, ok := node.Parameters["body"].(string); ok {
-				if evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx); err == nil {
-					reqBody = strings.NewReader(evaluatedBody)
-				} else {
-					reqBody = strings.NewReader(rawBody)
-				}
 			}
+			reqBody = bodyReader
 		}
 
 		req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
@@ -317,8 +310,7 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 			user, _ := credData["user"].(string)
 			pass, _ := credData["password"].(string)
 			if user != "" || pass != "" {
-				auth := base64.StdEncoding.EncodeToString([]byte(user + ":" + pass))
-				req.Header.Set("Authorization", "Basic "+auth)
+				req.SetBasicAuth(user, pass)
 			}
 		}
 	}
@@ -392,7 +384,7 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 		}
 
 		// Tìm URL trang tiếp theo
-		nextVal := extractNested(resItem.JSON, nextUrlPath)
+		nextVal := expr.ExtractField(resItem.JSON, nextUrlPath)
 		nextURL, _ := nextVal.(string)
 		if nextURL == "" || nextURL == fmt.Sprintf("%v", nodeCopy.Parameters["url"]) {
 			break
@@ -403,17 +395,4 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 	}
 
 	return [][]model.Item{aggregatedItems}, nil
-}
-
-func extractNested(m map[string]interface{}, path string) interface{} {
-	parts := strings.Split(path, ".")
-	var current interface{} = m
-	for _, part := range parts {
-		if sub, ok := current.(map[string]interface{}); ok {
-			current = sub[part]
-		} else {
-			return nil
-		}
-	}
-	return current
 }

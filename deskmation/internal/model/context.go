@@ -9,7 +9,6 @@ type ExecutionContext struct {
 	mu          sync.RWMutex
 	Workflow    *Workflow
 	NodeOutputs map[string][][]Item               // map[NodeID][outputIndex] -> []Item
-	Variables   map[string]interface{}
 	Credentials map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
 	NodeLogs    map[string][]string               // map[NodeID] -> logs (e.g. from console.log)
 }
@@ -19,7 +18,6 @@ func NewExecutionContext(wf *Workflow) *ExecutionContext {
 	return &ExecutionContext{
 		Workflow:    wf,
 		NodeOutputs: make(map[string][][]Item),
-		Variables:   make(map[string]interface{}),
 		Credentials: make(map[string]map[string]interface{}),
 		NodeLogs:    make(map[string][]string),
 	}
