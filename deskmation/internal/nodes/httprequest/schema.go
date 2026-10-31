@@ -52,6 +52,17 @@ var Properties = []model.PropertyDefinition{
 		},
 	},
 	{
+		Name:        "responseFormat",
+		DisplayName: "Response Format",
+		Type:        "options",
+		Default:     "json",
+		Description: "Định dạng kết quả trả về từ server (JSON hoặc Tải tệp tin nhị phân)",
+		Options: []model.PropertyOption{
+			{Name: "JSON / Text Response", Value: "json"},
+			{Name: "File / Binary (Download Stream)", Value: "file"},
+		},
+	},
+	{
 		Name:        "queryParameters",
 		DisplayName: "Query Parameters (Key-Value Builder)",
 		Type:        "fixedCollection",
@@ -96,6 +107,46 @@ var Properties = []model.PropertyDefinition{
 			Show: map[string][]interface{}{
 				"sendBody": {true},
 				"method":   {"POST", "PUT", "PATCH"},
+			},
+		},
+	},
+	{
+		Name:        "sendBinary",
+		DisplayName: "Upload Binary File (Multipart Form-Data)",
+		Type:        "boolean",
+		Default:     false,
+		Description: "Bật để upload tệp tin nhị phân (ảnh, tài liệu, video) lên API",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"method": {"POST", "PUT", "PATCH"},
+			},
+		},
+	},
+	{
+		Name:        "binaryUploadField",
+		DisplayName: "Form-Data Field Name",
+		Type:        "string",
+		Default:     "file",
+		Placeholder: "file hoặc attachment",
+		Description: "Tên trường multipart (Key) của tệp tin gửi đi",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"sendBinary": {true},
+				"method":     {"POST", "PUT", "PATCH"},
+			},
+		},
+	},
+	{
+		Name:        "binaryFilePath",
+		DisplayName: "File Path to Upload",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "C:\\Users\\User\\photo.jpg (bỏ trống nếu lấy từ node trước)",
+		Description: "Đường dẫn file trên ổ đĩa để upload (bỏ trống sẽ tự động lấy từ binary.data của node trước)",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"sendBinary": {true},
+				"method":     {"POST", "PUT", "PATCH"},
 			},
 		},
 	},

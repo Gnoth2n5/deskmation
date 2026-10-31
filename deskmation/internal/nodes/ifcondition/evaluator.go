@@ -3,8 +3,10 @@ package ifcondition
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
@@ -23,7 +25,6 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		combinator = "and"
 	}
 
-	// 1. Thu thập danh sách các điều kiện cần kiểm tra
 	var rules []conditionRule
 
 	// Kiểm tra xem có cấu hình đa điều kiện 'conditions' không
@@ -78,7 +79,6 @@ func evaluateRules(item model.Item, allItems []model.Item, execCtx *model.Execut
 	}
 
 	for _, rule := range rules {
-		// Hỗ trợ biểu thức động trên expected value
 		expectedVal := rule.value
 		if evalV, err := expr.EvaluateString(expectedVal, item, allItems, execCtx); err == nil {
 			expectedVal = evalV
@@ -87,18 +87,17 @@ func evaluateRules(item model.Item, allItems []model.Item, execCtx *model.Execut
 		matched := evaluateSingle(item.JSON, rule.field, rule.operation, expectedVal)
 
 		if combinator == "or" && matched {
-			return true // Trong phép OR, chỉ cần 1 điều kiện đúng là True
+			return true
 		}
 		if combinator == "and" && !matched {
-			return false // Trong phép AND, 1 điều kiện sai là False
+			return false
 		}
 	}
 
-	// Kết thúc vòng lặp
 	if combinator == "or" {
-		return false // Không có điều kiện nào đúng
+		return false
 	}
-	return true // Tất cả điều kiện đều đúng
+	return true
 }
 
 func evaluateSingle(data map[string]interface{}, field string, operation string, expected string) bool {
@@ -113,6 +112,12 @@ func evaluateSingle(data map[string]interface{}, field string, operation string,
 		return strings.Contains(fmt.Sprintf("%v", val), expected)
 	case "notContains":
 		return !strings.Contains(fmt.Sprintf("%v", val), expected)
+	case "regex":
+		matched, err := regexp.MatchString(expected, fmt.Sprintf("%v", val))
+		return err == nil && matched
+	case "notRegex":
+		matched, err := regexp.MatchString(expected, fmt.Sprintf("%v", val))
+		return err == nil && !matched
 	case "greaterThan":
 		fVal, err1 := strconv.ParseFloat(fmt.Sprintf("%v", val), 64)
 		fExp, err2 := strconv.ParseFloat(expected, 64)
@@ -121,6 +126,23 @@ func evaluateSingle(data map[string]interface{}, field string, operation string,
 		fVal, err1 := strconv.ParseFloat(fmt.Sprintf("%v", val), 64)
 		fExp, err2 := strconv.ParseFloat(expected, 64)
 		return err1 == nil && err2 == nil && fVal < fExp
+	case "isBefore":
+		tVal := parseFlexibleTime(fmt.Sprintf("%v", val))
+		tExp := parseFlexibleTime(expected)
+		return !tVal.IsZero() && !tExp.IsZero() && tVal.Before(tExp)
+	case "isAfter":
+		tVal := parseFlexibleTime(fmt.Sprintf("%v", val))
+		tExp := parseFlexibleTime(expected)
+		return !tVal.IsZero() && !tExp.IsZero() && tVal.After(tExp)
+	case "arrayContains":
+		if arr, ok := val.([]interface{}); ok {
+			for _, elem := range arr {
+				if fmt.Sprintf("%v", elem) == expected {
+					return true
+				}
+			}
+		}
+		return false
 	case "isEmpty":
 		if val == nil {
 			return true
@@ -136,4 +158,21 @@ func evaluateSingle(data map[string]interface{}, field string, operation string,
 	default:
 		return false
 	}
+}
+
+func parseFlexibleTime(str string) time.Time {
+	str = strings.TrimSpace(str)
+	formats := []string{
+		time.RFC3339,
+		time.RFC3339Nano,
+		"2006-01-02T15:04:05",
+		"2006-01-02 15:04:05",
+		"2006-01-02",
+	}
+	for _, f := range formats {
+		if t, err := time.Parse(f, str); err == nil {
+			return t
+		}
+	}
+	return time.Time{}
 }

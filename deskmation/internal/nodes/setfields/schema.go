@@ -17,12 +17,18 @@ var Properties = []model.PropertyDefinition{
 		},
 	},
 	{
+		Name:        "fieldsList",
+		DisplayName: "Fields (Key - Value Builder)",
+		Type:        "fixedCollection",
+		Placeholder: "Field Name (vd: userId, status)",
+		Description: "Thêm các trường dữ liệu trực quan (hỗ trợ {{ $json }}, tự động nhận diện số, boolean, chuỗi)",
+	},
+	{
 		Name:        "fields",
-		DisplayName: "Fields (JSON Object)",
+		DisplayName: "Raw JSON Fields (Optional)",
 		Type:        "textarea",
-		Default:     "{}",
+		Default:     "",
 		Placeholder: `{"status": "processed", "flag": true}`,
-		Description: "Các trường dữ liệu JSON cần gán thêm hoặc ghi đè",
-		Required:    true,
+		Description: "Hoặc nhập trực tiếp JSON Object bổ sung",
 	},
 }

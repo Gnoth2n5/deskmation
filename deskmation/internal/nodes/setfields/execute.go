@@ -4,23 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
 
-// Execute gán các trường mới vào từng item trong danh sách
+// Execute gán và biến đổi các trường dữ liệu cho từng item
 func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	mode, _ := node.Parameters["mode"].(string)
 	fieldsRaw, _ := node.Parameters["fields"].(string)
-
-	var newFields map[string]interface{}
-	if fieldsRaw != "" {
-		if err := json.Unmarshal([]byte(fieldsRaw), &newFields); err != nil {
-			return nil, fmt.Errorf("tham số 'fields' phải là một JSON Object hợp lệ: %w", err)
-		}
-	} else {
-		newFields = make(map[string]interface{})
-	}
+	fieldsList, _ := node.Parameters["fieldsList"].([]interface{})
 
 	itemsToProcess := inputItems
 	if len(itemsToProcess) == 0 {
@@ -30,22 +25,70 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		var merged map[string]interface{}
-		if mode == "replace" {
-			merged = make(map[string]interface{})
-		} else {
-			merged = make(map[string]interface{})
+		merged := make(map[string]interface{})
+		if mode != "replace" {
 			for k, v := range item.JSON {
 				merged[k] = v
 			}
 		}
 
-		for k, v := range newFields {
-			merged[k] = v
+		// 1. Áp dụng các fields từ visual Key-Value builder
+		for _, fRaw := range fieldsList {
+			if fMap, ok := fRaw.(map[string]interface{}); ok {
+				name, _ := fMap["name"].(string)
+				val, _ := fMap["value"].(string)
+				name = strings.TrimSpace(name)
+				if name != "" {
+					if evalVal, err := expr.EvaluateString(val, item, itemsToProcess, execCtx); err == nil {
+						val = evalVal
+					}
+					merged[name] = autoCast(val)
+				}
+			}
 		}
 
-		outputItems = append(outputItems, model.Item{JSON: merged})
+		// 2. Áp dụng raw JSON fields nếu có
+		if strings.TrimSpace(fieldsRaw) != "" {
+			evalRaw := fieldsRaw
+			if evaluated, err := expr.EvaluateString(fieldsRaw, item, itemsToProcess, execCtx); err == nil && evaluated != "" {
+				evalRaw = evaluated
+			}
+
+			var extraMap map[string]interface{}
+			if err := json.Unmarshal([]byte(evalRaw), &extraMap); err != nil {
+				return nil, fmt.Errorf("tham số 'fields' phải là JSON Object hợp lệ: %w", err)
+			}
+			for k, v := range extraMap {
+				merged[k] = v
+			}
+		}
+
+		outputItems = append(outputItems, model.Item{
+			JSON:   merged,
+			Binary: item.Binary,
+		})
 	}
 
 	return [][]model.Item{outputItems}, nil
+}
+
+func autoCast(val string) interface{} {
+	trimmed := strings.TrimSpace(val)
+	if trimmed == "true" {
+		return true
+	}
+	if trimmed == "false" {
+		return false
+	}
+	if trimmed == "null" {
+		return nil
+	}
+	if n, err := strconv.ParseFloat(trimmed, 64); err == nil && !strings.Contains(trimmed, " ") {
+		// Nếu là số nguyên vừa vặn
+		if n == float64(int64(n)) && !strings.Contains(trimmed, ".") {
+			return int64(n)
+		}
+		return n
+	}
+	return val
 }

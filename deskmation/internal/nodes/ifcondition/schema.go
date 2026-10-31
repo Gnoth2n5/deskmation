@@ -36,8 +36,13 @@ var Properties = []model.PropertyDefinition{
 			{Name: "Not Equals (!=)", Value: "notEquals"},
 			{Name: "Contains", Value: "contains"},
 			{Name: "Not Contains", Value: "notContains"},
+			{Name: "Matches Regex", Value: "regex"},
+			{Name: "Does Not Match Regex", Value: "notRegex"},
 			{Name: "Greater Than (>)", Value: "greaterThan"},
 			{Name: "Less Than (<)", Value: "lessThan"},
+			{Name: "Date Is Before", Value: "isBefore"},
+			{Name: "Date Is After", Value: "isAfter"},
+			{Name: "Array Contains", Value: "arrayContains"},
 			{Name: "Is Empty", Value: "isEmpty"},
 			{Name: "Is Not Empty", Value: "isNotEmpty"},
 		},
@@ -50,8 +55,12 @@ var Properties = []model.PropertyDefinition{
 		Placeholder: "Giá trị đối chiếu (hỗ trợ {{ $json }})",
 		Description: "Giá trị để so sánh với Field",
 		DisplayOptions: &model.DisplayOptions{
-			Hide: map[string][]interface{}{
-				"operation": {"isEmpty", "isNotEmpty"},
+			Show: map[string][]interface{}{
+				"operation": {
+					"equals", "notEquals", "contains", "notContains",
+					"regex", "notRegex", "greaterThan", "lessThan",
+					"isBefore", "isAfter", "arrayContains",
+				},
 			},
 		},
 	},

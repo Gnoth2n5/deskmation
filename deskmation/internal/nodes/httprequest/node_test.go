@@ -3,8 +3,11 @@ package httprequest
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -304,5 +307,121 @@ func TestHTTPRequest_AutoPagination(t *testing.T) {
 		if idVal != float64(i+1) && idVal != int64(i+1) && idVal != (i+1) {
 			t.Errorf("Item %d: expected id %d, got %v", i, i+1, idVal)
 		}
+	}
+}
+
+func TestHTTPRequest_BinaryDownload(t *testing.T) {
+	fakePdfContent := []byte("%PDF-1.4 Fake PDF Content for Binary Test")
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", `attachment; filename="invoice_2026.pdf"`)
+		_, _ = w.Write(fakePdfContent)
+	}))
+	defer ts.Close()
+
+	n := &HTTPRequestNode{}
+	nodeConfig := &model.Node{
+		ID:   "http_download",
+		Type: "deskmation.httpRequest",
+		Parameters: map[string]interface{}{
+			"url":            ts.URL + "/download",
+			"method":         "GET",
+			"responseFormat": "file",
+		},
+	}
+
+	res, err := n.Execute(context.Background(), nil, nodeConfig, nil)
+	if err != nil {
+		t.Fatalf("Binary download failed: %v", err)
+	}
+
+	if len(res) != 1 || len(res[0]) != 1 {
+		t.Fatalf("Expected 1 item, got %+v", res)
+	}
+
+	item := res[0][0]
+	binData, ok := item.Binary["data"]
+	if !ok {
+		t.Fatalf("Binary data not populated: %+v", item)
+	}
+
+	if binData.FileName != "invoice_2026.pdf" {
+		t.Errorf("Expected filename invoice_2026.pdf, got %s", binData.FileName)
+	}
+	if binData.FileSize != int64(len(fakePdfContent)) {
+		t.Errorf("Expected size %d, got %d", len(fakePdfContent), binData.FileSize)
+	}
+
+	savedBytes, err := os.ReadFile(binData.FilePath)
+	if err != nil || string(savedBytes) != string(fakePdfContent) {
+		t.Errorf("Downloaded file content mismatch: %v", err)
+	}
+	_ = os.Remove(binData.FilePath)
+}
+
+func TestHTTPRequest_BinaryUploadMultipart(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "http_upload_test_*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	filePath := filepath.Join(tempDir, "document.txt")
+	testPayload := []byte("Sample text file for multipart upload")
+	if err := os.WriteFile(filePath, testPayload, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	var uploadedFileName string
+	var uploadedContent string
+
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		err := r.ParseMultipartForm(10 << 20)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		file, header, err := r.FormFile("attachment")
+		if err != nil {
+			http.Error(w, "missing attachment: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		defer file.Close()
+		uploadedFileName = header.Filename
+		contentBytes, _ := io.ReadAll(file)
+		uploadedContent = string(contentBytes)
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"uploaded": true}`))
+	}))
+	defer ts.Close()
+
+	n := &HTTPRequestNode{}
+	nodeConfig := &model.Node{
+		ID:   "http_upload",
+		Type: "deskmation.httpRequest",
+		Parameters: map[string]interface{}{
+			"url":               ts.URL,
+			"method":            "POST",
+			"sendBinary":        true,
+			"binaryUploadField": "attachment",
+			"binaryFilePath":    filePath,
+		},
+	}
+
+	res, err := n.Execute(context.Background(), nil, nodeConfig, nil)
+	if err != nil {
+		t.Fatalf("Multipart upload failed: %v", err)
+	}
+
+	if len(res) != 1 || len(res[0]) != 1 {
+		t.Fatalf("Expected 1 response item, got %+v", res)
+	}
+
+	if uploadedFileName != "document.txt" {
+		t.Errorf("Expected filename document.txt, got %s", uploadedFileName)
+	}
+	if uploadedContent != string(testPayload) {
+		t.Errorf("Expected content '%s', got '%s'", string(testPayload), uploadedContent)
 	}
 }

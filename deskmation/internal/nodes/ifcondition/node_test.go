@@ -59,6 +59,46 @@ func TestIfCondition_Evaluations(t *testing.T) {
 			input:        map[string]interface{}{"other": "val"},
 			expectInTrue: true,
 		},
+		{
+			name:         "Regex Email Match",
+			field:        "email",
+			op:           "regex",
+			val:          `^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$`,
+			input:        map[string]interface{}{"email": "test.user@company.co"},
+			expectInTrue: true,
+		},
+		{
+			name:          "Regex Mismatch",
+			field:         "email",
+			op:            "regex",
+			val:           `^\d+$`,
+			input:         map[string]interface{}{"email": "not-a-number"},
+			expectInFalse: true,
+		},
+		{
+			name:         "Date Is Before",
+			field:        "createdAt",
+			op:           "isBefore",
+			val:          "2026-12-31T00:00:00Z",
+			input:        map[string]interface{}{"createdAt": "2026-05-15T10:00:00Z"},
+			expectInTrue: true,
+		},
+		{
+			name:         "Date Is After",
+			field:        "expireDate",
+			op:           "isAfter",
+			val:          "2026-01-01",
+			input:        map[string]interface{}{"expireDate": "2026-06-01"},
+			expectInTrue: true,
+		},
+		{
+			name:         "Array Contains Found",
+			field:        "tags",
+			op:           "arrayContains",
+			val:          "vip",
+			input:        map[string]interface{}{"tags": []interface{}{"free", "vip", "tester"}},
+			expectInTrue: true,
+		},
 	}
 
 	for _, tt := range tests {

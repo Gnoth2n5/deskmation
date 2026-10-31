@@ -1,6 +1,13 @@
+export interface BinaryData {
+  fileName: string;
+  mimeType: string;
+  filePath: string;
+  fileSize: number;
+}
+
 export interface Item {
   json: Record<string, any>;
-  binary?: Record<string, any>;
+  binary?: Record<string, BinaryData>;
 }
 
 export interface NodePosition {

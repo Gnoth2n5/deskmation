@@ -1,11 +1,34 @@
 package model
 
-import "time"
+import (
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// BinaryData chứa thông tin metadata và đường dẫn tệp tin nhị phân trên ổ đĩa
+type BinaryData struct {
+	FileName string `json:"fileName"`
+	MimeType string `json:"mimeType"`
+	FilePath string `json:"filePath"`
+	FileSize int64  `json:"fileSize"`
+}
+
+// GetBinaryTempDir trả về thư mục tạm cục bộ để lưu tệp nhị phân
+func GetBinaryTempDir() string {
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		configDir = os.TempDir()
+	}
+	dir := filepath.Join(configDir, "Deskmation", "temp")
+	_ = os.MkdirAll(dir, 0700)
+	return dir
+}
 
 // Item đại diện cho 1 phần tử dữ liệu trong luồng thực thi (tương tự như { json, binary } trong n8n)
 type Item struct {
 	JSON   map[string]interface{} `json:"json"`
-	Binary map[string]interface{} `json:"binary,omitempty"`
+	Binary map[string]BinaryData  `json:"binary,omitempty"`
 }
 
 // Position tọa độ node trên React Flow canvas [X, Y]

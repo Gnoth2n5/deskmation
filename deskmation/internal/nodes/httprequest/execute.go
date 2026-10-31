@@ -1,11 +1,16 @@
 package httprequest
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -120,9 +125,40 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 	}
 	method = strings.ToUpper(method)
 
-	// Body parsing với hỗ trợ biểu thức động
+	// Body parsing với hỗ trợ biểu thức động hoặc Multipart Upload
 	var bodyReader io.Reader
-	if sendBody, _ := node.Parameters["sendBody"].(bool); sendBody {
+	var multipartContentType string
+
+	if sendBinary, _ := node.Parameters["sendBinary"].(bool); sendBinary {
+		uploadField, _ := node.Parameters["binaryUploadField"].(string)
+		if uploadField == "" {
+			uploadField = "file"
+		}
+		uploadPath, _ := node.Parameters["binaryFilePath"].(string)
+		if evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx); err == nil && evalPath != "" {
+			uploadPath = evalPath
+		}
+		if uploadPath == "" {
+			if bin, ok := currentItem.Binary["data"]; ok && bin.FilePath != "" {
+				uploadPath = bin.FilePath
+			}
+		}
+
+		if uploadPath != "" {
+			fileData, err := os.ReadFile(uploadPath)
+			if err == nil {
+				buf := &bytes.Buffer{}
+				mpw := multipart.NewWriter(buf)
+				part, err := mpw.CreateFormFile(uploadField, filepath.Base(uploadPath))
+				if err == nil {
+					_, _ = part.Write(fileData)
+				}
+				_ = mpw.Close()
+				bodyReader = bytes.NewReader(buf.Bytes())
+				multipartContentType = mpw.FormDataContentType()
+			}
+		}
+	} else if sendBody, _ := node.Parameters["sendBody"].(bool); sendBody {
 		if rawBody, ok := node.Parameters["body"].(string); ok && rawBody != "" {
 			if evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx); err == nil {
 				bodyReader = strings.NewReader(evaluatedBody)
@@ -179,7 +215,9 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		}
 
 		req.Header.Set("User-Agent", "Deskmation/1.0")
-		if method == "POST" || method == "PUT" || method == "PATCH" {
+		if multipartContentType != "" {
+			req.Header.Set("Content-Type", multipartContentType)
+		} else if method == "POST" || method == "PUT" || method == "PATCH" {
 			req.Header.Set("Content-Type", "application/json")
 		}
 
@@ -261,6 +299,61 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		return model.Item{}, fmt.Errorf("HTTP request tới %s thất bại: %w", url, lastErr)
 	}
 	defer resp.Body.Close()
+
+	responseFormat, _ := node.Parameters["responseFormat"].(string)
+	if responseFormat == "file" {
+		fileName := ""
+		if cd := resp.Header.Get("Content-Disposition"); cd != "" {
+			if _, params, err := mime.ParseMediaType(cd); err == nil {
+				if fn, ok := params["filename"]; ok && fn != "" {
+					fileName = fn
+				}
+			}
+		}
+		if fileName == "" {
+			fileName = filepath.Base(resp.Request.URL.Path)
+			if fileName == "" || fileName == "/" || fileName == "." {
+				fileName = fmt.Sprintf("download_%d.bin", time.Now().Unix())
+			}
+		}
+
+		tempDir := model.GetBinaryTempDir()
+		savedPath := filepath.Join(tempDir, fmt.Sprintf("%d_%s", time.Now().UnixNano(), fileName))
+		destFile, err := os.Create(savedPath)
+		if err != nil {
+			return model.Item{}, fmt.Errorf("không thể tạo file lưu tạm: %w", err)
+		}
+
+		written, err := io.Copy(destFile, resp.Body)
+		_ = destFile.Close()
+		if err != nil {
+			return model.Item{}, fmt.Errorf("lỗi stream file về đĩa: %w", err)
+		}
+
+		mimeType := resp.Header.Get("Content-Type")
+		if mimeType == "" {
+			mimeType = "application/octet-stream"
+		}
+
+		return model.Item{
+			JSON: map[string]interface{}{
+				"statusCode": resp.StatusCode,
+				"headers":    resp.Header,
+				"fileName":   fileName,
+				"mimeType":   mimeType,
+				"fileSize":   written,
+				"filePath":   savedPath,
+			},
+			Binary: map[string]model.BinaryData{
+				"data": {
+					FileName: fileName,
+					MimeType: mimeType,
+					FilePath: savedPath,
+					FileSize: written,
+				},
+			},
+		}, nil
+	}
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
