@@ -7,14 +7,27 @@ import (
 	"os"
 	"path/filepath"
 
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
 
 // Execute thực hiện thao tác Đọc / Ghi / Thêm file
 func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+	var currentItem model.Item
+	if len(inputItems) > 0 {
+		currentItem = inputItems[0]
+	}
+
 	operation, _ := node.Parameters["operation"].(string)
 	filePath, _ := node.Parameters["filePath"].(string)
 	content, _ := node.Parameters["content"].(string)
+
+	if evalPath, err := expr.EvaluateString(filePath, currentItem, inputItems, execCtx); err == nil && evalPath != "" {
+		filePath = evalPath
+	}
+	if evalContent, err := expr.EvaluateString(content, currentItem, inputItems, execCtx); err == nil {
+		content = evalContent
+	}
 
 	if filePath == "" {
 		return nil, fmt.Errorf("đường dẫn file (filePath) không được để trống")

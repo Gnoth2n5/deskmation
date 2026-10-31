@@ -5,11 +5,22 @@ import "deskmation/internal/model"
 // Properties định nghĩa tham số cho node If Condition
 var Properties = []model.PropertyDefinition{
 	{
+		Name:        "combinator",
+		DisplayName: "Combine Conditions",
+		Type:        "options",
+		Default:     "and",
+		Description: "Cách kết hợp khi có nhiều điều kiện (AND: tất cả đúng, OR: chỉ cần 1 điều kiện đúng)",
+		Options: []model.PropertyOption{
+			{Name: "AND (All Conditions Must Match)", Value: "and"},
+			{Name: "OR (Any Condition Matches)", Value: "or"},
+		},
+	},
+	{
 		Name:        "field",
 		DisplayName: "Field Path",
 		Type:        "string",
 		Default:     "statusCode",
-		Placeholder: "data.status hoặc statusCode",
+		Placeholder: "data.status hoặc statusCode (hoặc dùng {{ $json.field }})",
 		Description: "Tên trường JSON cần kiểm tra từ input",
 		Required:    true,
 	},
@@ -36,7 +47,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Compare Value",
 		Type:        "string",
 		Default:     "200",
-		Placeholder: "Giá trị đối chiếu",
+		Placeholder: "Giá trị đối chiếu (hỗ trợ {{ $json }})",
 		Description: "Giá trị để so sánh với Field",
 		DisplayOptions: &model.DisplayOptions{
 			Hide: map[string][]interface{}{

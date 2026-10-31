@@ -5,6 +5,29 @@ import "deskmation/internal/model"
 // Properties định nghĩa toàn bộ schema cấu hình cho node HTTP Request
 var Properties = []model.PropertyDefinition{
 	{
+		Name:        "executeMode",
+		DisplayName: "Execution Mode",
+		Type:        "options",
+		Default:     "all",
+		Description: "Chạy 1 lần cho toàn bộ dữ liệu hoặc chạy lặp riêng cho từng item đầu vào",
+		Options: []model.PropertyOption{
+			{Name: "Run Once for All Items (Batch)", Value: "all"},
+			{Name: "Run for Each Item (Looping)", Value: "eachItem"},
+		},
+	},
+	{
+		Name:        "concurrency",
+		DisplayName: "Concurrency (Parallel Workers)",
+		Type:        "number",
+		Default:     5,
+		Description: "Số lượng request thực thi song song đồng thời (1-10 workers)",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"executeMode": {"eachItem"},
+			},
+		},
+	},
+	{
 		Name:        "url",
 		DisplayName: "URL",
 		Type:        "string",
@@ -29,12 +52,26 @@ var Properties = []model.PropertyDefinition{
 		},
 	},
 	{
+		Name:        "queryParameters",
+		DisplayName: "Query Parameters (Key-Value Builder)",
+		Type:        "fixedCollection",
+		Placeholder: "Parameter Name (vd: limit, page)",
+		Description: "Thêm các tham số URL query trực quan dạng Key - Value",
+	},
+	{
+		Name:        "headerParameters",
+		DisplayName: "Headers (Key-Value Builder)",
+		Type:        "fixedCollection",
+		Placeholder: "Header Name (vd: Accept, X-API-KEY)",
+		Description: "Thêm các HTTP Headers tùy chỉnh trực quan dạng Key - Value (hỗ trợ {{ $json }})",
+	},
+	{
 		Name:        "headers",
-		DisplayName: "Custom Headers (JSON)",
+		DisplayName: "Custom Headers (JSON Text)",
 		Type:        "textarea",
 		Default:     "{}",
 		Placeholder: `{"Accept": "application/json", "User-Agent": "Deskmation/1.0"}`,
-		Description: "Các HTTP headers bổ sung dưới định dạng JSON object",
+		Description: "Hoặc nhập JSON object cho các headers phức tạp",
 	},
 	{
 		Name:        "sendBody",
@@ -90,6 +127,38 @@ var Properties = []model.PropertyDefinition{
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"retryOnFail": {true},
+			},
+		},
+	},
+	{
+		Name:        "paginate",
+		DisplayName: "Auto-Pagination",
+		Type:        "boolean",
+		Default:     false,
+		Description: "Tự động gửi request lặp để thu thập tất cả các trang dữ liệu",
+	},
+	{
+		Name:        "nextUrlPath",
+		DisplayName: "Next Page URL Path",
+		Type:        "string",
+		Default:     "data.next_page_url",
+		Placeholder: "data.next_page hoặc links.next",
+		Description: "Trường JSON chứa đường dẫn tới trang tiếp theo trong response",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"paginate": {true},
+			},
+		},
+	},
+	{
+		Name:        "maxPages",
+		DisplayName: "Max Pages to Fetch",
+		Type:        "number",
+		Default:     5,
+		Description: "Số trang tối đa cần thu thập (chống lặp vô tận, tối đa 50)",
+		DisplayOptions: &model.DisplayOptions{
+			Show: map[string][]interface{}{
+				"paginate": {true},
 			},
 		},
 	},

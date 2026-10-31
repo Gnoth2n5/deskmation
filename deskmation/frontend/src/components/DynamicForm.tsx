@@ -1,5 +1,6 @@
 import React from 'react';
 import { PropertyDefinition } from '../types/workflow';
+import { FixedCollection, KeyValuePair } from './FixedCollection';
 
 interface DynamicFormProps {
   properties: PropertyDefinition[];
@@ -74,6 +75,16 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
                   </option>
                 ))}
               </select>
+            )}
+
+            {prop.type === 'fixedCollection' && (
+              <FixedCollection
+                displayName={prop.displayName}
+                placeholderName={prop.placeholder || 'Name'}
+                placeholderValue="Value (hỗ trợ {{ $json }})"
+                values={val as KeyValuePair[]}
+                onChange={(newItems) => onChange(prop.name, newItems)}
+              />
             )}
 
             {prop.type === 'textarea' && (

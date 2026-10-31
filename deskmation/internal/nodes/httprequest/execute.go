@@ -8,16 +8,111 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
 
-// Execute thực thi HTTP Request với hỗ trợ tiêm Credentials và Retry Policy
+// Execute thực thi HTTP Request với hỗ trợ chế độ lặp từng item (Looping) qua Goroutine Worker Pool
 func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+	executeMode, _ := node.Parameters["executeMode"].(string)
+
+	// Nếu ở chế độ lặp từng item và có nhiều hơn 1 item đầu vào
+	if executeMode == "eachItem" && len(inputItems) > 1 {
+		return n.executeWithWorkerPool(ctx, execCtx, node, inputItems)
+	}
+
+	var currentItem model.Item
+	if len(inputItems) > 0 {
+		currentItem = inputItems[0]
+	}
+
+	// Nếu bật chế độ tự động phân trang (Auto-Pagination)
+	if paginate, _ := node.Parameters["paginate"].(bool); paginate {
+		return n.executePaginated(ctx, execCtx, node, currentItem, inputItems)
+	}
+
+	resultItem, err := n.executeSingle(ctx, execCtx, node, currentItem, inputItems)
+	if err != nil {
+		return nil, err
+	}
+
+	return [][]model.Item{{resultItem}}, nil
+}
+
+// executeWithWorkerPool xử lý song song từng item qua Goroutines có kiểm soát số lượng luồng (Concurrency)
+func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+	concurrency := 5
+	if c, ok := node.Parameters["concurrency"].(float64); ok && c >= 1 && c <= 10 {
+		concurrency = int(c)
+	} else if c, ok := node.Parameters["concurrency"].(int); ok && c >= 1 && c <= 10 {
+		concurrency = c
+	}
+	if concurrency > len(inputItems) {
+		concurrency = len(inputItems)
+	}
+
+	type workTask struct {
+		index int
+		item  model.Item
+	}
+	type workResult struct {
+		index  int
+		result model.Item
+		err    error
+	}
+
+	tasks := make(chan workTask, len(inputItems))
+	results := make(chan workResult, len(inputItems))
+	var wg sync.WaitGroup
+
+	for w := 0; w < concurrency; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for task := range tasks {
+				select {
+				case <-ctx.Done():
+					results <- workResult{index: task.index, err: ctx.Err()}
+					return
+				default:
+				}
+
+				resItem, err := n.executeSingle(ctx, execCtx, node, task.item, inputItems)
+				results <- workResult{index: task.index, result: resItem, err: err}
+			}
+		}()
+	}
+
+	for idx, it := range inputItems {
+		tasks <- workTask{index: idx, item: it}
+	}
+	close(tasks)
+
+	wg.Wait()
+	close(results)
+
+	outputList := make([]model.Item, len(inputItems))
+	for res := range results {
+		if res.err != nil {
+			return nil, fmt.Errorf("item #%d thất bại: %w", res.index, res.err)
+		}
+		outputList[res.index] = res.result
+	}
+
+	return [][]model.Item{outputList}, nil
+}
+
+// executeSingle thực hiện request đơn lẻ cho một item cụ thể
+func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) (model.Item, error) {
 	url, _ := node.Parameters["url"].(string)
 	if url == "" {
 		url = "https://httpbin.org/json"
+	}
+	if evaluatedURL, err := expr.EvaluateString(url, currentItem, allItems, execCtx); err == nil && evaluatedURL != "" {
+		url = evaluatedURL
 	}
 
 	method, _ := node.Parameters["method"].(string)
@@ -26,11 +121,15 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	}
 	method = strings.ToUpper(method)
 
-	// Body parsing
+	// Body parsing với hỗ trợ biểu thức động
 	var bodyReader io.Reader
 	if sendBody, _ := node.Parameters["sendBody"].(bool); sendBody {
 		if rawBody, ok := node.Parameters["body"].(string); ok && rawBody != "" {
-			bodyReader = strings.NewReader(rawBody)
+			if evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx); err == nil {
+				bodyReader = strings.NewReader(evaluatedBody)
+			} else {
+				bodyReader = strings.NewReader(rawBody)
+			}
 		}
 	}
 
@@ -45,7 +144,7 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		} else if r, ok := node.Parameters["maxRetries"].(int); ok && r > 0 {
 			maxRetries = r + 1
 		} else {
-			maxRetries = 4 // 1 initial + 3 retries
+			maxRetries = 4
 		}
 
 		if d, ok := node.Parameters["retryDelayMs"].(float64); ok && d > 0 {
@@ -60,39 +159,76 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	var lastErr error
 	var resp *http.Response
 
-	// Vòng lặp Retry
 	for attempt := 1; attempt <= maxRetries; attempt++ {
-		// Kiểm tra context cancellation trước mỗi lần request
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return model.Item{}, ctx.Err()
 		default:
 		}
 
-		// Tạo body buffer mới cho mỗi lượt attempt
 		var reqBody io.Reader
 		if bodyReader != nil {
 			if seeker, ok := bodyReader.(io.Seeker); ok {
 				_, _ = seeker.Seek(0, io.SeekStart)
 				reqBody = bodyReader
 			} else if rawBody, ok := node.Parameters["body"].(string); ok {
-				reqBody = strings.NewReader(rawBody)
+				if evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx); err == nil {
+					reqBody = strings.NewReader(evaluatedBody)
+				} else {
+					reqBody = strings.NewReader(rawBody)
+				}
 			}
 		}
 
 		req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
 		if err != nil {
-			return nil, fmt.Errorf("không thể tạo HTTP request: %w", err)
+			return model.Item{}, fmt.Errorf("không thể tạo HTTP request: %w", err)
 		}
 
-		// Thiết lập headers mặc định
 		req.Header.Set("User-Agent", "Deskmation/1.0")
 		if method == "POST" || method == "PUT" || method == "PATCH" {
 			req.Header.Set("Content-Type", "application/json")
 		}
 
-		// Custom Headers
+		// 1. Query Parameters từ FixedCollection
+		if qList, ok := node.Parameters["queryParameters"].([]interface{}); ok && len(qList) > 0 {
+			q := req.URL.Query()
+			for _, itemRaw := range qList {
+				if itemMap, ok := itemRaw.(map[string]interface{}); ok {
+					name, _ := itemMap["name"].(string)
+					val, _ := itemMap["value"].(string)
+					if name != "" {
+						if evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx); err == nil {
+							val = evalVal
+						}
+						q.Add(name, val)
+					}
+				}
+			}
+			req.URL.RawQuery = q.Encode()
+		}
+
+		// 2. Headers từ FixedCollection
+		if hList, ok := node.Parameters["headerParameters"].([]interface{}); ok && len(hList) > 0 {
+			for _, itemRaw := range hList {
+				if itemMap, ok := itemRaw.(map[string]interface{}); ok {
+					name, _ := itemMap["name"].(string)
+					val, _ := itemMap["value"].(string)
+					if name != "" {
+						if evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx); err == nil {
+							val = evalVal
+						}
+						req.Header.Set(name, val)
+					}
+				}
+			}
+		}
+
+		// 3. Headers từ JSON Text (fallback)
 		if headersRaw, ok := node.Parameters["headers"].(string); ok && headersRaw != "" {
+			if evalH, err := expr.EvaluateString(headersRaw, currentItem, allItems, execCtx); err == nil {
+				headersRaw = evalH
+			}
 			var customHeaders map[string]string
 			if err := json.Unmarshal([]byte(headersRaw), &customHeaders); err == nil {
 				for k, v := range customHeaders {
@@ -101,12 +237,10 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 			}
 		}
 
-		// Inject Credentials nếu node được liên kết credential
 		n.injectCredentials(execCtx, node, req)
 
 		resp, err = client.Do(req)
 		if err == nil && resp.StatusCode < 500 {
-			// Thành công hoặc mã 2xx/3xx/4xx (không phải server error 5xx)
 			lastErr = nil
 			break
 		}
@@ -119,23 +253,25 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		}
 
 		if attempt < maxRetries {
-			execCtx.AppendNodeLog(node.ID, fmt.Sprintf("Request lần %d thất bại (%v). Thử lại sau %v...", attempt, lastErr, retryDelay))
+			if execCtx != nil {
+				execCtx.AppendNodeLog(node.ID, fmt.Sprintf("Request lần %d thất bại (%v). Thử lại sau %v...", attempt, lastErr, retryDelay))
+			}
 			select {
 			case <-time.After(retryDelay):
 			case <-ctx.Done():
-				return nil, ctx.Err()
+				return model.Item{}, ctx.Err()
 			}
 		}
 	}
 
 	if lastErr != nil {
-		return nil, fmt.Errorf("HTTP request tới %s thất bại sau %d lần thử: %w", url, maxRetries, lastErr)
+		return model.Item{}, fmt.Errorf("HTTP request tới %s thất bại: %w", url, lastErr)
 	}
 	defer resp.Body.Close()
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("không thể đọc response body: %w", err)
+		return model.Item{}, fmt.Errorf("không thể đọc response body: %w", err)
 	}
 
 	var jsonBody interface{}
@@ -143,15 +279,13 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		jsonBody = string(respBytes)
 	}
 
-	resultItem := model.Item{
+	return model.Item{
 		JSON: map[string]interface{}{
 			"statusCode": resp.StatusCode,
 			"headers":    resp.Header,
 			"data":       jsonBody,
 		},
-	}
-
-	return [][]model.Item{{resultItem}}, nil
+	}, nil
 }
 
 // injectCredentials tiêm token/header/basic auth vào request
@@ -160,7 +294,6 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 		return
 	}
 
-	// 1. Bearer Auth
 	if credID, ok := node.Credentials["httpBearerAuth"]; ok && credID != "" {
 		if credData := execCtx.GetCredential(credID); credData != nil {
 			if token, ok := credData["token"].(string); ok && token != "" {
@@ -169,7 +302,6 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 		}
 	}
 
-	// 2. Header Auth
 	if credID, ok := node.Credentials["httpHeaderAuth"]; ok && credID != "" {
 		if credData := execCtx.GetCredential(credID); credData != nil {
 			headerName, _ := credData["name"].(string)
@@ -180,7 +312,6 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 		}
 	}
 
-	// 3. Basic Auth
 	if credID, ok := node.Credentials["httpBasicAuth"]; ok && credID != "" {
 		if credData := execCtx.GetCredential(credID); credData != nil {
 			user, _ := credData["user"].(string)
@@ -191,4 +322,98 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 			}
 		}
 	}
+}
+
+// executePaginated tự động lặp theo các trang dữ liệu (Pagination Loop) và gom mảng kết quả
+func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) ([][]model.Item, error) {
+	maxPages := 5
+	if m, ok := node.Parameters["maxPages"].(float64); ok && m > 0 && m <= 50 {
+		maxPages = int(m)
+	} else if m, ok := node.Parameters["maxPages"].(int); ok && m > 0 && m <= 50 {
+		maxPages = m
+	}
+
+	nextUrlPath, _ := node.Parameters["nextUrlPath"].(string)
+	if nextUrlPath == "" {
+		nextUrlPath = "data.next_page_url"
+	}
+
+	var aggregatedItems []model.Item
+	nodeCopy := *node
+	nodeCopy.Parameters = make(map[string]interface{})
+	for k, v := range node.Parameters {
+		nodeCopy.Parameters[k] = v
+	}
+
+	for page := 1; page <= maxPages; page++ {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		default:
+		}
+
+		resItem, err := n.executeSingle(ctx, execCtx, &nodeCopy, currentItem, allItems)
+		if err != nil {
+			if len(aggregatedItems) > 0 {
+				break
+			}
+			return nil, err
+		}
+
+		// Trích xuất items từ data nếu là mảng
+		if dataArray, ok := resItem.JSON["data"].([]interface{}); ok {
+			for _, rawIt := range dataArray {
+				if m, ok := rawIt.(map[string]interface{}); ok {
+					aggregatedItems = append(aggregatedItems, model.Item{JSON: m})
+				} else {
+					aggregatedItems = append(aggregatedItems, model.Item{JSON: map[string]interface{}{"value": rawIt}})
+				}
+			}
+		} else if dataMap, ok := resItem.JSON["data"].(map[string]interface{}); ok {
+			foundArray := false
+			for _, field := range []string{"items", "results", "data"} {
+				if arr, ok := dataMap[field].([]interface{}); ok {
+					foundArray = true
+					for _, rawIt := range arr {
+						if m, ok := rawIt.(map[string]interface{}); ok {
+							aggregatedItems = append(aggregatedItems, model.Item{JSON: m})
+						} else {
+							aggregatedItems = append(aggregatedItems, model.Item{JSON: map[string]interface{}{"value": rawIt}})
+						}
+					}
+					break
+				}
+			}
+			if !foundArray {
+				aggregatedItems = append(aggregatedItems, resItem)
+			}
+		} else {
+			aggregatedItems = append(aggregatedItems, resItem)
+		}
+
+		// Tìm URL trang tiếp theo
+		nextVal := extractNested(resItem.JSON, nextUrlPath)
+		nextURL, _ := nextVal.(string)
+		if nextURL == "" || nextURL == fmt.Sprintf("%v", nodeCopy.Parameters["url"]) {
+			break
+		}
+
+		nodeCopy.Parameters["url"] = nextURL
+		time.Sleep(20 * time.Millisecond)
+	}
+
+	return [][]model.Item{aggregatedItems}, nil
+}
+
+func extractNested(m map[string]interface{}, path string) interface{} {
+	parts := strings.Split(path, ".")
+	var current interface{} = m
+	for _, part := range parts {
+		if sub, ok := current.(map[string]interface{}); ok {
+			current = sub[part]
+		} else {
+			return nil
+		}
+	}
+	return current
 }

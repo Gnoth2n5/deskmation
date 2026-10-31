@@ -92,3 +92,49 @@ func TestIfCondition_Evaluations(t *testing.T) {
 		})
 	}
 }
+
+func TestIfCondition_MultiConditionsAndExpressions(t *testing.T) {
+	nodeHandler := &IfConditionNode{}
+
+	// Test OR combinator
+	nodeConfigOR := &model.Node{
+		ID:   "if_multi_or",
+		Type: "deskmation.if",
+		Parameters: map[string]interface{}{
+			"combinator": "or",
+			"conditions": []interface{}{
+				map[string]interface{}{"field": "role", "operation": "equals", "value": "superadmin"},
+				map[string]interface{}{"field": "score", "operation": "greaterThan", "value": "80"},
+			},
+		},
+	}
+
+	itemTrue := model.Item{JSON: map[string]interface{}{"role": "editor", "score": 95}}
+	res, err := nodeHandler.Execute(context.Background(), nil, nodeConfigOR, []model.Item{itemTrue})
+	if err != nil {
+		t.Fatalf("Unexpected error: %v", err)
+	}
+	if len(res[0]) != 1 {
+		t.Errorf("Expected item to match OR condition and go to True port")
+	}
+
+	// Test AND combinator
+	nodeConfigAND := &model.Node{
+		ID:   "if_multi_and",
+		Type: "deskmation.if",
+		Parameters: map[string]interface{}{
+			"combinator": "and",
+			"conditions": []interface{}{
+				map[string]interface{}{"field": "role", "operation": "equals", "value": "editor"},
+				map[string]interface{}{"field": "score", "operation": "greaterThan", "value": "90"},
+			},
+		},
+	}
+	res2, err := nodeHandler.Execute(context.Background(), nil, nodeConfigAND, []model.Item{itemTrue})
+	if err != nil {
+		t.Fatalf("Unexpected error: %v", err)
+	}
+	if len(res2[0]) != 1 {
+		t.Errorf("Expected item to match AND condition and go to True port")
+	}
+}

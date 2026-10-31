@@ -56,4 +56,30 @@ func TestFileSystemNode_WriteAndRead(t *testing.T) {
 	if !ok || dataMap["status"] != "ok" {
 		t.Errorf("Unexpected read data: %+v", res[0][0].JSON)
 	}
+
+	// 3. Test Write with Expressions
+	exprFile := filepath.Join(tempDir, "user_{{ $json.userId }}.txt")
+	writeExpr := &model.Node{
+		ID:   "fs_write_expr",
+		Type: "deskmation.fileSystem",
+		Parameters: map[string]interface{}{
+			"operation": "write",
+			"filePath":  exprFile,
+			"content":   "Hello {{ $json.name.toUpperCase() }}",
+		},
+	}
+	item := model.Item{JSON: map[string]interface{}{"userId": 99, "name": "bob"}}
+	_, err = n.Execute(context.Background(), nil, writeExpr, []model.Item{item})
+	if err != nil {
+		t.Fatalf("Write with expressions failed: %v", err)
+	}
+
+	expectedCreatedFile := filepath.Join(tempDir, "user_99.txt")
+	contentBytes, err := os.ReadFile(expectedCreatedFile)
+	if err != nil {
+		t.Fatalf("Failed to read dynamically created file: %v", err)
+	}
+	if string(contentBytes) != "Hello BOB" {
+		t.Errorf("Expected 'Hello BOB', got '%s'", string(contentBytes))
+	}
 }
