@@ -269,9 +269,11 @@ Các node này biến Deskmation thành trợ thủ đắc lực trên máy tín
 
 ---
 
-### Nhóm 6: AI & Trí tuệ Nhân tạo Cục bộ (Local & Cloud AI)
+### Nhóm 6: AI & Trí tuệ Nhân tạo Cục bộ (Local & Cloud AI) *(Trạng thái: ⏸️ Pending)*
 
-#### 6.1. `Ollama` *(Node Độc Bản cho Desktop Automation)*
+> **Ghi chú:** Nhóm 6 hiện tại chưa cần dùng đến nên tạm thời để trạng thái **Pending (Tạm hoãn)**, sẽ triển khai sau khi có nhu cầu sử dụng thực tế.
+
+#### 6.1. `Ollama` *(Node Độc Bản cho Desktop Automation)* - ⏸️ Pending
 - **Tên Deskmation:** `deskmation.ollama`
 - **Mô tả:** Kết nối trực tiếp tới Ollama đang chạy trên máy tính (`http://localhost:11434`) để xử lý AI hoàn toàn Offline, miễn phí và bảo mật tuyệt đối.
 - **Tham số:**
@@ -282,72 +284,94 @@ Các node này biến Deskmation thành trợ thủ đắc lực trên máy tín
   - `jsonOutput` (boolean): Bắt buộc model trả về JSON hợp lệ.
 - **Độ phức tạp:** **Rất thấp** (Client HTTP JSON chuẩn).
 
-#### 6.2. `OpenAI` & `Gemini` (Cloud LLM)
+#### 6.2. `OpenAI` & `Gemini` (Cloud LLM) - ⏸️ Pending
 - **Tên Deskmation:** `deskmation.openai`, `deskmation.gemini`
 - **Credential:** `openAiApi`, `geminiApi`.
 - **Độ phức tạp:** **Thấp**.
 
 ---
 
-## 4. Ma trận So sánh & Đánh giá Tính Khả thi
+## 4. Ma trận So sánh & Trạng thái Tiến độ Triển khai
 
-| Nhóm | Tên Node Đề Xuất | Độ Phức Tạp | Tương Thích n8n | Thư Viện Go Đề Xuất | Ưu Tiên |
-|:---|:---|:---:|:---:|:---|:---:|
-| **OS** | `deskmation.executeCommand` | ⭐ Rất thấp | 100% | `os/exec` (Standard) | **P1 (Ngay lập tức)** |
-| **Logic** | `deskmation.switch` | ⭐ Rất thấp | 100% | Native Go | **P1** |
-| **Logic** | `deskmation.filter` | ⭐ Rất thấp | 100% | Native Go | **P1** |
-| **Logic** | `deskmation.itemLists` | ⭐ Thấp | 95% | Native Go | **P1** |
-| **Logic** | `deskmation.wait` | ⭐ Rất thấp | 100% | `time` (Standard) | **P1** |
-| **OS** | `deskmation.compression` | ⭐ Thấp | 100% | `archive/zip` (Standard) | **P1** |
-| **Data** | `deskmation.sqlite` | ⭐ Thấp | 90% | Sẵn có SQLite driver | **P1** |
-| **File** | `deskmation.spreadsheet` | ⭐⭐ Trung bình | 95% | `xuri/excelize/v2` | **P2 (Đợt 2)** |
-| **OS** | `deskmation.localFileTrigger` | ⭐⭐ Trung bình | 95% | `fsnotify/fsnotify` | **P2** |
-| **Alert** | `deskmation.telegram` | ⭐ Rất thấp | 100% | HTTP Native | **P2** |
-| **Alert** | `deskmation.desktopNotification` | ⭐ Rất thấp | Mới | Native Wails / OS | **P2** |
-| **Alert** | `deskmation.emailSend` | ⭐ Thấp | 95% | `net/smtp` (Standard) | **P2** |
-| **AI** | `deskmation.ollama` (Local AI) | ⭐ Rất thấp | Mới | HTTP Native | **P2** |
-| **Scrape** | `deskmation.htmlExtract` | ⭐ Thấp | 100% | `PuerkitoBio/goquery` | **P3 (Đợt 3)** |
-| **DB** | `deskmation.postgres` | ⭐⭐ Trung bình | 95% | `jackc/pgx/v5` | **P3** |
-| **DB** | `deskmation.mysql` | ⭐⭐ Trung bình | 95% | `go-sql-driver/mysql` | **P3** |
-| **OS** | `deskmation.ssh` | ⭐⭐ Trung bình | 90% | `golang.org/x/crypto/ssh` | **P3** |
+| Nhóm | Tên Node | Độ Phức Tạp | Tương Thích n8n | Thư Viện Go | Ưu Tiên | Trạng Thái |
+|:---|:---|:---:|:---:|:---|:---:|:---:|
+| **OS** | `deskmation.executeCommand` | ⭐ Rất thấp | 100% | `os/exec` (Standard) | P1 | ✅ **Hoàn thành** |
+| **Trigger** | `deskmation.localFileTrigger` | ⭐⭐ Trung bình | 95% | `fsnotify/fsnotify` | P1 | ✅ **Hoàn thành** |
+| **OS** | `deskmation.compression` | ⭐ Thấp | 100% | `archive/zip` (Standard) | P1 | ✅ **Hoàn thành** |
+| **OS** | `deskmation.crypto` | ⭐ Rất thấp | 100% | `crypto/*` (Standard) | P1 | ✅ **Hoàn thành** |
+| **OS** | `deskmation.desktopNotification` | ⭐ Rất thấp | Mới | `gen2brain/beeep` | P1 | ✅ **Hoàn thành** |
+| **Logic** | `deskmation.switch` | ⭐ Rất thấp | 100% | Native Go | P1 | ✅ **Hoàn thành** |
+| **Logic** | `deskmation.filter` | ⭐ Rất thấp | 100% | Native Go | P1 | ✅ **Hoàn thành** |
+| **Logic** | `deskmation.itemLists` | ⭐ Thấp | 95% | Native Go | P1 | ✅ **Hoàn thành** |
+| **Logic** | `deskmation.wait` | ⭐ Rất thấp | 100% | `time` (Standard) | P1 | ✅ **Hoàn thành** |
+| **Logic** | `deskmation.stopAndError` | ⭐ Rất thấp | 100% | Native Go | P1 | ✅ **Hoàn thành** |
+| **Doc** | `deskmation.spreadsheet` | ⭐⭐ Trung bình | 95% | `xuri/excelize/v2` | P2 | ✅ **Hoàn thành** |
+| **Doc** | `deskmation.htmlExtract` | ⭐ Thấp | 100% | `PuerkitoBio/goquery` | P2 | ✅ **Hoàn thành** |
+| **Doc** | `deskmation.dateTime` | ⭐ Rất thấp | 100% | `time` (Standard) | P2 | ✅ **Hoàn thành** |
+| **DB** | `deskmation.sqlite` | ⭐ Thấp | 90% | `modernc.org/sqlite` | P2 | ✅ **Hoàn thành** |
+| **DB** | `deskmation.postgres` | ⭐⭐ Trung bình | 95% | `jackc/pgx/v5` | P2 | ✅ **Hoàn thành** |
+| **DB** | `deskmation.mysql` | ⭐⭐ Trung bình | 95% | `go-sql-driver/mysql` | P2 | ✅ **Hoàn thành** |
+| **Alert** | `deskmation.telegram` | ⭐ Rất thấp | 100% | `net/http` (Standard) | P2 | ✅ **Hoàn thành** |
+| **Alert** | `deskmation.discord` | ⭐ Rất thấp | 100% | `net/http` (Standard) | P2 | ✅ **Hoàn thành** |
+| **Alert** | `deskmation.slack` | ⭐ Rất thấp | 100% | `net/http` (Standard) | P2 | ✅ **Hoàn thành** |
+| **Alert** | `deskmation.emailSend` | ⭐ Thấp | 95% | `net/smtp` (Standard) | P2 | ✅ **Hoàn thành** |
+| **AI** | `deskmation.ollama` (Local AI) | ⭐ Rất thấp | Mới | `net/http` (Standard) | P3 | ⏸️ **Pending (Tạm hoãn)** |
+| **AI** | `deskmation.openai` / `gemini` | ⭐ Thấp | 95% | `net/http` (Standard) | P3 | ⏸️ **Pending (Tạm hoãn)** |
+| **OS** | `deskmation.ssh` | ⭐⭐ Trung bình | 90% | `golang.org/x/crypto/ssh` | P3 | ⏸️ **Pending (Tạm hoãn)** |
 
 ---
 
-## 5. Lộ trình Triển khai Đề xuất (Implementation Roadmap)
+## 5. Lộ trình Triển khai (Implementation Status)
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Giai đoạn 1: Nền tảng Điều hướng Luồng & Tự động hóa Desktop (P1)      │
+│ Nhóm 1: Desktop, CLI & Hệ điều hành                                    │ [✅ ĐÃ HOÀN THÀNH]
 │ ────────────────────────────────────────────────────────────────────── │
-│ 1. deskmation.executeCommand : Chạy CLI, Python, Shell scripts        │
-│ 2. deskmation.switch         : Phân nhánh nhiều cổng ra                │
-│ 3. deskmation.filter         : Lọc danh sách item                      │
-│ 4. deskmation.itemLists      : Tách mảng, sắp xếp, giới hạn số lượng   │
-│ 5. deskmation.wait           : Tạm dừng delay có thể hủy an toàn       │
-│ 6. deskmation.compression    : Nén & giải nén Zip không cần tool ngoài │
-│ 7. deskmation.sqlite         : Truy vấn CSDL cục bộ                    │
+│ • deskmation.executeCommand   • deskmation.localFileTrigger            │
+│ • deskmation.compression      • deskmation.crypto                      │
+│ • deskmation.desktopNotification                                       │
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Giai đoạn 2: Xử lý Tệp văn phòng, Báo cáo & Trí tuệ Cục bộ (P2)        │
+│ Nhóm 2: Điều hướng Luồng & Thao tác Dữ liệu                            │ [✅ ĐÃ HOÀN THÀNH]
 │ ────────────────────────────────────────────────────────────────────── │
-│ 1. deskmation.spreadsheet    : Đọc/Ghi Excel (.xlsx) & CSV siêu tốc    │
-│ 2. deskmation.localFileTrigger : Tự động kích hoạt khi có file mới     │
-│ 3. deskmation.telegram       : Bắn tin nhắn / file qua Telegram Bot    │
-│ 4. deskmation.desktopNotification : Popup OS native                    │
-│ 5. deskmation.emailSend      : Gửi email SMTP kèm file đính kèm        │
-│ 6. deskmation.ollama         : Tích hợp AI Offline (Llama, DeepSeek)   │
+│ • deskmation.switch           • deskmation.filter                      │
+│ • deskmation.itemLists        • deskmation.wait                        │
+│ • deskmation.stopAndError                                              │
 └────────────────────────────────────┬───────────────────────────────────┘
                                      │
                                      ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│ Giai đoạn 3: Bóc tách Web & Cơ sở dữ liệu Doanh nghiệp (P3)            │
+│ Nhóm 3: Tài liệu & Bóc tách Dữ liệu                                    │ [✅ ĐÃ HOÀN THÀNH]
 │ ────────────────────────────────────────────────────────────────────── │
-│ 1. deskmation.htmlExtract    : Web Scraping với CSS Selector           │
-│ 2. deskmation.postgres       : Kết nối máy chủ PostgreSQL              │
-│ 3. deskmation.mysql          : Kết nối máy chủ MySQL                   │
-│ 4. deskmation.ssh            : Quản trị server Linux từ xa qua SSH     │
+│ • deskmation.spreadsheet (Excel & CSV)                                 │
+│ • deskmation.htmlExtract (Web Scraping CSS Selector)                   │
+│ • deskmation.dateTime (Format / Math / Timezone)                       │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │
+                                     ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ Nhóm 4: Cơ sở Dữ liệu & Lưu trữ (Shared sqlutil Engine)                │ [✅ ĐÃ HOÀN THÀNH]
+│ ────────────────────────────────────────────────────────────────────── │
+│ • deskmation.sqlite           • deskmation.postgres                    │
+│ • deskmation.mysql                                                     │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │
+                                     ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ Nhóm 5: Giao tiếp & Thông báo                                          │ [✅ ĐÃ HOÀN THÀNH]
+│ ────────────────────────────────────────────────────────────────────── │
+│ • deskmation.telegram         • deskmation.discord                     │
+│ • deskmation.slack            • deskmation.emailSend (MIME + SMTP)     │
+└────────────────────────────────────┬───────────────────────────────────┘
+                                     │
+                                     ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│ Nhóm 6: AI & Trí tuệ Nhân tạo Cục bộ                                   │ [⏸️ PENDING]
+│ ────────────────────────────────────────────────────────────────────── │
+│ • deskmation.ollama (Chưa cần dùng đến, tạm thời hoãn)                │
+│ • deskmation.openai / gemini (Chưa cần dùng đến, tạm thời hoãn)        │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
