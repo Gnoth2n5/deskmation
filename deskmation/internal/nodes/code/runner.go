@@ -31,20 +31,17 @@ func setupVM(vm *goja.Runtime, execCtx *model.ExecutionContext, nodeID string) {
 		}
 		return goja.Undefined()
 	})
-	_ = consoleObj.Set("warn", func(call goja.FunctionCall) goja.Value {
-		msg := "[WARN] " + fmt.Sprintf("%v", call.Argument(0).Export())
-		if execCtx != nil {
-			execCtx.AppendNodeLog(nodeID, msg)
-		}
-		return goja.Undefined()
-	})
-	_ = consoleObj.Set("error", func(call goja.FunctionCall) goja.Value {
-		msg := "[ERROR] " + fmt.Sprintf("%v", call.Argument(0).Export())
-		if execCtx != nil {
-			execCtx.AppendNodeLog(nodeID, msg)
-		}
-		return goja.Undefined()
-	})
+	for _, level := range []string{"warn", "error"} {
+		lvl := level
+		prefix := "[" + strings.ToUpper(lvl) + "] "
+		_ = consoleObj.Set(lvl, func(call goja.FunctionCall) goja.Value {
+			msg := prefix + fmt.Sprintf("%v", call.Argument(0).Export())
+			if execCtx != nil {
+				execCtx.AppendNodeLog(nodeID, msg)
+			}
+			return goja.Undefined()
+		})
+	}
 	_ = vm.Set("console", consoleObj)
 
 	now := time.Now()

@@ -35,15 +35,9 @@ import (
 
 // Type aliases để tương thích ngược với các file đã import deskmation/internal/nodes
 type NodeDescriptor = node.NodeDescriptor
-type NodeHandler = node.NodeHandler
 type Registry = node.Registry
 
 // DefaultRegistry trả về registry mặc định đã đăng ký đầy đủ các node
 func DefaultRegistry() *node.Registry {
 	return node.DefaultRegistry()
-}
-
-// Register đăng ký handler
-func Register(h node.NodeHandler) {
-	node.Register(h)
 }

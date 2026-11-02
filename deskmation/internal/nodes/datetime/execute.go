@@ -61,6 +61,16 @@ func parseDate(str string) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("không thể nhận diện định dạng ngày tháng từ '%s'", str)
 }
 
+var patternReplacer = strings.NewReplacer(
+	"YYYY", "2006",
+	"YY", "06",
+	"MM", "01",
+	"DD", "02",
+	"HH", "15",
+	"mm", "04",
+	"ss", "05",
+)
+
 func convertFormatPattern(pattern string) string {
 	switch pattern {
 	case "YYYY-MM-DD HH:mm:ss":
@@ -72,15 +82,7 @@ func convertFormatPattern(pattern string) string {
 	case "RFC3339":
 		return time.RFC3339
 	default:
-		res := pattern
-		res = strings.ReplaceAll(res, "YYYY", "2006")
-		res = strings.ReplaceAll(res, "YY", "06")
-		res = strings.ReplaceAll(res, "MM", "01")
-		res = strings.ReplaceAll(res, "DD", "02")
-		res = strings.ReplaceAll(res, "HH", "15")
-		res = strings.ReplaceAll(res, "mm", "04")
-		res = strings.ReplaceAll(res, "ss", "05")
-		return res
+		return patternReplacer.Replace(pattern)
 	}
 }
 

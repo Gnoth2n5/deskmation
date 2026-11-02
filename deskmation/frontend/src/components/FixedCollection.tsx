@@ -33,12 +33,8 @@ export const FixedCollection: React.FC<FixedCollectionProps> = ({
   };
 
   const handleUpdate = (index: number, field: 'name' | 'value', val: string) => {
-    const next = items.map((item, idx) => {
-      if (idx === index) {
-        return { ...item, [field]: val };
-      }
-      return item;
-    });
+    const next = [...items];
+    next[index] = { ...next[index], [field]: val };
     onChange(next);
   };
 

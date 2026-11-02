@@ -137,3 +137,24 @@ func Run(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node,
 	return [][]model.Item{outputItems}, nil
 }
 
+// ResolveParamOrCred resolves a configuration value from credential data, node parameters, or default value
+func ResolveParamOrCred(key, def string, credData map[string]interface{}, node *model.Node, currentItem model.Item, allItems []model.Item, execCtx *model.ExecutionContext) string {
+	if credData != nil {
+		if v, ok := credData[key]; ok && v != nil {
+			if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
+				return strings.TrimSpace(s)
+			}
+		}
+	}
+	if v, ok := node.Parameters[key]; ok && v != nil {
+		if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
+			eval, err := expr.EvaluateString(s, currentItem, allItems, execCtx)
+			if err == nil && strings.TrimSpace(eval) != "" {
+				return strings.TrimSpace(eval)
+			}
+			return strings.TrimSpace(s)
+		}
+	}
+	return def
+}
+

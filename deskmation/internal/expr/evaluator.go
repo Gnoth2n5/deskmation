@@ -27,12 +27,9 @@ func EvaluateString(tmpl string, currentItem model.Item, allItems []model.Item, 
 		if val == nil {
 			return "", nil
 		}
-		if m, ok := val.(map[string]interface{}); ok {
-			b, _ := json.Marshal(m)
-			return string(b), nil
-		}
-		if s, ok := val.([]interface{}); ok {
-			b, _ := json.Marshal(s)
+		switch v := val.(type) {
+		case map[string]interface{}, []interface{}:
+			b, _ := json.Marshal(v)
 			return string(b), nil
 		}
 		return fmt.Sprintf("%v", val), nil

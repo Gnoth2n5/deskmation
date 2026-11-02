@@ -4,26 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	nodePkg "deskmation/internal/node"
 )
-
-func toInt(v interface{}, defaultVal int) int {
-	switch val := v.(type) {
-	case int:
-		return val
-	case float64:
-		return int(val)
-	case int64:
-		return int(val)
-	default:
-		return defaultVal
-	}
-}
 
 // Execute thực hiện các thao tác danh sách phần tử
 func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
@@ -79,8 +68,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		sortOrder, _ := node.Parameters["sortOrder"].(string)
 		sortType, _ := node.Parameters["sortType"].(string)
 
-		items := make([]model.Item, len(inputItems))
-		copy(items, inputItems)
+		items := slices.Clone(inputItems)
 
 		sort.SliceStable(items, func(i, j int) bool {
 			vA := expr.ExtractField(items[i].JSON, sortField)
@@ -105,7 +93,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		return [][]model.Item{items}, nil
 
 	case "limit":
-		maxItems := toInt(node.Parameters["maxItems"], 10)
+		maxItems := nodePkg.ToInt(node.Parameters["maxItems"], 10)
 		keep, _ := node.Parameters["keep"].(string)
 
 		if maxItems <= 0 || len(inputItems) == 0 {

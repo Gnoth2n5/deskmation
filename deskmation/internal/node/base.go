@@ -23,3 +23,17 @@ type NodeHandler interface {
 	Descriptor() NodeDescriptor
 	Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error)
 }
+
+// ToInt chuyển đổi giá trị số (int, float64, int64) sang int an toàn với giá trị mặc định
+func ToInt(v interface{}, defaultVal int) int {
+	switch val := v.(type) {
+	case int:
+		return val
+	case float64:
+		return int(val)
+	case int64:
+		return int(val)
+	default:
+		return defaultVal
+	}
+}

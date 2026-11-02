@@ -111,10 +111,10 @@ func (m *Manager) Stop(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	for id, cancel := range m.watchers {
+	for _, cancel := range m.watchers {
 		cancel()
-		delete(m.watchers, id)
 	}
+	clear(m.watchers)
 
 	if m.cron != nil {
 		m.cron.Stop()
@@ -143,12 +143,12 @@ func (m *Manager) ReloadWorkflows() {
 	for _, entryID := range m.cronEntries {
 		m.cron.Remove(entryID)
 	}
-	m.cronEntries = make(map[string]cron.EntryID)
+	clear(m.cronEntries)
 
-	for id, cancel := range m.watchers {
+	for _, cancel := range m.watchers {
 		cancel()
-		delete(m.watchers, id)
 	}
+	clear(m.watchers)
 
 	// 2. Đăng ký lại các workflow active có ScheduleTrigger hoặc LocalFileTrigger
 	for _, wf := range workflows {

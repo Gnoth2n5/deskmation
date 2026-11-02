@@ -32,37 +32,17 @@ func BuildDSN(execCtx *model.ExecutionContext, node *model.Node, currentItem mod
 		}
 	}
 
-	getVal := func(key, def string) string {
-		if credData != nil {
-			if v, ok := credData[key]; ok && v != nil {
-				if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
-					return strings.TrimSpace(s)
-				}
-			}
-		}
-		if v, ok := node.Parameters[key]; ok && v != nil {
-			if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
-				eval, err := expr.EvaluateString(s, currentItem, allItems, execCtx)
-				if err == nil && strings.TrimSpace(eval) != "" {
-					return strings.TrimSpace(eval)
-				}
-				return strings.TrimSpace(s)
-			}
-		}
-		return def
-	}
-
 	if credData != nil {
 		if cs, ok := credData["connectionString"].(string); ok && strings.TrimSpace(cs) != "" {
 			return strings.TrimSpace(cs), nil
 		}
 	}
 
-	host := getVal("host", "localhost")
-	port := getVal("port", "3306")
-	database := getVal("database", "")
-	user := getVal("user", "root")
-	password := getVal("password", "")
+	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, node, currentItem, allItems, execCtx)
+	port := sqlutil.ResolveParamOrCred("port", "3306", credData, node, currentItem, allItems, execCtx)
+	database := sqlutil.ResolveParamOrCred("database", "", credData, node, currentItem, allItems, execCtx)
+	user := sqlutil.ResolveParamOrCred("user", "root", credData, node, currentItem, allItems, execCtx)
+	password := sqlutil.ResolveParamOrCred("password", "", credData, node, currentItem, allItems, execCtx)
 
 	var auth string
 	if user != "" && password != "" {

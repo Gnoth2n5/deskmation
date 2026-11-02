@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"sync"
 )
 
@@ -49,10 +50,7 @@ func (c *ExecutionContext) AppendNodeLog(nodeID string, msg string) {
 func (c *ExecutionContext) GetNodeLogs(nodeID string) []string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	logs := c.NodeLogs[nodeID]
-	res := make([]string, len(logs))
-	copy(res, logs)
-	return res
+	return slices.Clone(c.NodeLogs[nodeID])
 }
 
 // SetNodeOutput lưu kết quả dữ liệu ra của 1 node (mảng 2 chiều theo từng output port)

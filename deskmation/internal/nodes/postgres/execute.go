@@ -33,26 +33,6 @@ func BuildConnectionString(execCtx *model.ExecutionContext, node *model.Node, cu
 		}
 	}
 
-	getVal := func(key, def string) string {
-		if credData != nil {
-			if v, ok := credData[key]; ok && v != nil {
-				if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
-					return strings.TrimSpace(s)
-				}
-			}
-		}
-		if v, ok := node.Parameters[key]; ok && v != nil {
-			if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
-				eval, err := expr.EvaluateString(s, currentItem, allItems, execCtx)
-				if err == nil && strings.TrimSpace(eval) != "" {
-					return strings.TrimSpace(eval)
-				}
-				return strings.TrimSpace(s)
-			}
-		}
-		return def
-	}
-
 	// If credential itself contains a full connectionString
 	if credData != nil {
 		if cs, ok := credData["connectionString"].(string); ok && strings.TrimSpace(cs) != "" {
@@ -60,12 +40,12 @@ func BuildConnectionString(execCtx *model.ExecutionContext, node *model.Node, cu
 		}
 	}
 
-	host := getVal("host", "localhost")
-	port := getVal("port", "5432")
-	database := getVal("database", "postgres")
-	user := getVal("user", "postgres")
-	password := getVal("password", "")
-	sslMode := getVal("sslMode", "disable")
+	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, node, currentItem, allItems, execCtx)
+	port := sqlutil.ResolveParamOrCred("port", "5432", credData, node, currentItem, allItems, execCtx)
+	database := sqlutil.ResolveParamOrCred("database", "postgres", credData, node, currentItem, allItems, execCtx)
+	user := sqlutil.ResolveParamOrCred("user", "postgres", credData, node, currentItem, allItems, execCtx)
+	password := sqlutil.ResolveParamOrCred("password", "", credData, node, currentItem, allItems, execCtx)
+	sslMode := sqlutil.ResolveParamOrCred("sslMode", "disable", credData, node, currentItem, allItems, execCtx)
 
 	u := &url.URL{
 		Scheme: "postgres",

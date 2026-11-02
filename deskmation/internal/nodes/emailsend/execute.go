@@ -60,11 +60,7 @@ func BuildMIMEMessage(from string, toList, ccList []string, subject, bodyType, b
 
 		b64 := base64.StdEncoding.EncodeToString(fileData)
 		for i := 0; i < len(b64); i += 76 {
-			end := i + 76
-			if end > len(b64) {
-				end = len(b64)
-			}
-			buf.WriteString(b64[i:end] + "\r\n")
+			buf.WriteString(b64[i:min(i+76, len(b64))] + "\r\n")
 		}
 		buf.WriteString(fmt.Sprintf("--%s--\r\n", boundary))
 	} else {

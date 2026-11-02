@@ -2,7 +2,7 @@ package stopanderror
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"strings"
 
 	"deskmation/internal/expr"
@@ -26,6 +26,6 @@ func (n *StopAndErrorNode) Execute(ctx context.Context, execCtx *model.Execution
 		rawMsg = evalMsg
 	}
 
-	return nil, fmt.Errorf("%s", rawMsg)
+	return nil, errors.New(rawMsg)
 }
 

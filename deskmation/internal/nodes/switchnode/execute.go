@@ -18,10 +18,7 @@ type switchRule struct {
 // Execute phân nhánh từng item vào cổng tương ứng
 func (n *SwitchNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	// 5 output ports: 0, 1, 2, 3, fallback (index 4)
-	outputs := make([][]model.Item, 5)
-	for i := range outputs {
-		outputs[i] = []model.Item{}
-	}
+	outputs := [][]model.Item{{}, {}, {}, {}, {}}
 
 	var rules []switchRule
 	if rawRules, ok := node.Parameters["rules"].([]interface{}); ok {

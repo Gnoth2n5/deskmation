@@ -2,6 +2,8 @@ package switchnode
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"deskmation/internal/model"
@@ -63,6 +65,15 @@ func TestSwitchNode_Execute(t *testing.T) {
 	// Output 4: Fallback (id: 3, guest)
 	if len(res[4]) != 1 || res[4][0].JSON["id"] != 3 {
 		t.Errorf("Expected item 3 in fallback output 4, got %+v", res[4])
+	}
+
+	// Verify serialization: ensure empty outputs serialize as [] not null
+	b, err := json.Marshal(res)
+	if err != nil {
+		t.Fatalf("JSON marshal failed: %v", err)
+	}
+	if string(b) == "" || strings.Contains(string(b), "null") {
+		t.Errorf("Expected empty slices to serialize as [] without null, got: %s", string(b))
 	}
 }
 

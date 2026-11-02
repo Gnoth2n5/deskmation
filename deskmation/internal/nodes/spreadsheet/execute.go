@@ -11,21 +11,9 @@ import (
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	nodePkg "deskmation/internal/node"
 	"github.com/xuri/excelize/v2"
 )
-
-func toInt(v interface{}, defaultVal int) int {
-	switch val := v.(type) {
-	case int:
-		return val
-	case float64:
-		return int(val)
-	case int64:
-		return int(val)
-	default:
-		return defaultVal
-	}
-}
 
 func parseCellValue(s string) interface{} {
 	trimmed := strings.TrimSpace(s)
@@ -53,7 +41,7 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	if sheetName == "" {
 		sheetName = "Sheet1"
 	}
-	headerRow := toInt(node.Parameters["headerRow"], 1)
+	headerRow := nodePkg.ToInt(node.Parameters["headerRow"], 1)
 	if headerRow < 1 {
 		headerRow = 1
 	}

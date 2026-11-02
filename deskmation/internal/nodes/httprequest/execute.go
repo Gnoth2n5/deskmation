@@ -409,6 +409,18 @@ func (n *HTTPRequestNode) injectCredentials(execCtx *model.ExecutionContext, nod
 	}
 }
 
+func unpackItems(arr []interface{}) []model.Item {
+	items := make([]model.Item, len(arr))
+	for i, rawIt := range arr {
+		if m, ok := rawIt.(map[string]interface{}); ok {
+			items[i] = model.Item{JSON: m}
+		} else {
+			items[i] = model.Item{JSON: map[string]interface{}{"value": rawIt}}
+		}
+	}
+	return items
+}
+
 // executePaginated tự động lặp theo các trang dữ liệu (Pagination Loop) và gom mảng kết quả
 func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) ([][]model.Item, error) {
 	maxPages := 5
@@ -447,25 +459,13 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 
 		// Trích xuất items từ data nếu là mảng
 		if dataArray, ok := resItem.JSON["data"].([]interface{}); ok {
-			for _, rawIt := range dataArray {
-				if m, ok := rawIt.(map[string]interface{}); ok {
-					aggregatedItems = append(aggregatedItems, model.Item{JSON: m})
-				} else {
-					aggregatedItems = append(aggregatedItems, model.Item{JSON: map[string]interface{}{"value": rawIt}})
-				}
-			}
+			aggregatedItems = append(aggregatedItems, unpackItems(dataArray)...)
 		} else if dataMap, ok := resItem.JSON["data"].(map[string]interface{}); ok {
 			foundArray := false
 			for _, field := range []string{"items", "results", "data"} {
 				if arr, ok := dataMap[field].([]interface{}); ok {
 					foundArray = true
-					for _, rawIt := range arr {
-						if m, ok := rawIt.(map[string]interface{}); ok {
-							aggregatedItems = append(aggregatedItems, model.Item{JSON: m})
-						} else {
-							aggregatedItems = append(aggregatedItems, model.Item{JSON: map[string]interface{}{"value": rawIt}})
-						}
-					}
+					aggregatedItems = append(aggregatedItems, unpackItems(arr)...)
 					break
 				}
 			}

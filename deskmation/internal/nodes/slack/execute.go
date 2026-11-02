@@ -8,15 +8,10 @@ import (
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
-
-var defaultHTTPClient = &http.Client{
-	Timeout: 30 * time.Second,
-}
 
 // Execute thực hiện gửi thông báo tới Slack Incoming Webhook
 func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
@@ -103,7 +98,7 @@ func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 		}
 		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := defaultHTTPClient.Do(req)
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			return nil, fmt.Errorf("slack webhook request failed: %w", err)
 		}

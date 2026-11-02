@@ -11,27 +11,15 @@ import (
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	nodePkg "deskmation/internal/node"
 )
-
-func toInt(v interface{}, defaultVal int) int {
-	switch val := v.(type) {
-	case int:
-		return val
-	case float64:
-		return int(val)
-	case int64:
-		return int(val)
-	default:
-		return defaultVal
-	}
-}
 
 // Execute thực thi câu lệnh shell
 func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	rawCmd, _ := node.Parameters["command"].(string)
 	shell, _ := node.Parameters["shell"].(string)
 	rawCwd, _ := node.Parameters["cwd"].(string)
-	timeoutSec := toInt(node.Parameters["timeout"], 60)
+	timeoutSec := nodePkg.ToInt(node.Parameters["timeout"], 60)
 	if timeoutSec <= 0 {
 		timeoutSec = 60
 	}
