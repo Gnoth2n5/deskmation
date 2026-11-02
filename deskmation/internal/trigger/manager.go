@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -13,19 +15,22 @@ import (
 	"deskmation/internal/core"
 	"deskmation/internal/model"
 	"deskmation/internal/storage"
+	"github.com/fsnotify/fsnotify"
 	"github.com/robfig/cron/v3"
 )
 
 // Manager quản lý các trigger nền: Webhook HTTP Server và Cron Schedule
 type Manager struct {
-	engine      *core.Engine
-	storage     *storage.Storage
-	webhookAddr string
-	server      *http.Server
-	cron        *cron.Cron
-	cronEntries map[string]cron.EntryID
-	notifier    func(title, msg string)
-	mu          sync.Mutex
+	engine       *core.Engine
+	storage      *storage.Storage
+	webhookAddr  string
+	server       *http.Server
+	cron         *cron.Cron
+	cronEntries  map[string]cron.EntryID
+	watchers     map[string]*fsnotify.Watcher
+	watchCancels map[string]context.CancelFunc
+	notifier     func(title, msg string)
+	mu           sync.Mutex
 }
 
 // SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
@@ -69,11 +74,13 @@ func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string)
 		webhookAddr = ":5679"
 	}
 	return &Manager{
-		engine:      engine,
-		storage:     store,
-		webhookAddr: webhookAddr,
-		cron:        cron.New(),
-		cronEntries: make(map[string]cron.EntryID),
+		engine:       engine,
+		storage:      store,
+		webhookAddr:  webhookAddr,
+		cron:         cron.New(),
+		cronEntries:  make(map[string]cron.EntryID),
+		watchers:     make(map[string]*fsnotify.Watcher),
+		watchCancels: make(map[string]context.CancelFunc),
 	}
 }
 
@@ -106,6 +113,15 @@ func (m *Manager) Stop(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	for id, cancel := range m.watchCancels {
+		cancel()
+		delete(m.watchCancels, id)
+	}
+	for id, w := range m.watchers {
+		_ = w.Close()
+		delete(m.watchers, id)
+	}
+
 	if m.cron != nil {
 		m.cron.Stop()
 	}
@@ -129,20 +145,33 @@ func (m *Manager) ReloadWorkflows() {
 		return
 	}
 
-	// 1. Reset các cron jobs cũ
+	// 1. Reset các cron jobs và file watchers cũ
 	for _, entryID := range m.cronEntries {
 		m.cron.Remove(entryID)
 	}
 	m.cronEntries = make(map[string]cron.EntryID)
 
-	// 2. Đăng ký lại các workflow active có ScheduleTrigger
+	for id, cancel := range m.watchCancels {
+		cancel()
+		delete(m.watchCancels, id)
+	}
+	for id, w := range m.watchers {
+		_ = w.Close()
+		delete(m.watchers, id)
+	}
+
+	// 2. Đăng ký lại các workflow active có ScheduleTrigger hoặc LocalFileTrigger
 	for _, wf := range workflows {
 		if !wf.Active {
 			continue
 		}
 
 		for _, node := range wf.Nodes {
-			if node.Type == "deskmation.scheduleTrigger" && !node.Disabled {
+			if node.Disabled {
+				continue
+			}
+
+			if node.Type == "deskmation.scheduleTrigger" {
 				cronExpr, _ := node.Parameters["cronExpression"].(string)
 				rule, _ := node.Parameters["rule"].(string)
 
@@ -176,6 +205,120 @@ func (m *Manager) ReloadWorkflows() {
 				}
 				break
 			}
+
+			if node.Type == "deskmation.localFileTrigger" {
+				folderPath, _ := node.Parameters["folderPath"].(string)
+				if folderPath == "" {
+					continue
+				}
+				eventsStr, _ := node.Parameters["events"].(string)
+				if eventsStr == "" {
+					eventsStr = "create,write"
+				}
+				fileFilter, _ := node.Parameters["fileFilter"].(string)
+				if fileFilter == "" {
+					fileFilter = "*.*"
+				}
+				debounceMs := 500
+				if d, ok := node.Parameters["debounceMs"].(float64); ok && d > 0 {
+					debounceMs = int(d)
+				} else if d, ok := node.Parameters["debounceMs"].(int); ok && d > 0 {
+					debounceMs = d
+				}
+
+				watcher, err := fsnotify.NewWatcher()
+				if err != nil {
+					continue
+				}
+				if err := watcher.Add(folderPath); err != nil {
+					_ = watcher.Close()
+					continue
+				}
+
+				watchCtx, cancel := context.WithCancel(context.Background())
+				m.watchers[wf.ID] = watcher
+				m.watchCancels[wf.ID] = cancel
+
+				targetWf := wf
+				go m.runFileWatcher(watchCtx, watcher, targetWf, folderPath, eventsStr, fileFilter, debounceMs)
+				break
+			}
+		}
+	}
+}
+
+func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, folderPath, eventsStr, fileFilter string, debounceMs int) {
+	defer watcher.Close()
+	eventsFilter := strings.ToLower(eventsStr)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-watcher.Errors:
+			if !ok {
+				return
+			}
+		case event, ok := <-watcher.Events:
+			if !ok {
+				return
+			}
+
+			var eventName string
+			switch {
+			case event.Has(fsnotify.Create):
+				eventName = "create"
+			case event.Has(fsnotify.Write):
+				eventName = "write"
+			case event.Has(fsnotify.Remove):
+				eventName = "remove"
+			case event.Has(fsnotify.Rename):
+				eventName = "rename"
+			default:
+				continue
+			}
+
+			if !strings.Contains(eventsFilter, eventName) {
+				continue
+			}
+
+			fileName := filepath.Base(event.Name)
+			if fileFilter != "" && fileFilter != "*.*" && fileFilter != "*" {
+				matched, err := filepath.Match(fileFilter, fileName)
+				if err != nil || !matched {
+					continue
+				}
+			}
+
+			if debounceMs > 0 {
+				select {
+				case <-time.After(time.Duration(debounceMs) * time.Millisecond):
+				case <-ctx.Done():
+					return
+				}
+			}
+
+			var fileSize int64
+			if fi, err := os.Stat(event.Name); err == nil {
+				fileSize = fi.Size()
+			}
+
+			item := model.Item{
+				JSON: map[string]interface{}{
+					"event":         eventName,
+					"filePath":      event.Name,
+					"fileName":      fileName,
+					"fileExtension": filepath.Ext(fileName),
+					"fileSize":      fileSize,
+					"timestamp":     time.Now().Format(time.RFC3339),
+				},
+			}
+
+			res, err := m.engine.ExecuteWithTrigger(context.Background(), wf, []model.Item{item})
+			if err == nil && m.storage != nil && res != nil {
+				_ = m.storage.SaveExecution(res)
+			}
+			m.notify("File Watcher", wf.Name, err, res, fmt.Sprintf("File %s đã kích hoạt workflow", fileName))
 		}
 	}
 }

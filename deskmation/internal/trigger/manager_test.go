@@ -146,3 +146,76 @@ func TestTriggerManager_CronSchedule(t *testing.T) {
 	// Stop manager
 	_ = mgr.Stop(context.Background())
 }
+
+func TestTriggerManager_LocalFileWatch(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "deskmation_filewatch_test_*")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	watchDir := filepath.Join(tempDir, "watched")
+	_ = os.MkdirAll(watchDir, 0755)
+
+	dbPath := filepath.Join(tempDir, "test.db")
+	store, err := storage.NewStorage(dbPath)
+	if err != nil {
+		t.Fatalf("Failed to init storage: %v", err)
+	}
+	defer store.Close()
+
+	engine := core.NewEngine(node.DefaultRegistry())
+	mgr := NewManager(engine, store, ":5698")
+
+	triggeredChan := make(chan string, 1)
+	mgr.SetNotifier(func(title, msg string) {
+		triggeredChan <- msg
+	})
+
+	wf := &model.Workflow{
+		ID:        "wf_file_test",
+		Name:      "File Watch Flow",
+		Active:    true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Nodes: []model.Node{
+			{
+				ID:   "file_trigger_node",
+				Name: "Local File Watcher",
+				Type: "deskmation.localFileTrigger",
+				Parameters: map[string]interface{}{
+					"folderPath": watchDir,
+					"events":     "create,write",
+					"fileFilter": "*.txt",
+					"debounceMs": 50,
+				},
+			},
+		},
+		Connections: model.Connections{},
+	}
+	if err := store.SaveWorkflow(wf); err != nil {
+		t.Fatalf("SaveWorkflow failed: %v", err)
+	}
+
+	mgr.ReloadWorkflows()
+	if len(mgr.watchers) != 1 {
+		t.Fatalf("Expected 1 registered file watcher, got %d", len(mgr.watchers))
+	}
+
+	// Tạo file trong watchDir
+	testFilePath := filepath.Join(watchDir, "sample.txt")
+	if err := os.WriteFile(testFilePath, []byte("hello watcher"), 0644); err != nil {
+		t.Fatalf("Failed to write test file: %v", err)
+	}
+
+	select {
+	case msg := <-triggeredChan:
+		if msg == "" {
+			t.Errorf("Empty notification message")
+		}
+	case <-time.After(2 * time.Second):
+		t.Errorf("Timeout waiting for file watcher trigger")
+	}
+
+	_ = mgr.Stop(context.Background())
+}

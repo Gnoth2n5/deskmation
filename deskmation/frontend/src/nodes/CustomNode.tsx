@@ -1,17 +1,22 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
   'deskmation.manualTrigger': { icon: Play, color: 'text-emerald-400' },
   'deskmation.scheduleTrigger': { icon: Clock, color: 'text-emerald-400' },
   'deskmation.webhookTrigger': { icon: Radio, color: 'text-emerald-400' },
+  'deskmation.localFileTrigger': { icon: FolderSync, color: 'text-emerald-400' },
   'deskmation.httpRequest': { icon: Globe, color: 'text-sky-400' },
   'deskmation.if': { icon: GitBranch, color: 'text-amber-400' },
   'deskmation.fileSystem': { icon: FileText, color: 'text-purple-400' },
   'deskmation.setFields': { icon: Edit, color: 'text-teal-400' },
   'deskmation.code': { icon: Code, color: 'text-orange-400' },
+  'deskmation.executeCommand': { icon: Terminal, color: 'text-lime-400' },
+  'deskmation.compression': { icon: Archive, color: 'text-cyan-400' },
+  'deskmation.crypto': { icon: Key, color: 'text-yellow-400' },
+  'deskmation.desktopNotification': { icon: Bell, color: 'text-pink-400' },
 };
 
 export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
@@ -28,7 +33,8 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
   const isTrigger =
     node.nodeData?.type === 'deskmation.manualTrigger' ||
     node.nodeData?.type === 'deskmation.scheduleTrigger' ||
-    node.nodeData?.type === 'deskmation.webhookTrigger';
+    node.nodeData?.type === 'deskmation.webhookTrigger' ||
+    node.nodeData?.type === 'deskmation.localFileTrigger';
   const isIf = node.nodeData?.type === 'deskmation.if';
 
   return (
