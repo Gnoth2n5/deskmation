@@ -1,0 +1,110 @@
+package emailsend
+
+import "deskmation/internal/model"
+
+// Properties định nghĩa tham số cho node Email Send qua SMTP
+var Properties = []model.PropertyDefinition{
+	{
+		Name:        "host",
+		DisplayName: "SMTP Host",
+		Type:        "string",
+		Default:     "smtp.gmail.com",
+		Placeholder: "smtp.gmail.com hoặc mail.example.com",
+		Description: "Địa chỉ máy chủ SMTP (hoặc cấu hình qua Credential Vault)",
+		Required:    true,
+	},
+	{
+		Name:        "port",
+		DisplayName: "Port",
+		Type:        "number",
+		Default:     587,
+		Placeholder: "587 hoặc 465",
+		Description: "Cổng SMTP (587 cho STARTTLS, 465 cho SSL/TLS)",
+	},
+	{
+		Name:        "user",
+		DisplayName: "User / Email",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "user@example.com",
+		Description: "Tài khoản đăng nhập SMTP",
+	},
+	{
+		Name:        "password",
+		DisplayName: "Password",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "••••••••",
+		Description: "Mật khẩu SMTP hoặc App Password",
+	},
+	{
+		Name:        "secure",
+		DisplayName: "SSL / TLS (Port 465)",
+		Type:        "boolean",
+		Default:     false,
+		Description: "Bật nếu sử dụng kết nối SSL/TLS trực tiếp (cổng 465)",
+	},
+	{
+		Name:        "from",
+		DisplayName: "From Email",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "sender@example.com",
+		Description: "Địa chỉ người gửi (nếu để trống, sẽ dùng trường User)",
+	},
+	{
+		Name:        "to",
+		DisplayName: "To",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "recipient1@example.com, recipient2@example.com",
+		Description: "Danh sách email người nhận (phân cách bởi dấu phẩy)",
+		Required:    true,
+	},
+	{
+		Name:        "cc",
+		DisplayName: "CC (Optional)",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "manager@example.com",
+		Description: "Danh sách email đồng kính gửi (CC)",
+	},
+	{
+		Name:        "subject",
+		DisplayName: "Subject",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "Báo cáo tự động từ Deskmation",
+		Description: "Tiêu đề thư email",
+		Required:    true,
+	},
+	{
+		Name:        "bodyType",
+		DisplayName: "Body Format",
+		Type:        "options",
+		Default:     "html",
+		Description: "Định dạng nội dung email",
+		Options: []model.PropertyOption{
+			{Name: "HTML", Value: "html"},
+			{Name: "Plain Text", Value: "plain"},
+		},
+	},
+	{
+		Name:        "body",
+		DisplayName: "Message Body",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "<h1>Báo cáo ngày</h1><p>Công việc hoàn tất thành công!</p>",
+		Description: "Nội dung email cần gửi",
+		Required:    true,
+	},
+	{
+		Name:        "attachmentPath",
+		DisplayName: "Attachment File Path (Optional)",
+		Type:        "string",
+		Default:     "",
+		Placeholder: "/path/to/report.pdf",
+		Description: "Đường dẫn file đính kèm gửi kèm email",
+	},
+}
+

@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -28,6 +28,10 @@ const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string 
   'deskmation.sqlite': { icon: Database, color: 'text-blue-400' },
   'deskmation.postgres': { icon: Database, color: 'text-indigo-400' },
   'deskmation.mysql': { icon: Database, color: 'text-amber-500' },
+  'deskmation.telegram': { icon: Send, color: 'text-sky-400' },
+  'deskmation.discord': { icon: MessageCircle, color: 'text-indigo-400' },
+  'deskmation.slack': { icon: Hash, color: 'text-emerald-400' },
+  'deskmation.emailSend': { icon: Mail, color: 'text-rose-400' },
 };
 
 export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
