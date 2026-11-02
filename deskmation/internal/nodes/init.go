@@ -9,12 +9,17 @@ import (
 	_ "deskmation/internal/nodes/desktopnotification"
 	_ "deskmation/internal/nodes/executecommand"
 	_ "deskmation/internal/nodes/filesystem"
+	_ "deskmation/internal/nodes/filter"
 	_ "deskmation/internal/nodes/httprequest"
 	_ "deskmation/internal/nodes/ifcondition"
+	_ "deskmation/internal/nodes/itemlists"
 	_ "deskmation/internal/nodes/localfiletrigger"
 	_ "deskmation/internal/nodes/manualtrigger"
 	_ "deskmation/internal/nodes/scheduletrigger"
 	_ "deskmation/internal/nodes/setfields"
+	_ "deskmation/internal/nodes/stopanderror"
+	_ "deskmation/internal/nodes/switchnode"
+	_ "deskmation/internal/nodes/wait"
 	_ "deskmation/internal/nodes/webhooktrigger"
 )
 

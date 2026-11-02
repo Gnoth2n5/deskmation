@@ -12,10 +12,39 @@ import (
 	"deskmation/internal/model"
 )
 
-type conditionRule struct {
-	field     string
-	operation string
-	value     string
+// ConditionRule định nghĩa một quy tắc so sánh điều kiện
+type ConditionRule struct {
+	Field     string
+	Operation string
+	Value     string
+}
+
+// ExtractRules trích xuất danh sách rules từ parameters của node
+func ExtractRules(params map[string]interface{}) []ConditionRule {
+	var rules []ConditionRule
+	if condList, ok := params["conditions"].([]interface{}); ok && len(condList) > 0 {
+		for _, cRaw := range condList {
+			if cMap, ok := cRaw.(map[string]interface{}); ok {
+				f, _ := cMap["field"].(string)
+				op, _ := cMap["operation"].(string)
+				v, _ := cMap["value"].(string)
+				if op == "" {
+					op = "equals"
+				}
+				rules = append(rules, ConditionRule{Field: f, Operation: op, Value: v})
+			}
+		}
+	}
+	if len(rules) == 0 {
+		field, _ := params["field"].(string)
+		operation, _ := params["operation"].(string)
+		val, _ := params["value"].(string)
+		if operation == "" {
+			operation = "equals"
+		}
+		rules = append(rules, ConditionRule{Field: field, Operation: operation, Value: val})
+	}
+	return rules
 }
 
 // Execute đánh giá từng phần tử trong inputItems và phân loại vào cổng True (index 0) hoặc False (index 1)
@@ -25,33 +54,7 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		combinator = "and"
 	}
 
-	var rules []conditionRule
-
-	// Kiểm tra xem có cấu hình đa điều kiện 'conditions' không
-	if condList, ok := node.Parameters["conditions"].([]interface{}); ok && len(condList) > 0 {
-		for _, cRaw := range condList {
-			if cMap, ok := cRaw.(map[string]interface{}); ok {
-				f, _ := cMap["field"].(string)
-				op, _ := cMap["operation"].(string)
-				v, _ := cMap["value"].(string)
-				if op == "" {
-					op = "equals"
-				}
-				rules = append(rules, conditionRule{field: f, operation: op, value: v})
-			}
-		}
-	}
-
-	// Nếu không có mảng 'conditions', fallback về điều kiện đơn lẻ
-	if len(rules) == 0 {
-		field, _ := node.Parameters["field"].(string)
-		operation, _ := node.Parameters["operation"].(string)
-		val, _ := node.Parameters["value"].(string)
-		if operation == "" {
-			operation = "equals"
-		}
-		rules = append(rules, conditionRule{field: field, operation: operation, value: val})
-	}
+	rules := ExtractRules(node.Parameters)
 
 	var trueItems []model.Item
 	var falseItems []model.Item
@@ -62,7 +65,7 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	}
 
 	for _, item := range itemsToEval {
-		matched := evaluateRules(item, inputItems, execCtx, rules, combinator)
+		matched := EvaluateRules(item, inputItems, execCtx, rules, combinator)
 		if matched {
 			trueItems = append(trueItems, item)
 		} else {
@@ -73,18 +76,19 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	return [][]model.Item{trueItems, falseItems}, nil
 }
 
-func evaluateRules(item model.Item, allItems []model.Item, execCtx *model.ExecutionContext, rules []conditionRule, combinator string) bool {
+// EvaluateRules đánh giá danh sách rules trên một item
+func EvaluateRules(item model.Item, allItems []model.Item, execCtx *model.ExecutionContext, rules []ConditionRule, combinator string) bool {
 	if len(rules) == 0 {
 		return true
 	}
 
 	for _, rule := range rules {
-		expectedVal := rule.value
+		expectedVal := rule.Value
 		if evalV, err := expr.EvaluateString(expectedVal, item, allItems, execCtx); err == nil {
 			expectedVal = evalV
 		}
 
-		matched := evaluateSingle(item.JSON, rule.field, rule.operation, expectedVal)
+		matched := EvaluateSingle(item.JSON, rule.Field, rule.Operation, expectedVal)
 
 		if combinator == "or" && matched {
 			return true
@@ -100,7 +104,8 @@ func evaluateRules(item model.Item, allItems []model.Item, execCtx *model.Execut
 	return true
 }
 
-func evaluateSingle(data map[string]interface{}, field string, operation string, expected string) bool {
+// EvaluateSingle kiểm tra một trường dữ liệu theo phép toán cụ thể
+func EvaluateSingle(data map[string]interface{}, field string, operation string, expected string) bool {
 	val := expr.ExtractField(data, field)
 
 	switch operation {

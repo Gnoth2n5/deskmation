@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -17,6 +17,11 @@ const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string 
   'deskmation.compression': { icon: Archive, color: 'text-cyan-400' },
   'deskmation.crypto': { icon: Key, color: 'text-yellow-400' },
   'deskmation.desktopNotification': { icon: Bell, color: 'text-pink-400' },
+  'deskmation.switch': { icon: Shuffle, color: 'text-amber-400' },
+  'deskmation.filter': { icon: Filter, color: 'text-violet-400' },
+  'deskmation.itemLists': { icon: ListOrdered, color: 'text-blue-400' },
+  'deskmation.wait': { icon: Hourglass, color: 'text-yellow-400' },
+  'deskmation.stopAndError': { icon: AlertOctagon, color: 'text-rose-500' },
 };
 
 export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
@@ -36,6 +41,8 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
     node.nodeData?.type === 'deskmation.webhookTrigger' ||
     node.nodeData?.type === 'deskmation.localFileTrigger';
   const isIf = node.nodeData?.type === 'deskmation.if';
+  const isSwitch = node.nodeData?.type === 'deskmation.switch';
+  const isStopAndError = node.nodeData?.type === 'deskmation.stopAndError';
 
   return (
     <div
@@ -78,7 +85,23 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
       </div>
 
       {/* Source handles (Output) */}
-      {isIf ? (
+      {isStopAndError ? null : isSwitch ? (
+        <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-0.5">
+          {['0', '1', '2', '3', 'fallback'].map((port, idx) => (
+            <div key={port} className="relative flex items-center">
+              <Handle
+                type="source"
+                position={Position.Right}
+                id={`output-${idx}`}
+                className="!w-2.5 !h-2.5 !bg-amber-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
+              />
+              <span className="absolute right-2.5 text-[8px] font-semibold text-amber-400 pointer-events-none select-none">
+                {port}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : isIf ? (
         <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-1">
           {/* Output 0: True */}
           <div className="relative flex items-center">
