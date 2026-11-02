@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar } from 'lucide-react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database } from 'lucide-react';
 import { WorkflowNode } from '../types/workflow';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -25,6 +25,9 @@ const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string 
   'deskmation.spreadsheet': { icon: FileSpreadsheet, color: 'text-emerald-500' },
   'deskmation.htmlExtract': { icon: CodeXml, color: 'text-blue-500' },
   'deskmation.dateTime': { icon: Calendar, color: 'text-teal-400' },
+  'deskmation.sqlite': { icon: Database, color: 'text-blue-400' },
+  'deskmation.postgres': { icon: Database, color: 'text-indigo-400' },
+  'deskmation.mysql': { icon: Database, color: 'text-amber-500' },
 };
 
 export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
