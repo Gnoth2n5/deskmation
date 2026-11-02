@@ -21,16 +21,15 @@ import (
 
 // Manager quản lý các trigger nền: Webhook HTTP Server và Cron Schedule
 type Manager struct {
-	engine       *core.Engine
-	storage      *storage.Storage
-	webhookAddr  string
-	server       *http.Server
-	cron         *cron.Cron
-	cronEntries  map[string]cron.EntryID
-	watchers     map[string]*fsnotify.Watcher
-	watchCancels map[string]context.CancelFunc
-	notifier     func(title, msg string)
-	mu           sync.Mutex
+	engine      *core.Engine
+	storage     *storage.Storage
+	webhookAddr string
+	server      *http.Server
+	cron        *cron.Cron
+	cronEntries map[string]cron.EntryID
+	watchers    map[string]context.CancelFunc
+	notifier    func(title, msg string)
+	mu          sync.Mutex
 }
 
 // SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
@@ -74,13 +73,12 @@ func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string)
 		webhookAddr = ":5679"
 	}
 	return &Manager{
-		engine:       engine,
-		storage:      store,
-		webhookAddr:  webhookAddr,
-		cron:         cron.New(),
-		cronEntries:  make(map[string]cron.EntryID),
-		watchers:     make(map[string]*fsnotify.Watcher),
-		watchCancels: make(map[string]context.CancelFunc),
+		engine:      engine,
+		storage:     store,
+		webhookAddr: webhookAddr,
+		cron:        cron.New(),
+		cronEntries: make(map[string]cron.EntryID),
+		watchers:    make(map[string]context.CancelFunc),
 	}
 }
 
@@ -113,12 +111,8 @@ func (m *Manager) Stop(ctx context.Context) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	for id, cancel := range m.watchCancels {
+	for id, cancel := range m.watchers {
 		cancel()
-		delete(m.watchCancels, id)
-	}
-	for id, w := range m.watchers {
-		_ = w.Close()
 		delete(m.watchers, id)
 	}
 
@@ -151,12 +145,8 @@ func (m *Manager) ReloadWorkflows() {
 	}
 	m.cronEntries = make(map[string]cron.EntryID)
 
-	for id, cancel := range m.watchCancels {
+	for id, cancel := range m.watchers {
 		cancel()
-		delete(m.watchCancels, id)
-	}
-	for id, w := range m.watchers {
-		_ = w.Close()
 		delete(m.watchers, id)
 	}
 
@@ -216,9 +206,8 @@ func (m *Manager) ReloadWorkflows() {
 					eventsStr = "create,write"
 				}
 				fileFilter, _ := node.Parameters["fileFilter"].(string)
-				if fileFilter == "" {
-					fileFilter = "*.*"
-				}
+				fileFilter = strings.TrimSpace(fileFilter)
+
 				debounceMs := 500
 				if d, ok := node.Parameters["debounceMs"].(float64); ok && d > 0 {
 					debounceMs = int(d)
@@ -236,8 +225,7 @@ func (m *Manager) ReloadWorkflows() {
 				}
 
 				watchCtx, cancel := context.WithCancel(context.Background())
-				m.watchers[wf.ID] = watcher
-				m.watchCancels[wf.ID] = cancel
+				m.watchers[wf.ID] = cancel
 
 				targetWf := wf
 				go m.runFileWatcher(watchCtx, watcher, targetWf, folderPath, eventsStr, fileFilter, debounceMs)

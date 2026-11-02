@@ -98,3 +98,37 @@ func TestExecuteCommand_ContinueOnError(t *testing.T) {
 	}
 }
 
+func TestExecuteCommand_MultiItemBatch(t *testing.T) {
+	n := &ExecuteCommandNode{}
+	nodeDef := &model.Node{
+		ID:   "cmd_multi",
+		Type: "deskmation.executeCommand",
+		Parameters: map[string]interface{}{
+			"shell":   "sh",
+			"command": "echo 'id: {{ $json.id }}'",
+		},
+	}
+
+	items := []model.Item{
+		{JSON: map[string]interface{}{"id": "item1"}},
+		{JSON: map[string]interface{}{"id": "item2"}},
+		{JSON: map[string]interface{}{"id": "item3"}},
+	}
+
+	res, err := n.Execute(context.Background(), nil, nodeDef, items)
+	if err != nil {
+		t.Fatalf("Execute failed: %v", err)
+	}
+
+	if len(res) != 1 || len(res[0]) != 3 {
+		t.Fatalf("Expected 3 output items, got %d", len(res[0]))
+	}
+
+	for i, expectedID := range []string{"item1", "item2", "item3"} {
+		stdout, _ := res[0][i].JSON["stdout"].(string)
+		if !strings.Contains(stdout, expectedID) {
+			t.Errorf("Expected output item %d to contain %s, got %s", i, expectedID, stdout)
+		}
+	}
+}
+

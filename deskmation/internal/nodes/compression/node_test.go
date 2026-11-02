@@ -69,6 +69,67 @@ func TestCompression_ZipAndUnzip(t *testing.T) {
 	}
 }
 
+func TestCompression_ZipSingleFile(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "zip_single_*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	srcFile := filepath.Join(tempDir, "solo.txt")
+	_ = os.WriteFile(srcFile, []byte("single file content"), 0644)
+
+	zipFile := filepath.Join(tempDir, "solo.zip")
+	destDir := filepath.Join(tempDir, "extracted_solo")
+
+	n := &CompressionNode{}
+
+	// Zip single file
+	zipNode := &model.Node{
+		ID:   "zip_single",
+		Type: "deskmation.compression",
+		Parameters: map[string]interface{}{
+			"operation":       "zip",
+			"sourcePath":      srcFile,
+			"destinationPath": zipFile,
+		},
+	}
+	res, err := n.Execute(context.Background(), nil, zipNode, nil)
+	if err != nil {
+		t.Fatalf("Zip single file failed: %v", err)
+	}
+	if res[0][0].JSON["filesCount"] != 1 {
+		t.Errorf("Expected 1 file zipped, got %v", res[0][0].JSON["filesCount"])
+	}
+	size, _ := res[0][0].JSON["size"].(int64)
+	if size <= 0 {
+		t.Errorf("Expected positive zip size, got %v", size)
+	}
+
+	// Unzip
+	unzipNode := &model.Node{
+		ID:   "unzip_single",
+		Type: "deskmation.compression",
+		Parameters: map[string]interface{}{
+			"operation":       "unzip",
+			"sourcePath":      zipFile,
+			"destinationPath": destDir,
+		},
+	}
+	res2, err := n.Execute(context.Background(), nil, unzipNode, nil)
+	if err != nil {
+		t.Fatalf("Unzip failed: %v", err)
+	}
+	if res2[0][0].JSON["filesCount"] != 1 {
+		t.Errorf("Expected 1 file unzipped, got %v", res2[0][0].JSON["filesCount"])
+	}
+
+	content, err := os.ReadFile(filepath.Join(destDir, "solo.txt"))
+	if err != nil || string(content) != "single file content" {
+		t.Errorf("Extracted solo content mismatch: %v, %s", err, string(content))
+	}
+}
+
 func TestCompression_GzipAndGunzip(t *testing.T) {
 	tempDir, err := os.MkdirTemp("", "gzip_test_*")
 	if err != nil {

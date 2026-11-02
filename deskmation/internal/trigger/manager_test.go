@@ -219,3 +219,76 @@ func TestTriggerManager_LocalFileWatch(t *testing.T) {
 
 	_ = mgr.Stop(context.Background())
 }
+
+func TestTriggerManager_LocalFileWatch_EmptyFilterMatchesAll(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "deskmation_filewatch_empty_filter_*")
+	if err != nil {
+		t.Fatalf("Failed to create temp dir: %v", err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	watchDir := filepath.Join(tempDir, "watched")
+	_ = os.MkdirAll(watchDir, 0755)
+
+	dbPath := filepath.Join(tempDir, "test.db")
+	store, err := storage.NewStorage(dbPath)
+	if err != nil {
+		t.Fatalf("Failed to init storage: %v", err)
+	}
+	defer store.Close()
+
+	engine := core.NewEngine(node.DefaultRegistry())
+	mgr := NewManager(engine, store, ":5697")
+
+	triggeredChan := make(chan string, 1)
+	mgr.SetNotifier(func(title, msg string) {
+		triggeredChan <- msg
+	})
+
+	wf := &model.Workflow{
+		ID:        "wf_empty_filter_test",
+		Name:      "Empty Filter Watch Flow",
+		Active:    true,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		Nodes: []model.Node{
+			{
+				ID:   "file_trigger_node_2",
+				Name: "Local File Watcher Any File",
+				Type: "deskmation.localFileTrigger",
+				Parameters: map[string]interface{}{
+					"folderPath": watchDir,
+					"events":     "create,write",
+					"fileFilter": "", // empty string default sentinel
+					"debounceMs": 50,
+				},
+			},
+		},
+		Connections: model.Connections{},
+	}
+	if err := store.SaveWorkflow(wf); err != nil {
+		t.Fatalf("SaveWorkflow failed: %v", err)
+	}
+
+	mgr.ReloadWorkflows()
+	if len(mgr.watchers) != 1 {
+		t.Fatalf("Expected 1 registered file watcher, got %d", len(mgr.watchers))
+	}
+
+	// Create file without extension (e.g. Makefile or README)
+	testFilePath := filepath.Join(watchDir, "README")
+	if err := os.WriteFile(testFilePath, []byte("no extension"), 0644); err != nil {
+		t.Fatalf("Failed to write test file: %v", err)
+	}
+
+	select {
+	case msg := <-triggeredChan:
+		if msg == "" {
+			t.Errorf("Empty notification message")
+		}
+	case <-time.After(2 * time.Second):
+		t.Errorf("Timeout waiting for file watcher trigger on file without extension")
+	}
+
+	_ = mgr.Stop(context.Background())
+}

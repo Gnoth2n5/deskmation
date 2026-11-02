@@ -78,6 +78,39 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	return [][]model.Item{outputItems}, nil
 }
 
+func addZipEntry(w *zip.Writer, path string, info os.FileInfo, entryName string) error {
+	header, err := zip.FileInfoHeader(info)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		if !strings.HasSuffix(entryName, "/") {
+			entryName += "/"
+		}
+	} else {
+		header.Method = zip.Deflate
+	}
+	header.Name = filepath.ToSlash(entryName)
+
+	writer, err := w.CreateHeader(header)
+	if err != nil {
+		return err
+	}
+
+	if !info.IsDir() {
+		file, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+
+		if _, err := io.Copy(writer, file); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func zipPath(source, dest string) (int, int64, error) {
 	srcInfo, err := os.Stat(source)
 	if err != nil {
@@ -100,25 +133,7 @@ func zipPath(source, dest string) (int, int64, error) {
 	count := 0
 
 	if !srcInfo.IsDir() {
-		header, err := zip.FileInfoHeader(srcInfo)
-		if err != nil {
-			return 0, 0, err
-		}
-		header.Name = filepath.Base(source)
-		header.Method = zip.Deflate
-
-		writer, err := w.CreateHeader(header)
-		if err != nil {
-			return 0, 0, err
-		}
-
-		file, err := os.Open(source)
-		if err != nil {
-			return 0, 0, err
-		}
-		defer file.Close()
-
-		if _, err := io.Copy(writer, file); err != nil {
+		if err := addZipEntry(w, source, srcInfo, filepath.Base(source)); err != nil {
 			return 0, 0, err
 		}
 		count = 1
@@ -135,31 +150,11 @@ func zipPath(source, dest string) (int, int64, error) {
 				return nil
 			}
 
-			header, err := zip.FileInfoHeader(info)
-			if err != nil {
-				return err
-			}
-			header.Name = filepath.ToSlash(relPath)
-			if info.IsDir() {
-				header.Name += "/"
-			} else {
-				header.Method = zip.Deflate
-			}
-
-			writer, err := w.CreateHeader(header)
-			if err != nil {
+			if err := addZipEntry(w, path, info, relPath); err != nil {
 				return err
 			}
 
 			if !info.IsDir() {
-				file, err := os.Open(path)
-				if err != nil {
-					return err
-				}
-				defer file.Close()
-				if _, err := io.Copy(writer, file); err != nil {
-					return err
-				}
 				count++
 			}
 			return nil
@@ -173,7 +168,7 @@ func zipPath(source, dest string) (int, int64, error) {
 		return 0, 0, err
 	}
 
-	destInfo, err := os.Stat(dest)
+	destInfo, err := zipFile.Stat()
 	if err != nil {
 		return count, 0, nil
 	}
@@ -263,7 +258,7 @@ func gzipFile(source, dest string) (int64, error) {
 		return 0, err
 	}
 
-	info, err := os.Stat(dest)
+	info, err := dstFile.Stat()
 	if err != nil {
 		return 0, nil
 	}
@@ -299,4 +294,3 @@ func gunzipFile(source, dest string) (int64, error) {
 	}
 	return written, nil
 }
-

@@ -25,9 +25,9 @@ var Properties = []model.PropertyDefinition{
 		Name:        "fileFilter",
 		DisplayName: "File Filter (Glob Pattern)",
 		Type:        "string",
-		Default:     "*.*",
-		Placeholder: "*.xlsx, *.pdf, *.csv hoặc *.*",
-		Description: "Mẫu bộ lọc định dạng file (ví dụ: *.pdf, *.png, *.*)",
+		Default:     "",
+		Placeholder: "*.xlsx, *.pdf, *.csv hoặc để trống",
+		Description: "Mẫu bộ lọc định dạng file (ví dụ: *.pdf, *.png, để trống để nhận tất cả tệp)",
 	},
 	{
 		Name:        "debounceMs",

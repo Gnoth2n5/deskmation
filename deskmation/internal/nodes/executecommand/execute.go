@@ -37,6 +37,33 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 	}
 	continueOnError, _ := node.Parameters["continueOnError"].(bool)
 
+	// Static shell selection extracted outside the loop
+	var execName string
+	var flagArgs []string
+
+	switch shell {
+	case "bash":
+		execName = "bash"
+		flagArgs = []string{"-c"}
+	case "sh":
+		execName = "sh"
+		flagArgs = []string{"-c"}
+	case "cmd":
+		execName = "cmd.exe"
+		flagArgs = []string{"/C"}
+	case "powershell":
+		execName = "powershell"
+		flagArgs = []string{"-NoProfile", "-NonInteractive", "-Command"}
+	default:
+		if runtime.GOOS == "windows" {
+			execName = "cmd.exe"
+			flagArgs = []string{"/C"}
+		} else {
+			execName = "sh"
+			flagArgs = []string{"-c"}
+		}
+	}
+
 	itemsToProcess := inputItems
 	if len(itemsToProcess) == 0 {
 		itemsToProcess = []model.Item{{JSON: make(map[string]interface{})}}
@@ -54,31 +81,7 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 		cwdStr, _ := expr.EvaluateString(rawCwd, item, itemsToProcess, execCtx)
 		cwdStr = strings.TrimSpace(cwdStr)
 
-		var execName string
-		var execArgs []string
-
-		switch shell {
-		case "bash":
-			execName = "bash"
-			execArgs = []string{"-c", cmdStr}
-		case "sh":
-			execName = "sh"
-			execArgs = []string{"-c", cmdStr}
-		case "cmd":
-			execName = "cmd.exe"
-			execArgs = []string{"/C", cmdStr}
-		case "powershell":
-			execName = "powershell"
-			execArgs = []string{"-NoProfile", "-NonInteractive", "-Command", cmdStr}
-		default:
-			if runtime.GOOS == "windows" {
-				execName = "cmd.exe"
-				execArgs = []string{"/C", cmdStr}
-			} else {
-				execName = "sh"
-				execArgs = []string{"-c", cmdStr}
-			}
-		}
+		execArgs := append(append([]string(nil), flagArgs...), cmdStr)
 
 		cmdCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
 		defer cancel()
@@ -121,4 +124,3 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 
 	return [][]model.Item{outputItems}, nil
 }
-

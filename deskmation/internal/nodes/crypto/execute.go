@@ -17,19 +17,18 @@ import (
 	"deskmation/internal/model"
 )
 
+var hashAlgorithms = map[string]func() hash.Hash{
+	"md5":    md5.New,
+	"sha1":   sha1.New,
+	"sha256": sha256.New,
+	"sha512": sha512.New,
+}
+
 func getHasher(algorithm string) (func() hash.Hash, error) {
-	switch strings.ToLower(algorithm) {
-	case "md5":
-		return md5.New, nil
-	case "sha1":
-		return sha1.New, nil
-	case "sha256":
-		return sha256.New, nil
-	case "sha512":
-		return sha512.New, nil
-	default:
-		return nil, fmt.Errorf("thuật toán '%s' không được hỗ trợ (chỉ hỗ trợ: md5, sha1, sha256, sha512)", algorithm)
+	if fn, ok := hashAlgorithms[strings.ToLower(algorithm)]; ok {
+		return fn, nil
 	}
+	return nil, fmt.Errorf("thuật toán '%s' không được hỗ trợ (chỉ hỗ trợ: md5, sha1, sha256, sha512)", algorithm)
 }
 
 // Execute thực hiện các thao tác crypto
@@ -60,28 +59,22 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 		var resultStr string
 
 		switch action {
-		case "hash":
+		case "hash", "hmac":
 			hasherFunc, err := getHasher(algorithm)
 			if err != nil {
 				return nil, err
-			}
-			h := hasherFunc()
-			h.Write([]byte(valStr))
-			sum := h.Sum(nil)
-			if encoding == "base64" {
-				resultStr = base64.StdEncoding.EncodeToString(sum)
-			} else {
-				resultStr = hex.EncodeToString(sum)
 			}
 
-		case "hmac":
-			hasherFunc, err := getHasher(algorithm)
-			if err != nil {
-				return nil, err
+			var h hash.Hash
+			if action == "hmac" {
+				h = hmac.New(hasherFunc, []byte(secretStr))
+			} else {
+				h = hasherFunc()
 			}
-			mac := hmac.New(hasherFunc, []byte(secretStr))
-			mac.Write([]byte(valStr))
-			sum := mac.Sum(nil)
+
+			h.Write([]byte(valStr))
+			sum := h.Sum(nil)
+
 			if encoding == "base64" {
 				resultStr = base64.StdEncoding.EncodeToString(sum)
 			} else {
@@ -114,4 +107,3 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 
 	return [][]model.Item{outputItems}, nil
 }
-

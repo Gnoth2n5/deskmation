@@ -47,6 +47,39 @@ func TestCrypto_Hash(t *testing.T) {
 	if res2[0][0].JSON["result"] != "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" {
 		t.Errorf("Unexpected SHA256: %v", res2[0][0].JSON["result"])
 	}
+
+	// SHA256 with Base64 encoding
+	shaB64Node := &model.Node{
+		ID:   "sha_b64",
+		Type: "deskmation.crypto",
+		Parameters: map[string]interface{}{
+			"action":    "hash",
+			"algorithm": "sha256",
+			"value":     "hello",
+			"encoding":  "base64",
+		},
+	}
+	res3, err := n.Execute(context.Background(), nil, shaB64Node, nil)
+	if err != nil {
+		t.Fatalf("SHA256 Base64 failed: %v", err)
+	}
+	if res3[0][0].JSON["result"] != "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=" {
+		t.Errorf("Unexpected SHA256 Base64: %v", res3[0][0].JSON["result"])
+	}
+
+	// Unsupported algorithm
+	badAlgNode := &model.Node{
+		ID:   "bad_alg",
+		Type: "deskmation.crypto",
+		Parameters: map[string]interface{}{
+			"action":    "hash",
+			"algorithm": "sha3_unknown",
+			"value":     "hello",
+		},
+	}
+	if _, err := n.Execute(context.Background(), nil, badAlgNode, nil); err == nil {
+		t.Errorf("Expected error for unsupported algorithm, got nil")
+	}
 }
 
 func TestCrypto_HMAC(t *testing.T) {
