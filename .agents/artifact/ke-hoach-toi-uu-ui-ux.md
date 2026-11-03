@@ -1,236 +1,383 @@
-# Kế hoạch Tối ưu, Nâng cấp & Sửa chữa Giao diện Deskmation (UI/UX)
+# Kế hoạch triển khai UI/UX Deskmation theo mô hình n8n
 
-Tài liệu thiết kế kỹ thuật và kế hoạch triển khai chi tiết cho 6 hạng mục tối ưu hóa UI/UX trên ứng dụng **Deskmation (Desktop Automation)** theo chuẩn giao diện hiện đại của n8n.
+## 1. Mục tiêu
 
----
+Tập trung cải thiện Editor để thao tác nhanh và dễ đoán như n8n. Ưu tiên hành vi và độ an toàn của workflow trước màu sắc và hiệu ứng.
 
-## 1. Goal Description (Mô tả mục tiêu)
+Kế hoạch này có bốn mục tiêu:
 
-Hiện tại, giao diện ứng dụng Deskmation (đặc biệt là trang Canvas Editor và Dashboard) đã vận hành đầy đủ tính năng nhưng tồn tại một số điểm yếu về mặt trải nghiệm người dùng (UX) và tính đồng bộ thẩm mỹ (UI):
+1. Không làm thay đổi dữ liệu workflow khi người dùng thêm, nối, di chuyển hoặc lưu node.
+2. Tạo một vùng công cụ bên phải có hành vi rõ ràng.
+3. Giảm số nút trên Header nhưng vẫn giữ đúng phạm vi chức năng.
+4. Chuẩn hóa visual sau khi luồng tương tác đã ổn định.
 
-1. **Nút bấm (Buttons) không đồng nhất**: Kích thước (padding, height), bán kính bo góc (radius), màu sắc (indigo, sky, emerald, amber, slate) và hiệu ứng hover/active nằm rải rác ở nhiều component mà chưa có quy chuẩn Design System.
-2. **Thanh cuộn (Scrollbar) chưa có CSS**: Các danh sách dài (node catalog, executions table, property panel form, modal, JSON pre) đang dùng thanh cuộn mặc định của hệ điều hành / trình duyệt (to, màu sáng, thô kệch), làm vỡ tone màu Dark Theme (`slate-950`).
-3. **Hiện tượng Zoom giật mình khi mới vào trang Editor**: Khi mở workflow (đặc biệt là workflow mới chỉ có 1-2 node), `fitView` của `@xyflow/react` tự động phóng to tối đa (lên tới 200%), khiến node bị phóng khổng lồ tràn màn hình gây giật mình.
-4. **Các node nhiều nhánh chưa trực quan (chỉ là các chấm nhỏ)**: Node điều kiện như `deskmation.if` và `deskmation.switch` chỉ có các handle tròn nhỏ xíu đặt tại mép `-right-1.5`, chữ nhãn `true`/`false` đè lên nội dung node, rất khó nhìn và khó kéo dây kết nối so với thiết kế dạng lane/badge rõ ràng của n8n.
-5. **Sidebar node đang nằm bên trái và thiếu tính năng Drag & Drop**: Sidebar cố định ở bên trái trong khi n8n đặt catalog bên phải; thiếu thanh tìm kiếm/lọc chuyên nghiệp; chưa hỗ trợ nhấn giữ kéo node trực tiếp thả vào tọa độ canvas mong muốn.
-6. **Header trang Editor quá nhiều nút rườm rà**: Header đang chứa tới 9 nút bấm cùng lúc (Back, Name, Active, Credentials, Settings, Import, Export, Save, Run/Stop), làm chật chội thanh điều hướng. Cần gom các nút phụ (Credentials, Import, Export, App Settings) vào Menu Dropdown hoặc Settings Hub gọn gàng giống n8n.
+### Nguyên tắc đã chốt
 
-Kế hoạch này giải quyết dứt điểm toàn bộ 6 vấn đề trên một cách bài bản, đảm bảo tính thẩm mỹ, hiệu năng và chuẩn mực kiến trúc React 19 + Tailwind CSS + `@xyflow/react`.
+- **Một right dock:** Sidebar node và PropertyPanel không hiển thị cùng lúc.
+- **Một nguồn dữ liệu:** Danh sách node và output lấy từ NodeDescriptor.
+- **Workflow menu khác global menu:** Import, Export và workflow settings ở Editor. Credentials và Application Settings ở Dashboard.
+- **Bảo toàn output index:** output-0, output-1, output-2... phải được lưu và tải lại đúng.
+- **Không dùng vị trí ngẫu nhiên:** Click thêm node phải tạo vị trí dễ đoán.
+- **Behavior trước visual:** Hoàn tất các test round-trip trước khi đổi toàn bộ button và màu sắc.
 
----
+## 2. Phạm vi
 
-## 2. User Review Required (Nội dung cần người dùng duyệt)
+### Trong phạm vi
 
-> [!IMPORTANT]
-> **Vị trí và tương tác của Sidebar Node bên phải:**
-> - Thanh Sidebar Node sẽ được chuyển sang cạnh **phải** của Canvas (chuẩn n8n).
-> - Khi người dùng click chọn 1 node trên canvas để mở bảng cấu hình thuộc tính (`PropertyPanel`), `PropertyPanel` sẽ ưu tiên hiển thị đè lên hoặc thay thế tạm thời vị trí Sidebar bên phải, kèm nút đóng `✕` để quay lại danh sách node dễ dàng.
+- Canvas Editor.
+- Node Creator và PropertyPanel.
+- Header của Editor.
+- Button dùng chung trong các màn hình Deskmation.
+- Scrollbar của các vùng có cuộn.
+- Test cho serialize workflow, output handles, tìm kiếm và drag-and-drop.
 
-> [!NOTE]
-> **Cơ chế Gom nút trên Header:**
-> - Các nút: **Credentials**, **Import**, **Export**, và **Cài đặt hệ thống (Auto-start / Background)** sẽ được gom vào menu xổ xuống **"Settings / More"** (icon bánh răng `Settings` hoặc menu `⋯`).
-> - Header sẽ chỉ giữ lại 3 thành phần chính:
->   1. Bên trái: `← Workflows` (Quay về Dashboard) + `Tên Workflow` + Switch `Active/Inactive`.
->   2. Bên phải: Nút `Save` + Nút `Test Workflow` (chính) + Nút menu `Settings ▾` (phụ).
+### Ngoài phạm vi
 
----
+- Thay đổi execution engine hoặc schema thực thi của node.
+- Thêm integration mới.
+- Thiết kế lại Dashboard hoàn toàn.
+- Thêm hệ thống i18n mới.
+- Làm giống toàn bộ n8n về tính năng cộng tác, quyền hạn hoặc lịch sử phiên bản.
 
-## 3. Open Questions (Câu hỏi làm rõ)
+## 3. Trạng thái hiện tại cần xử lý
 
-> [!NOTE]
-> 1. **Sidebar Node:** Bạn có muốn thanh Sidebar bên phải có nút thu gọn (Collapse / Expand toggle dạng nút `+` hoặc `›`) để mở rộng 100% diện tích canvas khi không cần kéo node không? *(Kế hoạch đề xuất: Có, mặc định mở nhưng có nút thu gọn nhanh)*.
-> 2. **Kích thước mặc định của Node IF / Switch:** Khi hiển thị rõ các nhánh `true` (xanh) / `false` (đỏ) dạng badge/tab bên phải, chiều rộng thẻ node sẽ tăng từ `220px` lên khoảng `240px - 260px` để đảm bảo chữ không bị che khuất.
+1. Sidebar đang ở bên trái.
+2. PropertyPanel đang phủ lên vùng Canvas và chưa dùng chung một dock với Sidebar.
+3. CustomNode đã có handle cho IF và Switch, nhưng đang hardcode loại node.
+4. NodeDescriptor đã có outputs, category và description. UI phải dùng các dữ liệu này.
+5. App.tsx hiện chỉ serialize riêng output output-1. Các output lớn hơn bị lưu nhầm thành output 0.
+6. Click thêm node đang dùng tọa độ ngẫu nhiên gần một vị trí cố định.
+7. ReactFlow đang dùng fitView. Vì vậy defaultViewport không thể bảo đảm một zoom cố định.
 
----
+## 4. Kiến trúc UI được chọn
 
-## 4. Kiến trúc Tổng thể & Dòng tương tác (Architecture Flow)
+~~~mermaid
+flowchart LR
+    Header["Editor Header"]
+    Canvas["Canvas"]
+    Dock["Right Dock"]
+    Catalog["Node Creator"]
+    Details["Node Details"]
+    Global["Dashboard / Global Settings"]
 
-```mermaid
-flowchart TD
-    subgraph Header ["Header Đã Tinh Gọn"]
-        H_Left["← Workflows | Tên Workflow | Active Switch"]
-        H_Right["Nút Save | Nút Test Workflow | Menu Settings ▾"]
-        Menu["Dropdown Menu:<br/>• Credentials Manager<br/>• Import JSON<br/>• Export JSON<br/>• System Settings"]
-        H_Right -->|Click| Menu
-    end
+    Header --> Canvas
+    Canvas --> Dock
+    Dock --> Catalog
+    Dock --> Details
+    Header --> Global
+~~~
 
-    subgraph Canvas_Layout ["Trang Canvas Editor (Mới)"]
-        direction LR
-        CanvasView["ReactFlow Canvas<br/>• Zoom mượt maxZoom: 0.9<br/>• onDrop / onDragOver đón node<br/>• MiniMap & Controls chuẩn Dark"]
-        RightArea["Cạnh Phải"]
-        
-        subgraph RightArea
-            SidebarNode["Sidebar Catalog (n8n Style)<br/>• Search box<br/>• Danh mục Triggers/Actions/Logic<br/>• draggable={true} kéo thả node"]
-            PropertyPanel["PropertyPanel (Khi chọn Node)<br/>• Cấu hình Parameters & Output<br/>• Unified Buttons"]
-        end
-        
-        SidebarNode -.->|Drag & Drop vào vị trí chuột| CanvasView
-    end
+### Right dock
 
-    subgraph Design_System ["Design System Nhất Quán"]
-        ButtonDS["Component Button Chuẩn<br/>(Variants: primary, secondary, success, danger, ghost<br/>Sizes: sm, md, lg, icon)"]
-        ScrollbarDS["CSS Scrollbars Chuẩn Dark Theme<br/>(Slim 6px, bo tròn, tự ẩn khi không cuộn)"]
-    end
-```
+Right dock có ba trạng thái:
 
----
+- catalog: hiển thị Node Creator.
+- details: hiển thị PropertyPanel của node đang chọn.
+- collapsed: chỉ hiển thị nút mở lại.
 
-## 5. Proposed Changes (Chi tiết các thay đổi mã nguồn)
+Quy tắc chuyển trạng thái:
 
-### 5.1. Thành phần Nút bấm (Button Design System) & Scrollbar CSS
+| Tình huống | Trạng thái |
+|---|---|
+| Mở Editor | catalog |
+| Chọn node | details |
+| Đóng PropertyPanel | catalog |
+| Bấm nút thu gọn | collapsed |
+| Bấm Add Node khi đang thu gọn | catalog |
 
-#### [NEW] `deskmation/frontend/src/components/ui/Button.tsx`
-Tạo component `Button` tái sử dụng, chuẩn hóa toàn bộ kích thước, màu sắc, bóng đổ và hiệu ứng:
-- **Sizes**:
-  - `sm`: Cao 32px (`h-8 px-3 text-xs gap-1.5 rounded-lg font-medium`) - Dùng cho Header, toolbar, card actions.
-  - `md`: Cao 36px (`h-9 px-3.5 text-xs gap-2 rounded-lg font-medium`) - Dùng cho form action, modal footer.
-  - `lg`: Cao 40px (`h-10 px-4 text-sm gap-2 rounded-lg font-semibold`) - Dùng cho primary CTA.
-  - `icon-sm`: 32x32px (`w-8 h-8 rounded-lg`) - Cho icon buttons.
-- **Variants**:
-  - `primary`: Nền `bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-600/30`.
-  - `success`: Nền `bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-600/30`.
-  - `danger`: Nền `bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-600/30`.
-  - `secondary` / `outline`: Nền `bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80`.
-  - `ghost`: Trong suốt `hover:bg-slate-800/70 text-slate-400 hover:text-white`.
+Canvas không được chứa một panel bên phải độc lập với right dock.
 
-#### [MODIFY] `deskmation/frontend/src/style.css`
-Bổ sung CSS tùy biến thanh cuộn cross-browser (WebKit + chuẩn Firefox):
-```css
-/* Custom Scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
+### Node Creator
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
+Node Creator dùng trực tiếp descriptors từ backend:
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
-  border-radius: 9999px;
-  transition: background 0.2s ease;
-}
+- Tìm theo name, description và type.
+- Nhóm theo category.
+- Hiển thị số node trong từng nhóm.
+- Không hardcode danh sách node trong component.
+- Hỗ trợ bàn phím: focus vào ô tìm kiếm, mũi tên để di chuyển, Enter để thêm, Escape để đóng.
+- Cho phép click để thêm node.
+- Cho phép kéo node vào vị trí trên Canvas.
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
-}
+Click và drag dùng cùng một hàm tạo node. Khác biệt duy nhất là vị trí:
 
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
+- Click: đặt ở giữa viewport hoặc lệch nhẹ cạnh node đang chọn.
+- Drag: đặt tại screenToFlowPosition của điểm thả.
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-}
-```
+Nếu người dùng mở Node Creator từ output handle, node mới được nối tự động với handle đó. Chức năng kéo node vào giữa một edge để tự chèn node chưa nằm trong phase đầu.
 
----
+### Node Details
 
-### 5.2. Canvas Editor & Khắc phục lỗi Zoom giật mình
+PropertyPanel thay thế Node Creator trong cùng right dock. Panel có nút đóng rõ ràng và không phủ lên một Sidebar khác.
 
-#### [MODIFY] `deskmation/frontend/src/components/Canvas.tsx`
-- **Khắc phục lỗi Zoom**:
-  - Bổ sung `fitViewOptions={{ maxZoom: 0.9, minZoom: 0.4, padding: 0.25 }}` vào `ReactFlow`.
-  - Cấu hình `minZoom={0.2}`, `maxZoom={1.5}`.
-  - Thiết lập `defaultViewport={{ x: 0, y: 0, zoom: 0.85 }}`.
-  - Đảm bảo ngay cả khi workflow chỉ có 1 node trigger thì tỷ lệ hiển thị vẫn cân đối, dễ chịu, không bao giờ bị phóng đại 200%.
-- **Hỗ trợ Drag & Drop từ Sidebar**:
-  - Tích hợp hook `useReactFlow()` và `ReactFlowProvider`.
-  - Bổ sung sự kiện `onDragOver` (`event.preventDefault()`, `dropEffect = 'move'`).
-  - Bổ sung sự kiện `onDrop`: Lấy `nodeType` từ `event.dataTransfer`, tính toán tọa độ chính xác bằng `screenToFlowPosition({ x: event.clientX, y: event.clientY })`, sau đó gọi callback `onAddNodeAtPosition(type, position)`.
+## 5. Các phase triển khai
 
----
+### Phase 0 — Bảo toàn dữ liệu workflow
 
-### 5.3. Thiết kế Node Nhiều Nhánh (IF / Switch) theo Chuẩn n8n
+Mục tiêu: sửa các lỗi có thể làm thay đổi workflow sau khi Save.
 
-#### [MODIFY] `deskmation/frontend/src/nodes/CustomNode.tsx`
-- Thay thế các chấm tròn nhỏ mép phải bằng thiết kế **Output Port Lanes / Badges** trực quan:
-  - **Node IF (`deskmation.if`)**:
-    - Nhánh **True**: Hiển thị nhãn nổi bật dạng pill `true` với viền `border-emerald-500/30`, nền `bg-emerald-500/10`, chữ `text-emerald-400 font-semibold text-[11px]`, kèm Handle tròn nổi bật có hiệu ứng glow xanh ngọc khi hover.
-    - Nhánh **False**: Hiển thị nhãn nổi bật dạng pill `false` với viền `border-rose-500/30`, nền `bg-rose-500/10`, chữ `text-rose-400 font-semibold text-[11px]`, kèm Handle tròn nổi bật có hiệu ứng glow đỏ khi hover.
-  - **Node Switch (`deskmation.switch`)**:
-    - Hiển thị danh sách các cổng ra `0`, `1`, `2`, `3`, `fallback` dạng các hàng kết nối riêng biệt được đánh số và màu sắc phân biệt rõ ràng.
-  - Mở rộng chiều rộng node (`min-w-[240px]`), phân chia bố cục giữa icon tiêu đề node và khu vực các cổng ra (output ports) để không bao giờ bị đè chữ.
-  - Cải tiến Input Handle bên trái với vòng tròn viền sắc nét, kích thước hit-box lớn hơn giúp người dùng dễ dàng bắt điểm kết nối dây.
+#### App.tsx
 
----
+- Tạo helper getOutputIndex(sourceHandle):
+  - output-0 trả về 0.
+  - output-1 trả về 1.
+  - output-4 trả về 4.
+  - handle trống hoặc không hợp lệ dùng 0.
+- Dùng helper khi serialize edges thành connections.
+- Giữ đúng thứ tự các output rỗng ở giữa.
+- Không dùng any[][] cho connections nếu có thể dùng Connections và ConnectionTarget.
+- Khi load workflow, tạo sourceHandle từ output index.
+- Tạo test round-trip cho IF và Switch:
+  - IF: output 0 và 1.
+  - Switch: output 0, 1, 2, 3, 4.
 
-### 5.4. Sidebar Node bên Phải với Danh mục n8n & Kéo thả (Drag & Drop)
+#### CustomNode.tsx
 
-#### [MODIFY] `deskmation/frontend/src/components/Sidebar.tsx`
-- **Chuyển đổi vị trí**: Đặt tại cạnh phải (`border-l border-slate-800`), chiều rộng tối ưu `w-72` hoặc `w-80`.
-- **Cấu trúc n8n**:
-  - Thanh tìm kiếm thông minh (`Search nodes...`) ở trên cùng, hỗ trợ lọc tức thì theo tên node hoặc mô tả.
-  - Phân nhóm danh mục rõ ràng bằng các tabs hoặc Accordion:
-    - ⚡ **Triggers**: Manual Trigger, Schedule (Cron), Webhook, Local File Watcher.
-    - 🌐 **Actions & Integrations**: HTTP Request, File System, Code (JS), Command, Compression, Crypto, SQLite, Postgres, MySQL, Telegram, Discord, Slack, Email.
-    - 🔀 **Flow & Logic**: IF (Condition), Switch, Filter, Item Lists, Wait, Stop and Error.
-- **Tính năng Kéo thả (Drag & Drop)**:
-  - Thẻ node có thuộc tính `draggable={true}`.
-  - Bổ sung sự kiện `onDragStart`: Gán dữ liệu `event.dataTransfer.setData('application/reactflow/type', desc.type)`.
-  - Icon cầm kéo `GripVertical` xuất hiện khi hover, con trỏ chuột chuyển `cursor-grab` và `cursor-grabbing`.
-  - Vẫn hỗ trợ click chuột thông thường để thêm node nhanh nếu người dùng không muốn kéo thả.
+- Nhận danh sách output từ descriptor.
+- Render handle theo outputs.map(...).
+- Dùng tên output làm nhãn.
+- Dùng màu nhấn cho output chính và màu trung tính cho các output còn lại.
+- Không hardcode riêng danh sách 0..3/fallback trong UI.
+- Giữ hit area đủ lớn nhưng không tăng kích thước node quá mức.
 
----
+#### Tiêu chí nghiệm thu
 
-### 5.5. Tinh gọn Header & Menu Cài đặt Tập trung
+- Nối dây từ mọi output của Switch.
+- Save workflow.
+- Đóng và mở lại workflow.
+- Mọi dây vẫn trỏ tới đúng output ban đầu.
 
-#### [MODIFY] `deskmation/frontend/src/components/Header.tsx`
-- **Loại bỏ sự rườm rà trên thanh Header**:
-  - Không còn 4 nút riêng biệt chiếm chỗ: `Credentials`, `Import`, `Export`, `Settings`.
-  - Gom toàn bộ vào một nút menu duy nhất: `<Button variant="secondary" size="sm"><Settings className="w-4 h-4 text-slate-300" /> <span>Settings</span> <ChevronDown className="w-3 h-3" /></Button>`.
-- **Nội dung Menu Dropdown / Modal**:
-  - 🔑 **Credentials Manager**: Mở modal quản lý khóa bảo mật API/DB.
-  - 📥 **Import Workflow JSON**: Tải tệp workflow từ máy tính vào.
-  - 📤 **Export Workflow JSON**: Xuất workflow hiện tại ra tệp JSON.
-  - ⚙️ **Application Settings**: Cấu hình khởi động cùng máy tính, thông báo desktop, chạy ngầm daemon.
-- **Bố cục Header chuẩn**:
-  - **Trái**: Nút `← Workflows` (về Dashboard), Tên workflow (inline edit), Switch `Active/Inactive`.
-  - **Phải**: Nút `Save` (lưu nhanh), Nút `Test Workflow` (chạy thử nghiệm), Nút menu `Settings ▾`.
+### Phase 1 — Right dock và Node Creator
 
----
+#### App.tsx
 
-### 5.6. Điều phối Luồng Giao diện tại `App.tsx`
+- Thêm state rightDockMode.
+- Render Canvas và right dock trong cùng một layout.
+- Chuyển sang details khi chọn node.
+- Chuyển về catalog khi đóng PropertyPanel.
+- Truyền callback onAddNodeAtPosition.
+- Dùng một hàm tạo node cho click, drag và add-from-connection.
+- Tạo ID node không trùng khi thêm nhiều node nhanh liên tiếp.
 
-#### [MODIFY] `deskmation/frontend/src/App.tsx`
-- Cập nhật layout flex: Đưa `Sidebar` sang sau `Canvas` (bên phải).
-- Xử lý thêm hàm `handleAddNodeAtPosition(type: string, position: { x: number; y: number })` để đặt node đúng vị trí người dùng thả chuột.
-- Quản lý đóng/mở giữa `Sidebar` và `PropertyPanel` mượt mà.
+#### Canvas.tsx
 
----
+- Đặt ReactFlowProvider ở component cha của component dùng useReactFlow.
+- Tách component con FlowCanvas để hook không chạy ngoài provider.
+- Thêm onDragOver và onDrop.
+- Đọc type từ một hằng số MIME dùng chung.
+- Từ chối drop nếu type không có trong descriptors.
+- Dùng screenToFlowPosition để đổi tọa độ màn hình sang tọa độ Canvas.
+- Giữ Controls và MiniMap ở trong vùng Canvas, không để chúng che right dock.
 
-## 6. Verification Plan (Kế hoạch kiểm thử & nghiệm thu)
+#### Sidebar.tsx
 
-### 6.1. Automated Build & Typecheck
-Chạy lệnh biên dịch TypeScript và đóng gói Vite để đảm bảo không có lỗi cú pháp, kiểu dữ liệu hay import hỏng:
-```bash
-npm --prefix deskmation/frontend run build
-```
+- Đổi tên component thành NodeCreator nếu việc này làm rõ vai trò.
+- Đặt component trong right dock.
+- Thêm ô tìm kiếm.
+- Nhóm node theo descriptor.category.
+- Thêm trạng thái không có kết quả.
+- Thêm trạng thái loading nếu descriptor chưa tải xong.
+- Thêm draggable, onDragStart và cursor phù hợp.
+- Dùng aria-label cho ô tìm kiếm và nút thu gọn.
 
-### 6.2. Manual Verification Checklist (Kiểm thử thực tế)
-1. **Kiểm tra Kích thước & Màu sắc Nút bấm**:
-   - Mở Dashboard, quan sát các nút Add workflow, Import, Delete, Run, Minimize, Quit.
-   - Mở Canvas Editor, quan sát nút Workflows, Save, Test Workflow, nút trong menu Settings.
-   - Mở PropertyPanel, quan sát nút Cancel, Apply Changes, Copy JSON.
-   - *Kỳ vọng*: Chiều cao, padding, màu sắc, bóng đổ và độ bo tròn hoàn toàn đồng nhất theo chuẩn thiết kế.
-2. **Kiểm tra Thanh cuộn (Scrollbar)**:
-   - Cuộn danh sách node trong Sidebar, cuộn danh sách workflows ở Dashboard, cuộn phần Output JSON và Form parameters trong PropertyPanel.
-   - *Kỳ vọng*: Thanh cuộn mỏng (6px), bo tròn, màu xám mờ tinh tế trên nền tối, không xuất hiện thanh cuộn trắng to mặc định.
-3. **Kiểm tra Độ phóng to (Zoom) khi vào trang Edit**:
-   - Tạo workflow mới hoặc mở workflow có 1 node duy nhất.
-   - *Kỳ vọng*: Node hiển thị ở trung tâm với kích thước vừa phải (tỷ lệ 0.85 - 0.9), không bị phóng to choán ngợp toàn màn hình.
-4. **Kiểm tra Node Nhiều Nhánh (IF / Switch)**:
-   - Thêm node `IF`: Kiểm tra cổng `true` (xanh) và cổng `false` (đỏ) hiển thị rõ ràng dạng badge có nhãn và handle tròn tách biệt.
-   - Kéo dây kết nối từ từng cổng sang node khác, đảm bảo màu dây tương ứng và khớp vị trí.
-   - Thêm node `Switch`: Kiểm tra các cổng `0, 1, 2, 3, fallback` xếp ngay ngắn và dễ kéo.
-5. **Kiểm tra Sidebar bên phải & Kéo thả (Drag & Drop)**:
-   - Xác nhận Sidebar nằm ở cạnh phải màn hình.
-   - Nhập từ khóa tìm kiếm trong ô Search để lọc node.
-   - Nhấn giữ chuột vào 1 node trong sidebar, kéo vào canvas và thả ra. Kiểm tra node xuất hiện đúng vị trí chuột vừa thả.
-   - Click đúp hoặc chọn node trên canvas, xác nhận `PropertyPanel` hiển thị hợp lý.
-6. **Kiểm tra Header đã tinh gọn**:
-   - Quan sát thanh Header: Chỉ còn các nút thiết yếu (Back, Tên, Active, Save, Test, Settings Menu).
-   - Bấm vào menu `Settings ▾`, kiểm tra các mục Credentials, Import, Export, App Settings hoạt động chính xác.
+#### Tiêu chí nghiệm thu
 
+- Mở Editor thấy Node Creator ở bên phải.
+- Chọn node thì Node Details thay thế Node Creator.
+- Đóng Node Details thì Node Creator quay lại.
+- Kéo node vào ba vùng khác nhau trên Canvas và node xuất hiện đúng vị trí.
+- Click nhiều node liên tiếp không tạo node chồng lên nhau.
+- Tìm kiếm không làm mất descriptor gốc.
+- Thu gọn right dock thì Canvas mở rộng toàn bộ phần còn lại.
+
+### Phase 2 — Viewport và thao tác Canvas
+
+#### Chính sách viewport
+
+- Khi mở workflow lần đầu, gọi fitView một lần với giới hạn zoom hợp lý.
+- Dùng maxZoom: 0.9 để workflow một node không phóng quá lớn.
+- Dùng minZoom: 0.2 để workflow lớn vẫn xem được.
+- Không đặt mục tiêu cứng rằng mọi workflow luôn ở zoom 0.85.
+- Không dùng defaultViewport như cơ chế thay thế cho fitView.
+- Lưu viewport cuối cùng theo workflow.id trong local storage UI.
+- Chỉ khôi phục viewport nếu viewport đó hợp lệ. Nếu không, dùng fitView.
+
+#### Thao tác cần giữ
+
+- Di chuyển node.
+- Chọn node.
+- Nối và xoá edge.
+- Xoá node bằng phím Delete/Backspace.
+- Bấm Fit View để người dùng chủ động căn lại canvas.
+- Mở Node Creator từ output handle để thêm node kế tiếp.
+
+#### Tiêu chí nghiệm thu
+
+- Workflow một node không chiếm toàn màn hình.
+- Workflow nhiều node không bị zoom quá nhỏ bất thường.
+- Rời Editor và mở lại vẫn khôi phục viewport gần nhất.
+- Nút Fit View vẫn căn được toàn bộ workflow.
+
+### Phase 3 — Header và phạm vi chức năng
+
+#### Header.tsx
+
+Giữ lại:
+
+- Back to Workflows.
+- Tên workflow.
+- Active/Inactive.
+- Save.
+- Test Workflow hoặc Stop Workflow.
+- Workflow menu.
+
+Workflow menu chỉ chứa:
+
+- Import workflow JSON.
+- Export workflow JSON.
+- Rename workflow.
+- Duplicate workflow nếu đã có luồng hỗ trợ.
+- Workflow settings nếu chức năng này tồn tại.
+
+Không đưa các mục sau vào menu Editor:
+
+- Credentials Manager.
+- Auto-start.
+- Background daemon.
+- Desktop notification toàn ứng dụng.
+
+Các mục này vẫn ở Dashboard hoặc global settings.
+
+#### Tiêu chí nghiệm thu
+
+- Header không bị tràn ở chiều rộng cửa sổ phổ biến.
+- Menu đóng khi chọn mục hoặc bấm Escape.
+- Import không làm mất workflow đang mở nếu file không hợp lệ.
+- Export dùng workflow đã serialize hiện tại.
+- Credentials và Application Settings vẫn truy cập được từ Dashboard.
+
+### Phase 4 — Button và scrollbar
+
+#### Button
+
+Chỉ tạo deskmation/frontend/src/components/ui/Button.tsx nếu component được áp dụng cho toàn bộ nhóm button trong phạm vi:
+
+- Header.
+- Dashboard navigation.
+- Workflow actions.
+- PropertyPanel footer.
+- Modal actions.
+
+API tối thiểu:
+
+- variant: primary, secondary, danger, ghost.
+- size: sm, md, icon.
+- loading.
+- disabled.
+- type.
+- aria-label cho icon-only button.
+
+Không tạo variant theo từng màu node. Màu button biểu thị hành động, không biểu thị loại node.
+
+#### Scrollbar
+
+- Áp dụng class riêng cho vùng cần cuộn.
+- Không đặt scrollbar style lên mọi phần tử bằng selector *.
+- Không cam kết “tự ẩn” vì hành vi này khác nhau giữa hệ điều hành.
+- Kiểm tra scrollbar trong Node Creator, Dashboard list, PropertyPanel và JSON output.
+
+#### Tiêu chí nghiệm thu
+
+- Các button trong phạm vi có cùng chiều cao, focus state và disabled state.
+- Icon-only button có nhãn trợ năng.
+- Scrollbar không làm thay đổi layout của React Flow.
+- Scrollbar không làm mất khả năng cuộn bằng bàn phím.
+
+## 6. Tổ chức mã đề xuất
+
+Có thể thêm các module nhỏ sau nếu cần:
+
+- deskmation/frontend/src/editor/connectionUtils.ts
+  - Parse output index.
+  - Serialize connections.
+- deskmation/frontend/src/editor/nodePlacement.ts
+  - Tính vị trí cho click và drag.
+- deskmation/frontend/src/editor/viewportStorage.ts
+  - Lưu và đọc viewport theo workflow ID.
+- deskmation/frontend/src/components/editor/RightDock.tsx
+  - Điều phối NodeCreator và PropertyPanel.
+
+Chỉ tạo module khi có ít nhất hai caller. Không tạo lớp trung gian chỉ để chia nhỏ một hàm.
+
+## 7. Kiểm thử và nghiệm thu
+
+### Automated checks
+
+Chạy bằng pnpm:
+
+~~~bash
+pnpm --dir deskmation/frontend build
+~~~
+
+Nếu thêm unit test cho các helper:
+
+~~~bash
+pnpm --dir deskmation/frontend exec vitest run
+~~~
+
+Nếu chưa có test runner cho frontend, thêm test runner tối thiểu trước khi viết test. Không bỏ qua test round-trip vì đây là logic bảo toàn dữ liệu.
+
+Build toàn bộ ứng dụng khi thay đổi ảnh hưởng Wails:
+
+~~~bash
+pnpm build:deskmation
+~~~
+
+### Test matrix
+
+| Nhóm | Case bắt buộc |
+|---|---|
+| Connection | IF output 0/1, Switch output 0/1/2/3/4, output rỗng ở giữa |
+| Node creation | Click, drag, drop ngoài Canvas, drop type không hợp lệ |
+| Placement | Canvas rỗng, một node, nhiều node, click liên tiếp |
+| Right dock | Catalog → Details → Catalog → Collapsed |
+| Search | Tìm theo tên, mô tả, type, không có kết quả |
+| Header | Save, Test/Stop, Import lỗi, Export, Escape đóng menu |
+| Viewport | Một node, nhiều node, workflow lớn, restore viewport |
+| Accessibility | Keyboard focus, Escape, aria-label, disabled/loading |
+
+### Manual smoke test
+
+1. Tạo workflow mới.
+2. Thêm một IF và một Switch.
+3. Nối tất cả output của Switch.
+4. Lưu workflow.
+5. Quay về Dashboard và mở lại workflow.
+6. Xác nhận mọi dây vẫn đúng output.
+7. Kéo thêm node vào các vị trí khác nhau.
+8. Chọn node và xác nhận Node Details thay thế Node Creator.
+9. Thu gọn right dock.
+10. Kiểm tra Credentials và Application Settings từ Dashboard.
+
+## 8. Thứ tự triển khai
+
+1. Phase 0: sửa serialize output và thêm test.
+2. Phase 1: right dock, Node Creator và drag-and-drop.
+3. Phase 2: viewport và thao tác Canvas.
+4. Phase 3: Header và menu theo đúng phạm vi.
+5. Phase 4: Button và scrollbar.
+6. Chạy test matrix và build Wails.
+
+Không bắt đầu Phase 4 khi Phase 0 chưa pass.
+
+## 9. Kết quả mong đợi
+
+Sau khi hoàn thành, Editor có trải nghiệm nhất quán và gần n8n ở các thao tác chính:
+
+- Canvas là trung tâm.
+- Node Creator chỉ chiếm không gian khi cần.
+- Node Details không chồng lên Node Creator.
+- Thêm node bằng click, drag hoặc từ output handle.
+- Nối nhiều output không làm thay đổi dữ liệu sau khi lưu.
+- Menu workflow và menu toàn ứng dụng không bị trộn.
+- Visual được chuẩn hóa mà không tạo thêm abstraction không được dùng.
