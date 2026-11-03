@@ -78,7 +78,7 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
   const supportedCreds = descriptor?.supportedCredentials || [];
 
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-96 bg-slate-900/95 border-l border-slate-800 shadow-2xl backdrop-blur-md flex flex-col z-30 select-none transition-all duration-300">
+    <div className="w-full h-full bg-slate-900/95 flex flex-col select-none">
       {/* Header */}
       <div className="flex items-center justify-between p-3.5 border-b border-slate-800">
         <div className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
 
       {/* Tab: Parameters (Schema-Driven) */}
       {activeTab === 'parameters' && (
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4 text-xs">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-4 text-xs">
           {/* Node Name */}
           <div className="flex flex-col gap-1.5">
             <label className="text-slate-400 font-medium">Node Name</label>
@@ -192,7 +192,7 @@ export const PropertyPanel: React.FC<PropertyPanelProps> = ({
 
       {/* Tab: Output Data */}
       {activeTab === 'output' && (
-        <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 text-xs">
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-3 text-xs">
           {nodeResult ? (
             <>
               <div className="flex items-center justify-between p-2.5 rounded-lg bg-slate-950 border border-slate-800">

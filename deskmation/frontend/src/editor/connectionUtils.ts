@@ -1,0 +1,159 @@
+/**
+ * deskmation/frontend/src/editor/connectionUtils.ts
+ *
+ * Tiện ích chuẩn hóa Serialization và Deserialization kết nối giữa React Flow và Workflow Model.
+ * Tuân thủ cấu trúc chuẩn n8n và bảo toàn toàn vẹn output index cho Switch (0-4), IF (0-1) và các node đa luồng.
+ */
+
+import { Edge } from '@xyflow/react';
+import { Connections, ConnectionTarget } from '../types/workflow';
+
+/**
+ * Trả về màu stroke chuẩn cho edge dựa vào outputIndex.
+ * - outputIndex === 1: màu đỏ (#f43f5e) - đại diện cho nhánh False của IF.
+ * - outputIndex !== 1: màu xanh neon (#38bdf8) - mặc định cho True / Main / Switch ports.
+ */
+export function getEdgeStrokeColor(outputIndex: number): string {
+  return outputIndex === 1 ? '#f43f5e' : '#38bdf8';
+}
+
+/**
+ * F0.1: Trích xuất chỉ số output port (outputIndex) từ sourceHandle.
+ *
+ * Định dạng chuẩn: `output-${index}` (ví dụ: "output-0", "output-1", "output-4").
+ * Trả về default 0 nếu handle là null, undefined, rỗng hoặc không khớp định dạng.
+ *
+ * @param sourceHandle Chuỗi handle đầu ra từ React Flow edge (ví dụ "output-0", "output-4")
+ * @returns Chỉ số integer >= 0 của output port
+ */
+export function getOutputIndex(sourceHandle?: string | null): number {
+  if (!sourceHandle || typeof sourceHandle !== 'string') {
+    return 0;
+  }
+
+  const match = sourceHandle.match(/^output-(\d+)$/);
+  if (!match) {
+    return 0;
+  }
+
+  const index = parseInt(match[1], 10);
+  return Number.isSafeInteger(index) && index >= 0 ? index : 0;
+}
+
+/**
+ * F0.2: Chuyển đổi danh sách React Flow Edges thành cấu trúc Connections chuẩn n8n.
+ *
+ * Cấu trúc n8n:
+ * Connections = Record<sourceNodeId, Record<category, ConnectionTarget[][]>>
+ * Trong đó category mặc định là "main".
+ * Mảng ngoài là danh sách các output ports (theo outputIndex).
+ * Mảng trong là danh sách các target nodes nối tới output port đó.
+ *
+ * Đảm bảo bảo toàn sparse array: Nếu chỉ có output 4 được nối, các vị trí 0, 1, 2, 3
+ * sẽ là các mảng rỗng [] để giữ nguyên vị trí index trong Go engine và n8n schema.
+ *
+ * @param edges Danh sách edges từ React Flow canvas
+ * @returns Đối tượng Connections hoàn chỉnh
+ */
+export function serializeConnections(edges: Edge[]): Connections {
+  const connections: Connections = {};
+
+  if (!Array.isArray(edges) || edges.length === 0) {
+    return connections;
+  }
+
+  for (const edge of edges) {
+    if (!edge.source || !edge.target) {
+      continue;
+    }
+
+    const outputIndex = getOutputIndex(edge.sourceHandle);
+    const sourceId = edge.source;
+
+    if (!connections[sourceId]) {
+      connections[sourceId] = { main: [] };
+    }
+
+    const sourceMain = connections[sourceId].main;
+
+    // Mở rộng mảng bằng các mảng rỗng [] cho các slot trung gian chưa kết nối
+    while (sourceMain.length <= outputIndex) {
+      sourceMain.push([]);
+    }
+
+    const targetList = sourceMain[outputIndex];
+
+    // Phòng ngừa trùng lặp kết nối giữa cùng source port và target node
+    const exists = targetList.some(
+      (target: ConnectionTarget) =>
+        target.node === edge.target &&
+        target.type === 'main' &&
+        target.index === 0
+    );
+
+    if (!exists) {
+      targetList.push({
+        node: edge.target,
+        type: 'main',
+        index: 0,
+      });
+    }
+  }
+
+  return connections;
+}
+
+/**
+ * F0.3: Tái tạo danh sách React Flow Edges từ đối tượng Connections của Workflow.
+ *
+ * Duyệt qua từng source node, category ("main"), và từng outputIndex trong targetLists,
+ * sinh ra các edge với `sourceHandle: "output-${outputIndex}"` và gán style màu sắc thích hợp.
+ *
+ * @param connections Đối tượng Connections từ Workflow nạp vào
+ * @returns Mảng Edge[] sẵn sàng đưa vào React Flow state
+ */
+export function deserializeConnections(connections?: Connections | null): Edge[] {
+  const edges: Edge[] = [];
+
+  if (!connections || typeof connections !== 'object') {
+    return edges;
+  }
+
+  for (const [sourceNode, outputMap] of Object.entries(connections)) {
+    if (!outputMap || typeof outputMap !== 'object') {
+      continue;
+    }
+
+    for (const [outputType, targetLists] of Object.entries(outputMap)) {
+      if (!Array.isArray(targetLists)) {
+        continue;
+      }
+
+      targetLists.forEach((targets, outputIndex) => {
+        if (!Array.isArray(targets)) {
+          return;
+        }
+
+        targets.forEach((target: ConnectionTarget) => {
+          if (!target || !target.node) {
+            return;
+          }
+
+          edges.push({
+            id: `e-${sourceNode}-${outputIndex}-${target.node}`,
+            source: sourceNode,
+            sourceHandle: `output-${outputIndex}`,
+            target: target.node,
+            animated: true,
+            style: {
+              stroke: getEdgeStrokeColor(outputIndex),
+              strokeWidth: 2,
+            },
+          });
+        });
+      });
+    }
+  }
+
+  return edges;
+}

@@ -1,0 +1,170 @@
+# Project: Deskmation UI/UX Optimization (n8n Model)
+
+## Architecture
+Deskmation is a desktop automation workflow platform built with Wails v2 (Go backend) and React + Vite + Tailwind CSS v4 (`deskmation/frontend`).
+This project modernizes the Canvas Editor, Right Dock, Header, Button system, and Scrollbar to align with n8n's predictable, robust production UX:
+
+```mermaid
+flowchart TD
+    subgraph Editor Layout
+        Header[Editor Header - Minimal Scope]
+        CanvasArea[Canvas Viewport & Interaction Area]
+        RightDock[Unified Right Dock: Catalog | Details | Collapsed]
+    end
+    subgraph Data & Utilities
+        ConnectionUtils[src/editor/connectionUtils.ts]
+        NodePlacement[src/editor/nodePlacement.ts]
+        ViewportStorage[src/editor/viewportStorage.ts]
+        SharedButton[src/components/ui/Button.tsx]
+        CustomScrollbars[Scoped .custom-scrollbar]
+    end
+    Header --> CanvasArea
+    CanvasArea <--> RightDock
+    RightDock --> ConnectionUtils
+    RightDock --> NodePlacement
+    CanvasArea --> ViewportStorage
+    Header --> SharedButton
+    RightDock --> SharedButton
+```
+
+### Key Principles
+1. **Behavior Precedes Visual Styling**: Phase 0 data preservation & serialization integrity must be completed and tested before visual changes.
+2. **Unified Right Dock**: Mutually exclusive display modes (`catalog`, `details`, `collapsed`). No floating independent overlays.
+3. **Descriptor-Driven UI**: Dynamic output handles and catalog groupings derived strictly from `NodeDescriptor`.
+4. **Scope Demarcation**: Workflow actions remain in Editor Header; global settings (Credentials, App Settings) remain in Dashboard.
+5. **Deterministic Spatial Placement**: Structured coordinates for click/drag node additions via `screenToFlowPosition`; zero random jitter.
+6. **Strict Phasing Sequence**: Phase 0 → Phase 1 → Phase 2 → Phase 3 → Phase 4 → Final E2E.
+
+---
+
+## Feature Inventory
+
+Every feature identified in the specification survey is enumerated here and assigned to a specific milestone.
+
+| # | Feature ID | Feature Name | Description | Milestone | Source |
+|---|------------|--------------|-------------|-----------|--------|
+| 1 | F0.1 | Output Index Parser | `getOutputIndex(sourceHandle)` parses output port index (0, 1, 2, 3, 4...). Defaults invalid/empty to 0. | M0 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 2 | F0.2 | Accurate Edge Serialization | Converts React Flow edges to standard `Connections` structure preserving sparse intermediate slots and indices >= 2. | M0 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 3 | F0.3 | Connection Deserialization | Reconstructs React Flow edges from `Workflow.connections` with deterministic `sourceHandle` (`output-${index}`). | M0 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 4 | F0.4 | Dynamic Output Handles | `CustomNode.tsx` renders output handles dynamically from `descriptor.outputs` with labels and accent styling. | M0 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 5 | F0.5 | Connection Round-Trip Tests | Vitest suite validating round-trip serialize/deserialize for Switch (0-4) and IF (0-1). | M0 | `ke-hoach-toi-uu-ui-ux.md` §5,7 |
+| 6 | F1.1 | Unified Right Dock Container | Container managing mutually exclusive modes (`catalog`, `details`, `collapsed`). Canvas expands to fill 100% width when collapsed. | M1 | `ke-hoach-toi-uu-ui-ux.md` §4,5 |
+| 7 | F1.2 | Filterable Node Creator | Node Creator catalog with real-time search, category grouping, count badges, and empty/loading states. | M1 | `ke-hoach-toi-uu-ui-ux.md` §4,5 |
+| 8 | F1.3 | Catalog Keyboard Navigation | Accessible keyboard navigation: search focus, arrow key navigation, Enter to add, Escape to close. | M1 | `ke-hoach-toi-uu-ui-ux.md` §4 |
+| 9 | F1.4 | Deterministic Node Placement | Collision-free node ID generator and non-overlapping positioning (center or structured offset from selected node). | M1 | `ke-hoach-toi-uu-ui-ux.md` §4,5 |
+| 10 | F1.5 | Drag-and-Drop Node Addition | Drag node card from catalog onto Canvas using `screenToFlowPosition` for exact canvas coordinates. | M1 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 11 | F1.6 | ReactFlowProvider Hierarchy | Wrap Canvas/FlowCanvas properly inside `ReactFlowProvider` so `useReactFlow` operates without errors. | M1 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 12 | F1.7 | Boundary-Constrained Controls | Keep `Controls` and `MiniMap` within canvas boundaries so they do not collide with Right Dock. | M1 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 13 | F1.8 | Connect-to-Create from Handle | Dragging edge from output handle into empty canvas space opens Node Creator and connects created node. | M1 | `ke-hoach-toi-uu-ui-ux.md` §4 |
+| 14 | F2.1 | Clamped Initial fitView | Clamped automatic initial fitView (`minZoom: 0.2`, `maxZoom: 0.9`) to prevent over-magnification or extreme shrinking. | M2 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 15 | F2.2 | Viewport Storage & Restore | Persist viewport `{x, y, zoom}` in `localStorage` keyed by `workflow.id`. Restore on re-open. | M2 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 16 | F2.3 | On-Demand Fit View Action | Fit View button in canvas controls smoothly frames all workflow nodes within visible canvas area. | M2 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 17 | F2.4 | Canvas Interaction Integrity | Maintain node dragging, selection, edge connection, edge deletion, and node deletion via Delete/Backspace keys. | M2 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 18 | F3.1 | Minimalist Editor Header | Streamlined header: Back button, editable workflow name, Active toggle, Save button, Test/Stop button. | M3 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 19 | F3.2 | Dedicated Workflow Menu | Workflow dropdown menu for Import, Export, Rename, Duplicate with Escape and outside-click dismissal. | M3 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 20 | F3.3 | Global Settings Segregation | Remove Credentials and App Settings from Editor Header; preserve access exclusively in Dashboard. | M3 | `ke-hoach-toi-uu-ui-ux.md` §4,5 |
+| 21 | F3.4 | Non-Destructive JSON Import | Validate imported JSON schema before replacing canvas state; show friendly error if invalid without losing work. | M3 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 22 | F3.5 | Live Canvas State Export | Export serialized workflow reflecting current live nodes and edges rather than stale initial state. | M3 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 23 | F4.1 | Standard Shared Button | Reusable `Button.tsx` supporting variants (`primary`, `secondary`, `danger`, `ghost`), sizes (`sm`, `md`, `icon`), loading, disabled. | M4 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 24 | F4.2 | Semantic Action Colors | Standardize button colors for action intent (primary, neutral, destructive) across all in-scope buttons. | M4 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 25 | F4.3 | Scoped Custom Scrollbars | Custom scrollbar class applied exclusively to scrollable panels without global `*` selector or canvas interference. | M4 | `ke-hoach-toi-uu-ui-ux.md` §5 |
+| 26 | F5.1 | E2E Opaque-Box Test Suite | Comprehensive 4-tier requirement-driven test suite validating all acceptance criteria. | M_E2E | Project Pattern & ORIGINAL_REQUEST |
+| 27 | F5.2 | Final Test Pass & Coverage Hardening | 100% pass of E2E tests + Tier 5 adversarial coverage hardening by Challenger. | M5 | Project Pattern |
+
+---
+
+## Milestones
+
+| # | Name | Scope | Dependencies | Status |
+|---|------|-------|--------------|--------|
+| M0 | Phase 0: Workflow Data Preservation | F0.1, F0.2, F0.3, F0.4, F0.5 (connectionUtils, CustomNode dynamic handles, vitest setup, round-trip tests) | None | DONE |
+| M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | IN_PROGRESS |
+| M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | PLANNED |
+| M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | PLANNED |
+| M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | PLANNED |
+| M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
+| M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | PLANNED |
+
+---
+
+## Interface Contracts
+
+### 1. Connection Utilities (`src/editor/connectionUtils.ts`)
+```typescript
+import { Edge } from '@xyflow/react';
+import { Connections, Workflow } from '../types/workflow';
+
+export function getOutputIndex(sourceHandle?: string | null): number;
+export function serializeConnections(edges: Edge[]): Connections;
+export function deserializeConnections(connections: Connections): Edge[];
+```
+
+### 2. Node Placement Utilities (`src/editor/nodePlacement.ts`)
+```typescript
+import { Node } from '@xyflow/react';
+
+export function generateUniqueNodeId(existingNodes: Node[], prefix?: string): string;
+export function calculateClickPosition(
+  existingNodes: Node[],
+  selectedNode?: Node | null,
+  viewportCenter?: { x: number; y: number }
+): { x: number; y: number };
+```
+
+### 3. Viewport Storage (`src/editor/viewportStorage.ts`)
+```typescript
+export interface ViewportState {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export function saveWorkflowViewport(workflowId: string, viewport: ViewportState): void;
+export function getWorkflowViewport(workflowId: string): ViewportState | null;
+```
+
+### 4. Right Dock State & Component (`src/components/editor/RightDock.tsx`)
+```typescript
+export type RightDockMode = 'catalog' | 'details' | 'collapsed';
+
+export interface RightDockProps {
+  mode: RightDockMode;
+  selectedNode: Node | null;
+  descriptors: NodeDescriptor[];
+  onModeChange: (mode: RightDockMode) => void;
+  onAddNode: (type: string, position?: { x: number; y: number }) => void;
+  onCloseDetails: () => void;
+  onUpdateNodeData?: (nodeId: string, data: any) => void;
+}
+```
+
+### 5. Shared Button Component (`src/components/ui/Button.tsx`)
+```typescript
+import React from 'react';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  size?: 'sm' | 'md' | 'icon';
+  loading?: boolean;
+  'aria-label'?: string;
+  children?: React.ReactNode;
+}
+```
+
+---
+
+## Code Layout
+
+- `deskmation/frontend/src/App.tsx`: Top-level application coordinator, editor/dashboard routing, workflow persistence.
+- `deskmation/frontend/src/components/Canvas.tsx`: Canvas container with ReactFlowProvider and FlowCanvas.
+- `deskmation/frontend/src/nodes/CustomNode.tsx`: Dynamic node card rendering with descriptor-driven output handles.
+- `deskmation/frontend/src/components/editor/RightDock.tsx`: Unified right dock coordinating Node Creator and PropertyPanel.
+- `deskmation/frontend/src/components/Sidebar.tsx` / `NodeCreator.tsx`: Node catalog with category filtering and drag initiation.
+- `deskmation/frontend/src/components/PropertyPanel.tsx`: Node configuration panel in details dock mode.
+- `deskmation/frontend/src/components/Header.tsx`: Minimalist workflow editor header with dropdown menu.
+- `deskmation/frontend/src/components/ui/Button.tsx`: Centralized button component.
+- `deskmation/frontend/src/editor/connectionUtils.ts`: Connection serialization/deserialization helpers.
+- `deskmation/frontend/src/editor/nodePlacement.ts`: Deterministic node placement helpers.
+- `deskmation/frontend/src/editor/viewportStorage.ts`: Viewport persistence helpers.
+- `deskmation/frontend/src/style.css`: Tailwind v4 styles and `.custom-scrollbar` class definition.
+- `deskmation/frontend/src/editor/__tests__/connectionUtils.test.ts`: Round-trip unit tests for connection preservation.

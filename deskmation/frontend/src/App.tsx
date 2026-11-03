@@ -11,9 +11,8 @@ import {
   NodeMouseHandler,
 } from '@xyflow/react';
 import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
-import { Canvas } from './components/Canvas';
-import { PropertyPanel } from './components/PropertyPanel';
+import { Canvas, ConnectToCreateParams } from './components/Canvas';
+import { RightDock, RightDockMode } from './components/editor/RightDock';
 import { CredentialsModal } from './components/CredentialsModal';
 import { SettingsModal } from './components/SettingsModal';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
@@ -25,6 +24,16 @@ import {
   DashboardTab,
   AppView,
 } from './types/workflow';
+import {
+  serializeConnections,
+  deserializeConnections,
+  getEdgeStrokeColor,
+  getOutputIndex,
+} from './editor/connectionUtils';
+import {
+  generateUniqueNodeId,
+  calculateClickPosition,
+} from './editor/nodePlacement';
 
 const defaultWorkflow: Workflow = {
   id: 'wf_default',
@@ -64,8 +73,23 @@ export default function App() {
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
+  const [rightDockMode, setRightDockMode] = useState<RightDockMode>('catalog');
+  const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
   const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+
+  // Escape key cancels pending connect-to-create (TC-T2-F1.8-1)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (pendingConnection) {
+          setPendingConnection(null);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingConnection]);
 
   // Load workflows list from Wails backend
   const refreshWorkflowsList = useCallback(async () => {
@@ -121,6 +145,24 @@ export default function App() {
     initData();
   }, [refreshWorkflowsList]);
 
+  // Re-hydrate descriptors into existing canvas nodes if descriptors load after canvas
+  useEffect(() => {
+    if (descriptors.length > 0) {
+      setNodes((prevNodes) =>
+        prevNodes.map((n) => {
+          const nodeData = (n.data as any)?.nodeData;
+          if (!nodeData) return n;
+          const currentDesc = (n.data as any)?.descriptor;
+          if (currentDesc) return n;
+          const matchingDesc = descriptors.find((d) => d.type === nodeData.type);
+          return matchingDesc
+            ? { ...n, data: { ...n.data, descriptor: matchingDesc } }
+            : n;
+        })
+      );
+    }
+  }, [descriptors]);
+
   // Convert Workflow Model to React Flow Nodes & Edges
   const loadWorkflowToCanvas = useCallback((wf: Workflow) => {
     const flowNodes: Node[] = (wf.nodes || []).map((n) => ({
@@ -129,62 +171,28 @@ export default function App() {
       position: { x: n.position.x, y: n.position.y },
       data: {
         nodeData: n,
+        descriptor: descriptors.find((d) => d.type === n.type),
         status: undefined,
       },
     }));
 
-    const flowEdges: Edge[] = [];
-    Object.entries(wf.connections || {}).forEach(([sourceNode, outputMap]) => {
-      Object.entries(outputMap).forEach(([outputType, targetLists]) => {
-        targetLists.forEach((targets, outputIndex) => {
-          targets.forEach((target) => {
-            flowEdges.push({
-              id: `e-${sourceNode}-${outputIndex}-${target.node}`,
-              source: sourceNode,
-              sourceHandle: `output-${outputIndex}`,
-              target: target.node,
-              animated: true,
-              style: {
-                stroke: outputIndex === 1 ? '#f43f5e' : '#38bdf8',
-                strokeWidth: 2,
-              },
-            });
-          });
-        });
-      });
-    });
+    const flowEdges: Edge[] = deserializeConnections(wf.connections);
 
     setNodes(flowNodes);
     setEdges(flowEdges);
     setSelectedNode(null);
     setExecutionResult(null);
-  }, []);
+  }, [descriptors]);
 
   // Serialize current canvas state to Workflow object
   const getSerializedWorkflow = useCallback((): Workflow => {
-    const newConnections: Record<string, Record<string, any[][]>> = {};
-    edges.forEach((edge) => {
-      const outputIndex = edge.sourceHandle === 'output-1' ? 1 : 0;
-      if (!newConnections[edge.source]) {
-        newConnections[edge.source] = { main: [] };
-      }
-      while (newConnections[edge.source].main.length <= outputIndex) {
-        newConnections[edge.source].main.push([]);
-      }
-      newConnections[edge.source].main[outputIndex].push({
-        node: edge.target,
-        type: 'main',
-        index: 0,
-      });
-    });
-
     return {
       ...workflow,
       nodes: nodes.map((n) => ({
         ...((n.data as any)?.nodeData || {}),
         position: n.position,
       })),
-      connections: newConnections,
+      connections: serializeConnections(edges),
       updatedAt: new Date().toISOString(),
     };
   }, [edges, nodes, workflow]);
@@ -193,6 +201,9 @@ export default function App() {
   const handleOpenWorkflow = (wf: Workflow) => {
     setWorkflow(wf);
     loadWorkflowToCanvas(wf);
+    setSelectedNode(null);
+    setRightDockMode('catalog');
+    setPendingConnection(null);
     setCurrentView('editor');
   };
 
@@ -400,14 +411,14 @@ export default function App() {
 
   const onConnect: OnConnect = useCallback(
     (connection) => {
-      const isFalseBranch = connection.sourceHandle === 'output-1';
+      const outputIndex = getOutputIndex(connection.sourceHandle);
       setEdges((eds) =>
         addEdge(
           {
             ...connection,
             animated: true,
             style: {
-              stroke: isFalseBranch ? '#f43f5e' : '#38bdf8',
+              stroke: getEdgeStrokeColor(outputIndex),
               strokeWidth: 2,
             },
           },
@@ -422,7 +433,27 @@ export default function App() {
     const nodeData = (node.data as any)?.nodeData;
     if (nodeData) {
       setSelectedNode(nodeData);
+      setRightDockMode('details');
     }
+  }, []);
+
+  const handlePaneClick = useCallback(() => {
+    if (selectedNode) {
+      setSelectedNode(null);
+      if (rightDockMode === 'details') {
+        setRightDockMode('catalog');
+      }
+    }
+  }, [selectedNode, rightDockMode]);
+
+  const handleCloseDetails = useCallback(() => {
+    setSelectedNode(null);
+    setRightDockMode('catalog');
+  }, []);
+
+  const handleConnectToCreate = useCallback((params: ConnectToCreateParams) => {
+    setPendingConnection(params);
+    setRightDockMode('catalog');
   }, []);
 
   const handleUpdateNode = (updatedNode: WorkflowNode) => {
@@ -449,33 +480,66 @@ export default function App() {
     setSelectedNode(updatedNode);
   };
 
-  const handleAddNode = (nodeType: string) => {
-    const desc = descriptors.find((d) => d.type === nodeType);
-    const newId = `node_${Date.now()}`;
-    const newNodeData: WorkflowNode = {
-      id: newId,
-      name: desc?.name || 'New Node',
-      type: nodeType,
-      typeVersion: 1,
-      position: { x: 300 + Math.random() * 50, y: 200 + Math.random() * 50 },
-      parameters: {},
-    };
+  const handleAddNode = useCallback(
+    (nodeType: string, position?: { x: number; y: number }) => {
+      const desc = descriptors.find((d) => d.type === nodeType);
+      const newId = generateUniqueNodeId(nodes, 'node');
 
-    const newFlowNode: Node = {
-      id: newId,
-      type: 'custom',
-      position: newNodeData.position,
-      data: {
-        nodeData: newNodeData,
-      },
-    };
+      let finalPos = position;
+      if (!finalPos && pendingConnection) {
+        finalPos = pendingConnection.position;
+      }
+      if (!finalPos) {
+        finalPos = calculateClickPosition(nodes, selectedNode);
+      }
 
-    setNodes((prev) => [...prev, newFlowNode]);
-    setWorkflow((prev) => ({
-      ...prev,
-      nodes: [...prev.nodes, newNodeData],
-    }));
-  };
+      const newNodeData: WorkflowNode = {
+        id: newId,
+        name: desc?.name || 'New Node',
+        type: nodeType,
+        typeVersion: 1,
+        position: finalPos,
+        parameters: {},
+      };
+
+      const newFlowNode: Node = {
+        id: newId,
+        type: 'custom',
+        position: finalPos,
+        data: {
+          nodeData: newNodeData,
+          descriptor: desc,
+        },
+      };
+
+      setNodes((prev) => [...prev, newFlowNode]);
+      setWorkflow((prev) => ({
+        ...prev,
+        nodes: [...prev.nodes, newNodeData],
+      }));
+
+      // Auto-wire edge if initiated from Connect-to-Create (F1.8)
+      if (pendingConnection) {
+        const sourceHandle = pendingConnection.sourceHandleId || 'output-0';
+        const outputIndex = getOutputIndex(sourceHandle);
+        const newEdge: Edge = {
+          id: `e-${pendingConnection.sourceNodeId}-${outputIndex}-${newId}`,
+          source: pendingConnection.sourceNodeId,
+          sourceHandle,
+          target: newId,
+          targetHandle: 'input-0',
+          animated: true,
+          style: {
+            stroke: getEdgeStrokeColor(outputIndex),
+            strokeWidth: 2,
+          },
+        };
+        setEdges((prev) => [...prev, newEdge]);
+        setPendingConnection(null);
+      }
+    },
+    [descriptors, nodes, selectedNode, pendingConnection]
+  );
 
   const handleCancelWorkflow = async () => {
     try {
@@ -590,28 +654,20 @@ export default function App() {
       />
 
       <div className="flex flex-1 w-full h-[calc(100vh-3.5rem)] relative overflow-hidden">
-        <Sidebar descriptors={descriptors} onAddNode={handleAddNode} />
-
-        <div className="flex-1 flex flex-col relative h-full">
+        {/* Canvas Area: flex-1 expands to fill 100% of remaining width */}
+        <div className="flex-1 flex flex-col relative h-full overflow-hidden">
           <Canvas
             nodes={nodes}
             edges={edges}
+            descriptors={descriptors}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeClick={onNodeClick}
+            onPaneClick={handlePaneClick}
+            onAddNode={handleAddNode}
+            onConnectToCreate={handleConnectToCreate}
           />
-
-          {/* Slide-over Property Panel */}
-          {selectedNode && (
-            <PropertyPanel
-              node={selectedNode}
-              descriptor={descriptors.find((d) => d.type === selectedNode.type)}
-              nodeResult={executionResult?.nodeResults?.[selectedNode.id]}
-              onClose={() => setSelectedNode(null)}
-              onUpdate={handleUpdateNode}
-            />
-          )}
 
           {/* Credentials Manager Modal */}
           <CredentialsModal
@@ -627,7 +683,7 @@ export default function App() {
 
           {/* Execution Output Panel */}
           {executionResult && (
-            <div className="absolute bottom-4 right-4 max-w-lg max-h-72 w-full bg-slate-900/95 border border-slate-700/80 rounded-xl shadow-2xl backdrop-blur-md p-4 flex flex-col gap-2 z-20">
+            <div className="absolute bottom-4 left-4 max-w-lg max-h-72 w-full bg-slate-900/95 border border-slate-700/80 rounded-xl shadow-2xl backdrop-blur-md p-4 flex flex-col gap-2 z-20">
               <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Execution Output</span>
@@ -655,6 +711,18 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {/* Unified Right Dock: side-by-side with Canvas */}
+        <RightDock
+          mode={rightDockMode}
+          selectedNode={selectedNode}
+          descriptors={descriptors}
+          nodeResult={executionResult?.nodeResults?.[selectedNode?.id || '']}
+          onModeChange={setRightDockMode}
+          onAddNode={handleAddNode}
+          onCloseDetails={handleCloseDetails}
+          onUpdateNode={handleUpdateNode}
+        />
       </div>
     </div>
   );

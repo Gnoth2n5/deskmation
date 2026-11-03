@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
 import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail } from 'lucide-react';
-import { WorkflowNode } from '../types/workflow';
+import { WorkflowNode, NodeDescriptor } from '../types/workflow';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
   'deskmation.manualTrigger': { icon: Play, color: 'text-emerald-400' },
@@ -40,19 +40,103 @@ export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
   return <Icon className={`${size} ${meta.color}`} />;
 };
 
+export interface CustomNodeData {
+  nodeData: WorkflowNode;
+  descriptor?: NodeDescriptor;
+  status?: 'success' | 'error' | 'running';
+}
+
 export const CustomNode = memo(({ data, selected }: NodeProps) => {
-  const node = data as unknown as {
-    nodeData: WorkflowNode;
-    status?: 'success' | 'error' | 'running';
-  };
+  const node = data as unknown as CustomNodeData;
+  const descriptor = node?.descriptor;
+  const outputs = descriptor?.outputs;
+
   const isTrigger =
-    node.nodeData?.type === 'deskmation.manualTrigger' ||
-    node.nodeData?.type === 'deskmation.scheduleTrigger' ||
-    node.nodeData?.type === 'deskmation.webhookTrigger' ||
-    node.nodeData?.type === 'deskmation.localFileTrigger';
-  const isIf = node.nodeData?.type === 'deskmation.if';
-  const isSwitch = node.nodeData?.type === 'deskmation.switch';
-  const isStopAndError = node.nodeData?.type === 'deskmation.stopAndError';
+    descriptor?.category === 'trigger' ||
+    node?.nodeData?.type === 'deskmation.manualTrigger' ||
+    node?.nodeData?.type === 'deskmation.scheduleTrigger' ||
+    node?.nodeData?.type === 'deskmation.webhookTrigger' ||
+    node?.nodeData?.type === 'deskmation.localFileTrigger';
+
+  const isSinkNode =
+    node?.nodeData?.type === 'deskmation.stopAndError' ||
+    (Array.isArray(outputs) && outputs.length === 0);
+
+  const renderOutputs = () => {
+    if (isSinkNode) return null;
+
+    if (Array.isArray(outputs) && outputs.length > 0) {
+      if (outputs.length > 1) {
+        return (
+          <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-1">
+            {outputs.map((portName, idx) => {
+              const isPrimary = idx === 0;
+              return (
+                <div key={`output-handle-${portName}-${idx}`} className="relative flex items-center">
+                  <Handle
+                    type="source"
+                    position={Position.Right}
+                    id={`output-${idx}`}
+                    className={`!w-2.5 !h-2.5 ${
+                      isPrimary ? '!bg-emerald-500' : '!bg-slate-400'
+                    } !border-2 !border-slate-900 transition-transform hover:scale-125`}
+                  />
+                  <span
+                    className={`absolute right-2.5 text-[9px] font-semibold ${
+                      isPrimary ? 'text-emerald-400' : 'text-slate-400'
+                    } pointer-events-none select-none`}
+                  >
+                    {portName}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+
+      // Single output in descriptor
+      const portName = outputs[0];
+      const showLabel = portName && portName !== 'main';
+
+      if (showLabel) {
+        return (
+          <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-center">
+            <div className="relative flex items-center">
+              <Handle
+                type="source"
+                position={Position.Right}
+                id="output-0"
+                className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
+              />
+              <span className="absolute right-3 text-[10px] font-semibold text-emerald-400 pointer-events-none select-none">
+                {portName}
+              </span>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="output-0"
+          className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
+        />
+      );
+    }
+
+    // Default fallback handle when descriptor is not yet loaded
+    return (
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="output-0"
+        className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
+      />
+    );
+  };
 
   return (
     <div
@@ -71,82 +155,31 @@ export const CustomNode = memo(({ data, selected }: NodeProps) => {
 
       <div className="flex items-center gap-3">
         <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/60 shadow-inner">
-          {renderNodeIcon(node.nodeData?.type || '')}
+          {renderNodeIcon(node?.nodeData?.type || '')}
         </div>
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-slate-100 truncate">
-            {node.nodeData?.name || 'Node'}
+            {node?.nodeData?.name || 'Node'}
           </div>
           <div className="text-xs text-slate-400 truncate">
-            {node.nodeData?.type?.split('.').pop() || 'Action'}
+            {node?.nodeData?.type?.split('.').pop() || 'Action'}
           </div>
         </div>
 
         {/* Trạng thái thực thi */}
-        {node.status === 'running' && (
+        {node?.status === 'running' && (
           <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
         )}
-        {node.status === 'success' && (
+        {node?.status === 'success' && (
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
         )}
-        {node.status === 'error' && (
+        {node?.status === 'error' && (
           <XCircle className="w-4 h-4 text-rose-500" />
         )}
       </div>
 
-      {/* Source handles (Output) */}
-      {isStopAndError ? null : isSwitch ? (
-        <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-0.5">
-          {['0', '1', '2', '3', 'fallback'].map((port, idx) => (
-            <div key={port} className="relative flex items-center">
-              <Handle
-                type="source"
-                position={Position.Right}
-                id={`output-${idx}`}
-                className="!w-2.5 !h-2.5 !bg-amber-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
-              />
-              <span className="absolute right-2.5 text-[8px] font-semibold text-amber-400 pointer-events-none select-none">
-                {port}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : isIf ? (
-        <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-1">
-          {/* Output 0: True */}
-          <div className="relative flex items-center">
-            <Handle
-              type="source"
-              position={Position.Right}
-              id="output-0"
-              className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
-            />
-            <span className="absolute right-3 text-[10px] font-semibold text-emerald-400 pointer-events-none select-none">
-              true
-            </span>
-          </div>
-
-          {/* Output 1: False */}
-          <div className="relative flex items-center">
-            <Handle
-              type="source"
-              position={Position.Right}
-              id="output-1"
-              className="!w-3 !h-3 !bg-rose-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
-            />
-            <span className="absolute right-3 text-[10px] font-semibold text-rose-400 pointer-events-none select-none">
-              false
-            </span>
-          </div>
-        </div>
-      ) : (
-        <Handle
-          type="source"
-          position={Position.Right}
-          id="output-0"
-          className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
-        />
-      )}
+      {/* Dynamic Source handles (Output) */}
+      {renderOutputs()}
     </div>
   );
 });
