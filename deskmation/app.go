@@ -284,6 +284,51 @@ func (a *App) ListWorkflows() ([]*model.Workflow, error) {
 	return []*model.Workflow{}, nil
 }
 
+// GetWorkflow retrieves a workflow by ID
+func (a *App) GetWorkflow(id string) (*model.Workflow, error) {
+	if a.storage != nil {
+		return a.storage.GetWorkflow(id)
+	}
+	return nil, fmt.Errorf("storage not ready")
+}
+
+// DeleteWorkflow removes a workflow from SQLite and reloads background triggers
+func (a *App) DeleteWorkflow(id string) error {
+	if a.storage != nil {
+		if err := a.storage.DeleteWorkflow(id); err != nil {
+			return err
+		}
+		if a.triggers != nil {
+			a.triggers.ReloadWorkflows()
+		}
+	}
+	return nil
+}
+
+// ListExecutions returns the execution history summaries
+func (a *App) ListExecutions(limit int) ([]*model.ExecutionSummary, error) {
+	if a.storage != nil {
+		return a.storage.ListExecutions(limit)
+	}
+	return []*model.ExecutionSummary{}, nil
+}
+
+// GetExecution returns the full execution record by ID
+func (a *App) GetExecution(id string) (*model.ExecutionResult, error) {
+	if a.storage != nil {
+		return a.storage.GetExecution(id)
+	}
+	return nil, fmt.Errorf("storage not ready")
+}
+
+// ClearExecutions purges all execution history
+func (a *App) ClearExecutions() error {
+	if a.storage != nil {
+		return a.storage.ClearExecutions()
+	}
+	return nil
+}
+
 // RunWorkflow thực thi workflow với timeout 120s và hỗ trợ hủy luồng (cancellation)
 func (a *App) RunWorkflow(wf *model.Workflow) (*model.ExecutionResult, error) {
 	runCtx, cancel := context.WithTimeout(context.Background(), 120*time.Second)

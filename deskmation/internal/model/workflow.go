@@ -92,3 +92,15 @@ type ExecutionResult struct {
 	NodeResults map[string]NodeExecutionResult `json:"nodeResults"`
 	Error       string                         `json:"error,omitempty"`
 }
+
+// ExecutionSummary tóm tắt 1 lượt thực thi cho Dashboard
+type ExecutionSummary struct {
+	ExecutionID  string    `json:"executionId"`
+	WorkflowID   string    `json:"workflowId"`
+	WorkflowName string    `json:"workflowName,omitempty"`
+	Status       string    `json:"status"`
+	StartedAt    time.Time `json:"startedAt"`
+	FinishedAt   time.Time `json:"finishedAt"`
+	DurationMs   int64     `json:"durationMs"`
+	Error        string    `json:"error,omitempty"`
+}

@@ -5,7 +5,11 @@ import {model} from '../models';
 
 export function CancelExecution():Promise<void>;
 
+export function ClearExecutions():Promise<void>;
+
 export function DeleteCredential(arg1:string):Promise<void>;
+
+export function DeleteWorkflow(arg1:string):Promise<void>;
 
 export function GetAvailableNodes():Promise<Array<node.NodeDescriptor>>;
 
@@ -15,11 +19,17 @@ export function GetCredentialTypes():Promise<Array<model.CredentialTypeDescripto
 
 export function GetDefaultWorkflow():Promise<model.Workflow>;
 
+export function GetExecution(arg1:string):Promise<model.ExecutionResult>;
+
+export function GetWorkflow(arg1:string):Promise<model.Workflow>;
+
 export function HideWindow():Promise<void>;
 
 export function IsAutoStartEnabled():Promise<boolean>;
 
 export function ListCredentials():Promise<Array<model.CredentialSummary>>;
+
+export function ListExecutions(arg1:number):Promise<Array<model.ExecutionSummary>>;
 
 export function ListWorkflows():Promise<Array<model.Workflow>>;
 

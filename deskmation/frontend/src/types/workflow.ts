@@ -67,6 +67,21 @@ export interface ExecutionResult {
   error?: string;
 }
 
+export interface ExecutionSummary {
+  executionId: string;
+  workflowId: string;
+  workflowName?: string;
+  status: 'running' | 'success' | 'error' | 'cancelled';
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  error?: string;
+}
+
+export type DashboardTab = 'workflows' | 'executions' | 'credentials' | 'settings';
+
+export type AppView = 'dashboard' | 'editor';
+
 export interface PropertyOption {
   name: string;
   value: any;

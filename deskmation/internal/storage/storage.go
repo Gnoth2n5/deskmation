@@ -236,6 +236,12 @@ func (s *Storage) ListWorkflows() ([]*model.Workflow, error) {
 	return list, nil
 }
 
+// DeleteWorkflow removes a workflow by its ID
+func (s *Storage) DeleteWorkflow(id string) error {
+	_, err := s.db.Exec("DELETE FROM workflows WHERE id = ?", id)
+	return err
+}
+
 // SaveExecution lưu lại lịch sử một lần thực thi
 func (s *Storage) SaveExecution(res *model.ExecutionResult) error {
 	dataBytes, err := json.Marshal(res)
@@ -248,6 +254,61 @@ func (s *Storage) SaveExecution(res *model.ExecutionResult) error {
 	VALUES (?, ?, ?, ?, ?, ?)
 	`
 	_, err = s.db.Exec(query, res.ExecutionID, res.WorkflowID, res.Status, string(dataBytes), res.StartedAt, res.FinishedAt)
+	return err
+}
+
+// ListExecutions returns execution summaries ordered by start time
+func (s *Storage) ListExecutions(limit int) ([]*model.ExecutionSummary, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+
+	query := `
+	SELECT e.id, e.workflow_id, COALESCE(w.name, ''), e.status, e.started_at, e.finished_at
+	FROM executions e
+	LEFT JOIN workflows w ON e.workflow_id = w.id
+	ORDER BY e.started_at DESC
+	LIMIT ?
+	`
+
+	rows, err := s.db.Query(query, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []*model.ExecutionSummary
+	for rows.Next() {
+		var item model.ExecutionSummary
+		if err := rows.Scan(&item.ExecutionID, &item.WorkflowID, &item.WorkflowName, &item.Status, &item.StartedAt, &item.FinishedAt); err == nil {
+			item.DurationMs = item.FinishedAt.Sub(item.StartedAt).Milliseconds()
+			list = append(list, &item)
+		}
+	}
+	return list, nil
+}
+
+// GetExecution returns the full execution result by ID
+func (s *Storage) GetExecution(id string) (*model.ExecutionResult, error) {
+	row := s.db.QueryRow("SELECT data_json FROM executions WHERE id = ?", id)
+	var dataJSON string
+	if err := row.Scan(&dataJSON); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, fmt.Errorf("execution '%s' not found", id)
+		}
+		return nil, err
+	}
+
+	var res model.ExecutionResult
+	if err := json.Unmarshal([]byte(dataJSON), &res); err != nil {
+		return nil, fmt.Errorf("error deserializing execution result: %w", err)
+	}
+	return &res, nil
+}
+
+// ClearExecutions deletes all execution history records
+func (s *Storage) ClearExecutions() error {
+	_, err := s.db.Exec("DELETE FROM executions")
 	return err
 }
 

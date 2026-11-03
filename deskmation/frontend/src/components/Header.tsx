@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Square, Settings } from 'lucide-react';
+import { Play, Save, Download, Upload, Check, Workflow as WorkflowIcon, Key, Square, Settings, ArrowLeft } from 'lucide-react';
 
 interface HeaderProps {
   workflowName: string;
@@ -11,6 +11,7 @@ interface HeaderProps {
   onSave: () => Promise<void>;
   onOpenCredentials: () => void;
   onOpenSettings: () => void;
+  onBackToDashboard?: () => void;
   isRunning: boolean;
   onExport: () => void;
   onImport: (content: string) => void;
@@ -26,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSave,
   onOpenCredentials,
   onOpenSettings,
+  onBackToDashboard,
   isRunning,
   onExport,
   onImport,
@@ -57,11 +59,21 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="h-14 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md px-5 flex items-center justify-between select-none">
       <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white shadow-sm shadow-indigo-500/20">
-          <WorkflowIcon className="w-5 h-5" />
-        </div>
+        {onBackToDashboard ? (
+          <button
+            onClick={onBackToDashboard}
+            title="Back to Workflows Dashboard"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Workflows</span>
+          </button>
+        ) : (
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white shadow-sm shadow-indigo-500/20">
+            <WorkflowIcon className="w-5 h-5" />
+          </div>
+        )}
         <div className="flex items-center gap-2">
-          <span className="font-bold tracking-tight text-white text-base">Deskmation</span>
           <span className="text-slate-600">/</span>
           <input
             type="text"

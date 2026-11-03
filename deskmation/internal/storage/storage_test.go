@@ -126,4 +126,41 @@ func TestStorageCRUD(t *testing.T) {
 	if err == nil {
 		t.Fatal("Expected error getting deleted credential, but got nil")
 	}
+
+	// 6. Test Executions Query & Details
+	execList, err := store.ListExecutions(10)
+	if err != nil {
+		t.Fatalf("Failed to list executions: %v", err)
+	}
+	if len(execList) != 1 {
+		t.Fatalf("Expected 1 execution summary, got %d", len(execList))
+	}
+	if execList[0].WorkflowName != "Test Persistence" {
+		t.Errorf("Expected workflow name 'Test Persistence', got '%s'", execList[0].WorkflowName)
+	}
+
+	execDetail, err := store.GetExecution("exec_1")
+	if err != nil {
+		t.Fatalf("Failed to get execution detail: %v", err)
+	}
+	if execDetail.Status != "success" {
+		t.Errorf("Expected status 'success', got '%s'", execDetail.Status)
+	}
+
+	if err := store.ClearExecutions(); err != nil {
+		t.Fatalf("Failed to clear executions: %v", err)
+	}
+	clearedList, err := store.ListExecutions(10)
+	if err != nil || len(clearedList) != 0 {
+		t.Fatalf("Expected 0 executions after clear, got %d (err: %v)", len(clearedList), err)
+	}
+
+	// 7. Test DeleteWorkflow
+	if err := store.DeleteWorkflow("wf_test_1"); err != nil {
+		t.Fatalf("Failed to delete workflow: %v", err)
+	}
+	_, err = store.GetWorkflow("wf_test_1")
+	if err == nil {
+		t.Fatal("Expected error getting deleted workflow, got nil")
+	}
 }

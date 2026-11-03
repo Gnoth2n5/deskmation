@@ -6,8 +6,16 @@ export function CancelExecution() {
   return window['go']['main']['App']['CancelExecution']();
 }
 
+export function ClearExecutions() {
+  return window['go']['main']['App']['ClearExecutions']();
+}
+
 export function DeleteCredential(arg1) {
   return window['go']['main']['App']['DeleteCredential'](arg1);
+}
+
+export function DeleteWorkflow(arg1) {
+  return window['go']['main']['App']['DeleteWorkflow'](arg1);
 }
 
 export function GetAvailableNodes() {
@@ -26,6 +34,14 @@ export function GetDefaultWorkflow() {
   return window['go']['main']['App']['GetDefaultWorkflow']();
 }
 
+export function GetExecution(arg1) {
+  return window['go']['main']['App']['GetExecution'](arg1);
+}
+
+export function GetWorkflow(arg1) {
+  return window['go']['main']['App']['GetWorkflow'](arg1);
+}
+
 export function HideWindow() {
   return window['go']['main']['App']['HideWindow']();
 }
@@ -36,6 +52,10 @@ export function IsAutoStartEnabled() {
 
 export function ListCredentials() {
   return window['go']['main']['App']['ListCredentials']();
+}
+
+export function ListExecutions(arg1) {
+  return window['go']['main']['App']['ListExecutions'](arg1);
 }
 
 export function ListWorkflows() {
