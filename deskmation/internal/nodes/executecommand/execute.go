@@ -75,6 +75,7 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 		defer cancel()
 
 		cmd := exec.CommandContext(cmdCtx, execName, execArgs...)
+		setSysProcAttr(cmd)
 		if cwdStr != "" {
 			cmd.Dir = cwdStr
 		}

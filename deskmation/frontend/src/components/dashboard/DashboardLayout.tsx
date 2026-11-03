@@ -7,6 +7,7 @@ import {
   Minimize2,
   Zap,
   Radio,
+  Power,
 } from 'lucide-react';
 import { DashboardTab, Workflow } from '../../types/workflow';
 import { WorkflowsTab } from './WorkflowsTab';
@@ -48,6 +49,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
     if (window.go?.main?.App?.HideWindow) {
       // @ts-ignore
       window.go.main.App.HideWindow();
+    }
+  };
+
+  const handleQuit = () => {
+    if (confirm('Are you sure you want to quit Deskmation?')) {
+      // @ts-ignore
+      if (window.go?.main?.App?.QuitApp) {
+        // @ts-ignore
+        window.go.main.App.QuitApp();
+      }
     }
   };
 
@@ -150,14 +161,25 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={handleMinimize}
-            title="Minimize to System Tray"
-            className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-900 border border-transparent hover:border-slate-800 transition-all cursor-pointer"
-          >
-            <Minimize2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>Minimize to Tray</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              onClick={handleMinimize}
+              title="Minimize to System Tray (Keep running in background)"
+              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all cursor-pointer"
+            >
+              <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
+              <span>Minimize</span>
+            </button>
+
+            <button
+              onClick={handleQuit}
+              title="Exit Deskmation"
+              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-600/30 border border-rose-500/20 transition-all cursor-pointer"
+            >
+              <Power className="w-3.5 h-3.5" />
+              <span>Quit</span>
+            </button>
+          </div>
         </div>
       </aside>
 

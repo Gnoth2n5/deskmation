@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"embed"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 //go:embed all:frontend/dist
@@ -19,11 +21,13 @@ func main() {
 	// Cấu hình ứng dụng Wails tối ưu cho desktop
 	err := wails.Run(&options.App{
 		Title:             "Deskmation - Workflow Automation",
-		Width:             1366,
-		Height:            860,
-		MinWidth:          1024,
-		MinHeight:         700,
-		HideWindowOnClose: true, // Khi đóng cửa sổ, ẩn xuống nền để tiếp tục chạy Webhook & Cron
+		Width:             1200,
+		Height:            760,
+		MinWidth:          960,
+		MinHeight:         600,
+		Fullscreen:        false,
+		WindowStartState:  options.Normal,
+		HideWindowOnClose: false, // Bấm nút X trên thanh tiêu đề sẽ đóng và thoát app bình thường
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId: "deskmation-automation-single-instance-lock",
 			OnSecondInstanceLaunch: func(secondInstanceData options.SecondInstanceData) {
@@ -34,8 +38,11 @@ func main() {
 			Assets: assets,
 		},
 		BackgroundColour: &options.RGBA{R: 2, G: 6, B: 23, A: 255}, // Dark Slate-950 tránh chớp trắng khi khởi động
-		OnStartup:        app.startup,
-		OnShutdown:       app.shutdown,
+		OnStartup: func(ctx context.Context) {
+			app.startup(ctx)
+			runtime.WindowCenter(ctx)
+		},
+		OnShutdown: app.shutdown,
 		Bind: []interface{}{
 			app,
 		},
