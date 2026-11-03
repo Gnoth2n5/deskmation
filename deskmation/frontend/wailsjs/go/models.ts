@@ -1,5 +1,23 @@
 export namespace model {
 	
+	export class BinaryData {
+	    fileName: string;
+	    mimeType: string;
+	    filePath: string;
+	    fileSize: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new BinaryData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.fileName = source["fileName"];
+	        this.mimeType = source["mimeType"];
+	        this.filePath = source["filePath"];
+	        this.fileSize = source["fileSize"];
+	    }
+	}
 	export class ConnectionTarget {
 	    node: string;
 	    type: string;
@@ -16,6 +34,90 @@ export namespace model {
 	        this.index = source["index"];
 	    }
 	}
+	export class Credential {
+	    id: string;
+	    name: string;
+	    type: string;
+	    data?: Record<string, any>;
+	    dataEncrypted?: string;
+	    // Go type: time
+	    createdAt: any;
+	    // Go type: time
+	    updatedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new Credential(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.type = source["type"];
+	        this.data = source["data"];
+	        this.dataEncrypted = source["dataEncrypted"];
+	        this.createdAt = this.convertValues(source["createdAt"], null);
+	        this.updatedAt = this.convertValues(source["updatedAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CredentialSummary {
+	    id: string;
+	    name: string;
+	    type: string;
+	    // Go type: time
+	    createdAt: any;
+	    // Go type: time
+	    updatedAt: any;
+	
+	    static createFrom(source: any = {}) {
+	        return new CredentialSummary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.type = source["type"];
+	        this.createdAt = this.convertValues(source["createdAt"], null);
+	        this.updatedAt = this.convertValues(source["updatedAt"], null);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class DisplayOptions {
 	    show?: Record<string, Array<any>>;
 	    hide?: Record<string, Array<any>>;
@@ -30,9 +132,108 @@ export namespace model {
 	        this.hide = source["hide"];
 	    }
 	}
+	export class PropertyOption {
+	    name: string;
+	    value: any;
+	    description?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PropertyOption(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.value = source["value"];
+	        this.description = source["description"];
+	    }
+	}
+	export class PropertyDefinition {
+	    name: string;
+	    displayName: string;
+	    type: string;
+	    default?: any;
+	    placeholder?: string;
+	    description?: string;
+	    required?: boolean;
+	    options?: PropertyOption[];
+	    displayOptions?: DisplayOptions;
+	
+	    static createFrom(source: any = {}) {
+	        return new PropertyDefinition(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.displayName = source["displayName"];
+	        this.type = source["type"];
+	        this.default = source["default"];
+	        this.placeholder = source["placeholder"];
+	        this.description = source["description"];
+	        this.required = source["required"];
+	        this.options = this.convertValues(source["options"], PropertyOption);
+	        this.displayOptions = this.convertValues(source["displayOptions"], DisplayOptions);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CredentialTypeDescriptor {
+	    type: string;
+	    displayName: string;
+	    description: string;
+	    properties: PropertyDefinition[];
+	
+	    static createFrom(source: any = {}) {
+	        return new CredentialTypeDescriptor(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.type = source["type"];
+	        this.displayName = source["displayName"];
+	        this.description = source["description"];
+	        this.properties = this.convertValues(source["properties"], PropertyDefinition);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class Item {
 	    json: Record<string, any>;
-	    binary?: Record<string, any>;
+	    binary?: Record<string, BinaryData>;
 	
 	    static createFrom(source: any = {}) {
 	        return new Item(source);
@@ -41,8 +242,26 @@ export namespace model {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.json = source["json"];
-	        this.binary = source["binary"];
+	        this.binary = this.convertValues(source["binary"], BinaryData, true);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class NodeExecutionResult {
 	    nodeId: string;
@@ -50,6 +269,7 @@ export namespace model {
 	    status: string;
 	    executionTime: number;
 	    data: Item[][];
+	    logs?: string[];
 	    error?: string;
 	
 	    static createFrom(source: any = {}) {
@@ -63,6 +283,7 @@ export namespace model {
 	        this.status = source["status"];
 	        this.executionTime = source["executionTime"];
 	        this.data = this.convertValues(source["data"], Item);
+	        this.logs = source["logs"];
 	        this.error = source["error"];
 	    }
 	
@@ -150,6 +371,7 @@ export namespace model {
 	    typeVersion: number;
 	    position: Position;
 	    parameters: Record<string, any>;
+	    credentials?: Record<string, string>;
 	    disabled?: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -164,6 +386,7 @@ export namespace model {
 	        this.typeVersion = source["typeVersion"];
 	        this.position = this.convertValues(source["position"], Position);
 	        this.parameters = source["parameters"];
+	        this.credentials = source["credentials"];
 	        this.disabled = source["disabled"];
 	    }
 	
@@ -187,68 +410,7 @@ export namespace model {
 	}
 	
 	
-	export class PropertyOption {
-	    name: string;
-	    value: any;
-	    description?: string;
 	
-	    static createFrom(source: any = {}) {
-	        return new PropertyOption(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.name = source["name"];
-	        this.value = source["value"];
-	        this.description = source["description"];
-	    }
-	}
-	export class PropertyDefinition {
-	    name: string;
-	    displayName: string;
-	    type: string;
-	    default?: any;
-	    placeholder?: string;
-	    description?: string;
-	    required?: boolean;
-	    options?: PropertyOption[];
-	    displayOptions?: DisplayOptions;
-	
-	    static createFrom(source: any = {}) {
-	        return new PropertyDefinition(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.name = source["name"];
-	        this.displayName = source["displayName"];
-	        this.type = source["type"];
-	        this.default = source["default"];
-	        this.placeholder = source["placeholder"];
-	        this.description = source["description"];
-	        this.required = source["required"];
-	        this.options = this.convertValues(source["options"], PropertyOption);
-	        this.displayOptions = this.convertValues(source["displayOptions"], DisplayOptions);
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
 	
 	export class Workflow {
 	    id: string;
@@ -299,7 +461,7 @@ export namespace model {
 
 }
 
-export namespace nodes {
+export namespace node {
 	
 	export class NodeDescriptor {
 	    type: string;
@@ -308,6 +470,7 @@ export namespace nodes {
 	    description: string;
 	    icon: string;
 	    outputs: string[];
+	    supportedCredentials: string[];
 	    properties: model.PropertyDefinition[];
 	
 	    static createFrom(source: any = {}) {
@@ -322,6 +485,7 @@ export namespace nodes {
 	        this.description = source["description"];
 	        this.icon = source["icon"];
 	        this.outputs = source["outputs"];
+	        this.supportedCredentials = source["supportedCredentials"];
 	        this.properties = this.convertValues(source["properties"], model.PropertyDefinition);
 	    }
 	

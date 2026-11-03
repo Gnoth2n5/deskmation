@@ -64,9 +64,17 @@ cd deskmation/frontend
 npm run dev
 ```
 
-### 3. Đóng gói file chạy cho Windows (.exe)
+### 3. Đóng gói file chạy cho Windows (.exe) và xuất ra D:\App\Build
+Từ thư mục gốc dự án:
 ```bash
-cd deskmation
-wails build -platform windows/amd64
+pnpm build:deskmation
 ```
-File `.exe` thành phẩm sẽ nằm trong thư mục `build/bin/deskmation.exe` (dung lượng siêu nhẹ ~15MB, khởi động tức thì, RAM tiêu thụ chỉ khoảng 40MB).
+Hoặc từ thư mục `deskmation/`:
+```bash
+./build.sh
+```
+*Tùy chọn tiện ích:*
+- `./build.sh -s`: Bỏ qua biên dịch Frontend khi chỉ sửa backend Go (build trong ~3 giây).
+- `./build.sh -d <path>`: Xuất ra thư mục khác nếu muốn.
+
+File `.exe` thành phẩm sẽ tự động được biên dịch bên trong WSL và sao chép trực tiếp ra `D:\App\Build\deskmation.exe` để chạy trên Windows.
