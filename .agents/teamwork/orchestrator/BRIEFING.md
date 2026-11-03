@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-03T08:45:45Z
+# BRIEFING — 2026-11-03T09:30:00Z
 
 ## Mission
 Orchestrate the complete UI/UX optimization of Deskmation following the n8n model across Phases 0 through 4 sequentially, ensuring workflow data integrity, right dock unification, viewport management, header scope separation, button/scrollbar standardization, and comprehensive verification.
@@ -22,14 +22,14 @@ Orchestrate the complete UI/UX optimization of Deskmation following the n8n mode
 - **Work items**:
   0. Survey and Specification Mining [done]
   1. Milestone 0: Phase 0 - Workflow Data Preservation [DONE - Gate PASSED, Auditor CLEAN]
-  2. Milestone 1: Phase 1 - Right Dock & Node Creator [in-progress: worker implementing]
-  3. Milestone 2: Phase 2 - Viewport Management & Canvas Interaction [pending]
+  2. Milestone 1: Phase 1 - Right Dock & Node Creator [DONE - Gate PASSED, Auditor CLEAN]
+  3. Milestone 2: Phase 2 - Viewport Management & Canvas Interaction [in-progress: exploration complete]
   4. Milestone 3: Phase 3 - Header & Functional Scope Boundary [pending]
   5. Milestone 4: Phase 4 - Button & Scrollbar Standardization [pending]
   6. Milestone 5: Final Milestone - Pass 100% E2E tests & coverage hardening [pending]
   7. E2E Testing Track: TEST_INFRA.md, 4-tier test cases, TEST_READY.md [DONE - 285 tests ready]
-- **Current phase**: 2 (Milestone 1 Implementation)
-- **Current focus**: worker_m1 implementing Phase 1 (RightDock, Canvas provider & drag-and-drop, NodeCreator, nodePlacement.ts).
+- **Current phase**: EOD Handover Checkpoint (17:00 deadline)
+- **Current focus**: Complete EOD stable checkpoint, deliver structured handover to Sentinel; ready for worker_m2 dispatch tomorrow.
 
 ## 🔒 Key Constraints
 - Never write, modify, or create source code files directly (DISPATCH-ONLY).
@@ -44,12 +44,13 @@ Orchestrate the complete UI/UX optimization of Deskmation following the n8n mode
 
 ## Current Parent
 - Conversation ID: 7a18d2b9-6a2c-4559-b084-cf77ccdd5e0b
-- Updated: 2026-11-03T07:43:00Z
+- Updated: 2026-11-03T09:23:04Z
 
 ## Key Decisions Made
 - Milestone 0 completed and verified (unanimous APPROVAL, CLEAN audit).
-- Milestone 1 Explorers (explorer_m1_1, explorer_m1_2, explorer_m1_3) delivered complete blueprints.
-- worker_m1 (4ee83bcc-f25c-4465-8998-ebe838739f5e) dispatched to implement Milestone 1.
+- Milestone 1 completed and verified (unanimous APPROVAL, CLEAN audit).
+- Milestone 2 Explorers (explorer_m2_1, explorer_m2_2, explorer_m2_3) completed blueprints for viewportStorage, Canvas lifecycle, and App.tsx lifecycle.
+- User EOD deadline reached; workspace verified completely stable (clean Vitest, clean frontend build, clean Wails build).
 
 ## Team Roster
 | Agent | Type | Work Item | Status | Conv ID |
@@ -71,28 +72,32 @@ Orchestrate the complete UI/UX optimization of Deskmation following the n8n mode
 | explorer_m1_2 | teamwork_explorer | M1: Canvas DragDrop & Controls | completed | d19a12d9-0840-41f2-83f4-1ce25f272a80 |
 | explorer_m1_3 | teamwork_explorer | M1: NodeCreator & Placement Utils | completed | a5587641-3bf5-4531-b98a-18da8551ef93 |
 | worker_m1 | teamwork_worker | M1 Implementation (F1.1 - F1.8) | completed | 4ee83bcc-f25c-4465-8998-ebe838739f5e |
-| reviewer_m1_1 | teamwork_reviewer | M1 RightDock & Accessibility Review | in-progress | 78299a28-e659-4b85-998f-e4ef43744eda |
-| reviewer_m1_2 | teamwork_reviewer | M1 Canvas DragDrop & Controls Review | in-progress | 955bbefe-9ed1-4acd-b192-e0a84cf6beaa |
-| challenger_m1_1 | teamwork_challenger | M1 Deterministic Placement Challenge | in-progress | aa92a310-24a8-4c31-9644-e26c929d72c9 |
-| challenger_m1_2 | teamwork_challenger | M1 DragDrop & Connect Challenge | in-progress | 95d3a69b-5508-42d2-ba7b-dc1fd9ec5929 |
-| auditor_m1_1 | teamwork_auditor | M1 Forensic Integrity Audit | in-progress | 331a53a6-300d-4d48-82da-3126d8643435 |
+| reviewer_m1_1 | teamwork_reviewer | M1 RightDock & Accessibility Review | completed | 78299a28-e659-4b85-998f-e4ef43744eda |
+| reviewer_m1_2 | teamwork_reviewer | M1 Canvas DragDrop & Controls Review | completed | 955bbefe-9ed1-4acd-b192-e0a84cf6beaa |
+| challenger_m1_1 | teamwork_challenger | M1 Deterministic Placement Challenge | completed | aa92a310-24a8-4c31-9644-e26c929d72c9 |
+| challenger_m1_2 | teamwork_challenger | M1 DragDrop & Connect Challenge | completed | 95d3a69b-5508-42d2-ba7b-dc1fd9ec5929 |
+| auditor_m1_1 | teamwork_auditor | M1 Forensic Integrity Audit | completed | 331a53a6-300d-4d48-82da-3126d8643435 |
+| explorer_m2_1 | teamwork_explorer | M2: Viewport Storage & Contract | completed | 70b90a53-062a-40d1-9eaa-dff82bfa6dc8 |
+| explorer_m2_2 | teamwork_explorer | M2: Canvas Viewport Lifecycle | completed | 776df783-d785-4d26-9fff-a7b3b06793d4 |
+| explorer_m2_3 | teamwork_explorer | M2: App Lifecycle & Integration | completed | 39de7165-4e2f-48af-a8e3-0f66a8f1746e |
 
 ## Succession Status
 - Succession required: no
-- Spawn count: 22 / 128
-- Pending subagents: 78299a28-e659-4b85-998f-e4ef43744eda, 955bbefe-9ed1-4acd-b192-e0a84cf6beaa, aa92a310-24a8-4c31-9644-e26c929d72c9, 95d3a69b-5508-42d2-ba7b-dc1fd9ec5929, 331a53a6-300d-4d48-82da-3126d8643435
+- Spawn count: 25 / 128
+- Pending subagents: none (all 25 completed)
 - Predecessor: none
 - Successor: not yet spawned
 
 ## Active Timers
-- Heartbeat cron: 2dfca92d-3efb-4ac0-bbb4-d944b535830c/task-26
+- Heartbeat cron: cancelled (clean EOD shutdown)
 - Safety timer: none
 
 ## Artifact Index
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/PROJECT.md — Master project specification and tracker
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/PROJECT.md — Master project specification, milestones & EOD checkpoint
 - /home/v25050017/project/other/n8napp/n8n-app-desktop/TEST_INFRA.md — E2E test infrastructure specification
 - /home/v25050017/project/other/n8napp/n8n-app-desktop/TEST_READY.md — E2E test suite readiness report
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/orchestrator/GATE_STATUS.md — Gate status log (M0: PASS)
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m1_1/right_dock_report.md — RightDock design report
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m1_2/canvas_dragdrop_report.md — Canvas DragDrop & Controls report
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m1_3/placement_creator_report.md — NodeCreator & Placement report
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/orchestrator/GATE_STATUS.md — Gate status log (M0: PASS, M1: PASS, M2: Exploration complete)
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/orchestrator/handoff.md — EOD handover document
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m2_1/viewport_storage_report.md — M2 Viewport storage blueprint & unit tests
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m2_2/canvas_viewport_report.md — M2 Canvas viewport lifecycle & keybindings blueprint
+- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/explorer_m2_3/app_lifecycle_report.md — M2 App.tsx workflow ID coordination blueprint

@@ -78,8 +78,8 @@ Every feature identified in the specification survey is enumerated here and assi
 | # | Name | Scope | Dependencies | Status |
 |---|------|-------|--------------|--------|
 | M0 | Phase 0: Workflow Data Preservation | F0.1, F0.2, F0.3, F0.4, F0.5 (connectionUtils, CustomNode dynamic handles, vitest setup, round-trip tests) | None | DONE |
-| M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | IN_PROGRESS |
-| M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | PLANNED |
+| M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | DONE |
+| M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | IN_PROGRESS (Exploration Complete) |
 | M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | PLANNED |
 | M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | PLANNED |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
@@ -168,3 +168,28 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 - `deskmation/frontend/src/editor/viewportStorage.ts`: Viewport persistence helpers.
 - `deskmation/frontend/src/style.css`: Tailwind v4 styles and `.custom-scrollbar` class definition.
 - `deskmation/frontend/src/editor/__tests__/connectionUtils.test.ts`: Round-trip unit tests for connection preservation.
+
+
+---
+
+## EOD Handover Checkpoint (2026-11-03 17:00 EOD)
+
+### Completed at Checkpoint:
+- **Milestone 0 (Phase 0: Workflow Data Preservation)**: Fully implemented and verified. Unit tests: 12/12 passed. Phase 0 E2E tests: 53/53 passed. Unanimous APPROVE from Reviewers (2/2) and Challengers (2/2), Forensic Auditor CLEAN.
+- **Milestone 1 (Phase 1: Right Dock & Node Creator)**: Fully implemented and verified. Unit tests: 30/30 passed. Frontend build and Wails desktop build clean (`deskmation.exe` 30MB). Unanimous APPROVE from Reviewers (2/2) and Challengers (2/2), Forensic Auditor CLEAN.
+- **E2E Testing Track**: 285 tests ready across Tiers 1–4 (`TEST_INFRA.md`, `TEST_READY.md`).
+- **Milestone 2 (Phase 2: Viewport Management & Canvas Interactions)**: Pre-implementation exploratory phase complete. Three comprehensive blueprints delivered:
+  - `viewportStorage.ts` contract and test suite in `.agents/teamwork/explorer_m2_1/viewport_storage_report.md`
+  - `Canvas.tsx` viewport lifecycle and deletion keys in `.agents/teamwork/explorer_m2_2/canvas_viewport_report.md`
+  - `App.tsx` workflow ID isolation and lifecycle in `.agents/teamwork/explorer_m2_3/app_lifecycle_report.md`
+
+### Current System Health:
+- `pnpm --dir deskmation/frontend exec vitest run`: 31/31 passed.
+- `pnpm --dir deskmation/frontend build`: 0 errors (clean Vite production build).
+- `pnpm build:deskmation`: 0 errors (clean Wails binary compilation).
+- Git status: Working tree completely clean, zero uncommitted changes to Go core or node schemas.
+
+### Immediate Resumption Plan for Tomorrow:
+1. Dispatch `teamwork_worker` (`worker_m2`) with the 3 blueprint reports to implement F2.1–F2.4 in `viewportStorage.ts`, `viewportStorage.test.ts`, `Canvas.tsx`, and `App.tsx`.
+2. Dispatch verification cohort for M2 (2 Reviewers, 2 Challengers, 1 Forensic Auditor).
+3. Evaluate Gate in `GATE_STATUS.md` and advance to Milestone 3 (Phase 3: Header & Functional Scope Boundary).

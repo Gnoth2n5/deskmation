@@ -1,4 +1,4 @@
-# BRIEFING — 2026-11-03T09:07:30Z
+# BRIEFING — 2026-11-03T09:11:00Z
 
 ## Mission
 Conduct a rigorous forensic integrity audit on Milestone 1 deliverables (Right Dock, Node Creator, canvas drag-and-drop, deterministic node placement).
@@ -19,7 +19,7 @@ Conduct a rigorous forensic integrity audit on Milestone 1 deliverables (Right D
 
 ## Current Parent
 - Conversation ID: 2dfca92d-3efb-4ac0-bbb4-d944b535830c
-- Updated: 2026-11-03T09:07:30Z
+- Updated: 2026-11-03T09:11:00Z
 
 ## Audit Scope
 - **Work product**: Milestone 1 code changes (`nodePlacement.ts`, `RightDock.tsx`, `Sidebar.tsx`, `NodeCreator.tsx`, `PropertyPanel.tsx`, `Canvas.tsx`, `App.tsx`, `vitest.config.ts`)
@@ -27,13 +27,24 @@ Conduct a rigorous forensic integrity audit on Milestone 1 deliverables (Right D
 - **Audit type**: forensic integrity check
 
 ## Audit Progress
-- **Phase**: investigating
-- **Checks completed**: []
-- **Checks remaining**: [Scan for hardcoding/facades/fixtures, Verify deterministic placement, Verify RightDock modes, Verify HTML5 D&D, Verify Go engine unmutated, Build and test execution, Stress-testing]
+- **Phase**: reporting
+- **Checks completed**:
+  - Scan for hardcoded test fixtures, dummy facades, fake returns, or simulated bypasses: PASS
+  - Verify genuine deterministic placement implementation in nodePlacement.ts: PASS
+  - Verify genuine RightDock implementation with 3 mutually exclusive modes: PASS
+  - Verify genuine HTML5 drag-and-drop in Canvas.tsx and Sidebar.tsx: PASS
+  - Verify no modifications to Go execution engine (deskmation/internal/core/engine.go) or execution schemas: PASS
+  - Verify unit tests (vitest run): PASS (30/30 passed)
+  - Verify production build (frontend build): PASS (tsc && vite build exit code 0)
+  - Verify Wails build (pnpm build:deskmation): PASS (deskmation.exe 30MB)
+  - Adversarial stress testing & edge case verification: PASS
+- **Checks remaining**: None
 - **Findings so far**: CLEAN
 
 ## Key Decisions Made
-- Initialized forensic audit for Milestone 1.
+- All empirical verification checks completed and verified.
+- Confirmed zero hardcoded bypasses, zero Math.random(), genuine D&D, genuine ReactFlowProvider separation, untouched Go engine.
+- Final verdict: CLEAN.
 
 ## Artifact Index
 - DISPATCH.md — Audit assignment and dispatch instructions
@@ -43,13 +54,13 @@ Conduct a rigorous forensic integrity audit on Milestone 1 deliverables (Right D
 
 ## Attack Surface
 - **Hypotheses tested**:
-  - H1: Node placement uses fake deterministic values or hardcoded coordinates for tests.
-  - H2: RightDock modes are hardcoded or non-exclusive.
-  - H3: HTML5 drag-and-drop bypasses screenToFlowPosition or dataTransfer.
-  - H4: Tests self-certify with mock shortcuts or hardcoded outputs.
-  - H5: Go engine was modified or violated architecture constraints.
-- **Vulnerabilities found**: None yet.
-- **Untested angles**: Full source code review, git diff, vitest execution, production build.
+  - H1: Node placement uses fake deterministic values or hardcoded coordinates for tests. -> REJECTED: Tested and verified real algorithm with collision avoidance and bounded branching.
+  - H2: RightDock modes are hardcoded or non-exclusive. -> REJECTED: Verified mutual exclusivity across all three states ('catalog' | 'details' | 'collapsed') and safe fallback.
+  - H3: HTML5 drag-and-drop bypasses screenToFlowPosition or dataTransfer. -> REJECTED: Verified proper dataTransfer MIME setting and use of screenToFlowPosition.
+  - H4: Tests self-certify with mock shortcuts or hardcoded outputs. -> REJECTED: Tested functions are real algorithms verified independently.
+  - H5: Go engine was modified or violated architecture constraints. -> REJECTED: deskmation/internal is 100% clean and untouched.
+- **Vulnerabilities found**: None.
+- **Untested angles**: None. Milestone 1 scope is fully audited.
 
 ## Loaded Skills
 - None loaded.

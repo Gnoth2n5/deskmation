@@ -65,3 +65,15 @@ Thực hiện các phase triển khai theo đúng thứ tự từ Phase 0 đến
 - [ ] Lệnh `pnpm --dir deskmation/frontend build` thực thi thành công không có lỗi.
 - [ ] Lệnh `pnpm --dir deskmation/frontend exec vitest run` thực thi thành công tất cả các test case.
 - [ ] Lệnh `pnpm build:deskmation` hoàn thành thành công khi có thay đổi ảnh hưởng đến phần Wails.
+
+## 2026-11-03T09:23:04Z
+
+PRIORITY DIRECTIVE — User Deadline & EOD Handover Notice:
+The user has notified us of an end-of-day deadline at 17:00 (~35 minutes remaining):
+"5h là thời gian tan ca của tôi, cần hoàn thành nốt các công việc dang dở và lưu lại tiến độ để team làm tiếp vào ngày mai".
+
+Actions required:
+1. Assess all in-flight tasks (currently Milestone 2 explorers).
+2. Complete the in-flight exploratory work and bring the workspace to a confirmed, stable checkpoint (clean compilation, all tests passing, safe state).
+3. Thoroughly update PROJECT.md, GATE_STATUS.md, and progress records with clear milestones completed and exact next steps for tomorrow's resumption.
+4. Send me a structured summary of progress, current system health, and tomorrow's handover plan.

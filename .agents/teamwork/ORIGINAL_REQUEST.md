@@ -67,3 +67,16 @@ Thực hiện các phase triển khai theo đúng thứ tự từ Phase 0 đến
 - [ ] Lệnh `pnpm --dir deskmation/frontend build` thực thi thành công không có lỗi.
 - [ ] Lệnh `pnpm --dir deskmation/frontend exec vitest run` thực thi thành công tất cả các test case.
 - [ ] Lệnh `pnpm build:deskmation` hoàn thành thành công khi có thay đổi ảnh hưởng đến phần Wails.
+
+
+## Follow-up — 2026-11-03T09:22:34Z
+
+User update & deadline notice:
+Thời gian hiện tại là 16:22, người dùng sẽ tan ca vào lúc 17:00 (còn khoảng ~35 phút).
+Yêu cầu của người dùng: "5h là thời gian tan ca của tôi, cần hoàn thành nốt các công việc dang dở và lưu lại tiến độ để team làm tiếp vào ngày mai".
+
+Vui lòng:
+1. Đánh giá trạng thái các tác vụ đang chạy (in-flight tasks).
+2. Hoàn thiện nốt phần việc dang dở hiện tại hoặc đưa về trạng thái ổn định (clean compile, tests passing, checkpoint an toàn).
+3. Cập nhật đầy đủ tài liệu tiến độ (PROJECT.md, nhật ký trạng thái) để có thể tiếp tục liền mạch vào ngày mai.
+4. Báo cáo lại tóm tắt tiến độ hiện tại và kế hoạch bàn giao để tôi thông báo cho người dùng.
