@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button';
 import React from 'react';
 import {
   Workflow as WorkflowIcon,
@@ -80,13 +81,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
           {/* Navigation Links */}
           <nav className="p-3 space-y-1">
-            <button
+            <Button
+              variant={activeTab === 'workflows' ? 'primary' : 'ghost'}
+              size="md"
+              className="w-full justify-between"
+              aria-current={activeTab === 'workflows' ? 'page' : undefined}
               onClick={() => onTabChange('workflows')}
-              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'workflows'
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
             >
               <div className="flex items-center gap-3">
                 <WorkflowIcon className="w-4 h-4" />
@@ -94,20 +94,21 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               </div>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                  activeTab === 'workflows' ? 'bg-indigo-700 text-indigo-100' : 'bg-slate-800 text-slate-400'
+                  activeTab === 'workflows'
+                    ? 'bg-indigo-700 text-indigo-100'
+                    : 'bg-slate-800 text-slate-400'
                 }`}
               >
                 {workflows.length}
               </span>
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant={activeTab === 'executions' ? 'primary' : 'ghost'}
+              size="md"
+              className="w-full justify-between"
+              aria-current={activeTab === 'executions' ? 'page' : undefined}
               onClick={() => onTabChange('executions')}
-              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'executions'
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
             >
               <div className="flex items-center gap-3">
                 <Activity className="w-4 h-4" />
@@ -116,31 +117,29 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               {activeCount > 0 && (
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
               )}
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant={activeTab === 'credentials' ? 'primary' : 'ghost'}
+              size="md"
+              className="w-full justify-start"
+              aria-current={activeTab === 'credentials' ? 'page' : undefined}
               onClick={() => onTabChange('credentials')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'credentials'
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
             >
               <Key className="w-4 h-4" />
               <span>Credentials</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant={activeTab === 'settings' ? 'primary' : 'ghost'}
+              size="md"
+              className="w-full justify-start"
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
               onClick={() => onTabChange('settings')}
-              className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                activeTab === 'settings'
-                  ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
-              }`}
             >
               <Settings className="w-4 h-4" />
               <span>Settings</span>
-            </button>
+            </Button>
           </nav>
         </div>
 
@@ -162,23 +161,20 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleMinimize}
               title="Minimize to System Tray (Keep running in background)"
-              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all cursor-pointer"
             >
               <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
               <span>Minimize</span>
-            </button>
+            </Button>
 
-            <button
-              onClick={handleQuit}
-              title="Exit Deskmation"
-              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-600/30 border border-rose-500/20 transition-all cursor-pointer"
-            >
+            <Button variant="danger" size="sm" onClick={handleQuit} title="Exit Deskmation">
               <Power className="w-3.5 h-3.5" />
               <span>Quit</span>
-            </button>
+            </Button>
           </div>
         </div>
       </aside>

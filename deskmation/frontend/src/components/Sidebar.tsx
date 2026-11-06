@@ -1,3 +1,4 @@
+import { Button } from './ui/Button';
 /**
  * deskmation/frontend/src/components/Sidebar.tsx
  *
@@ -205,14 +206,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </div>
         {onClose && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             type="button"
             onClick={onClose}
             aria-label="Close catalog"
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -227,23 +229,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search nodes (e.g. webhook, if)..."
             aria-label="Search nodes catalog"
-            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-8 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-colors"
+            className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-10 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-colors"
           />
           {searchQuery && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-1 top-1/2 -translate-y-1/2"
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search query"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
             >
               <X className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
       {/* Catalog List / Content Area */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4">
+      <div role="region" aria-label="Node catalog list" tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 space-y-4">
         {/* Loading State */}
         {descriptors.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center text-slate-500 gap-2">
@@ -258,13 +262,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <p className="text-[11px] text-slate-500 max-w-[200px]">
               No nodes matching &ldquo;{searchQuery}&rdquo;. Try another search term.
             </p>
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-2"
               type="button"
               onClick={() => setSearchQuery('')}
-              className="mt-2 px-2.5 py-1 text-xs rounded bg-slate-800 text-sky-400 hover:bg-slate-700 transition-colors"
             >
               Clear search
-            </button>
+            </Button>
           </div>
         ) : (
           /* Grouped Categories */

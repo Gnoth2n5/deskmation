@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Activity,
@@ -109,7 +110,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto px-8 py-6 relative">
+    <div role="region" aria-label="Execution list" tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6 relative">
       {/* Header */}
       <div className="flex items-center justify-between pb-6 border-b border-slate-800/80">
         <div>
@@ -123,23 +124,22 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
         </div>
 
         <div className="flex items-center gap-3">
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={loading}
             onClick={fetchExecutions}
             disabled={loading}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-sky-400 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
-          </button>
+          </Button>
 
           {executions.length > 0 && (
-            <button
-              onClick={handleClear}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium text-rose-300 hover:text-white bg-rose-500/10 hover:bg-rose-600/30 border border-rose-500/30 transition-all cursor-pointer"
-            >
+            <Button variant="danger" size="sm" onClick={handleClear}>
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear History</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -158,30 +158,30 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
         </div>
 
         <div className="flex items-center gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-800">
-          <button
+          <Button
+            variant={statusFilter === 'all' ? 'primary' : 'ghost'}
+            size="sm"
+            aria-pressed={statusFilter === 'all'}
             onClick={() => setStatusFilter('all')}
-            className={`px-3 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
-              statusFilter === 'all' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-            }`}
           >
             All ({executions.length})
-          </button>
-          <button
+          </Button>
+          <Button
+            variant={statusFilter === 'success' ? 'primary' : 'ghost'}
+            size="sm"
+            aria-pressed={statusFilter === 'success'}
             onClick={() => setStatusFilter('success')}
-            className={`px-3 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
-              statusFilter === 'success' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-            }`}
           >
             Success
-          </button>
-          <button
+          </Button>
+          <Button
+            variant={statusFilter === 'error' ? 'primary' : 'ghost'}
+            size="sm"
+            aria-pressed={statusFilter === 'error'}
             onClick={() => setStatusFilter('error')}
-            className={`px-3 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
-              statusFilter === 'error' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'
-            }`}
           >
             Error
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -197,7 +197,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
           </p>
         </div>
       ) : (
-        <div className="bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-hidden">
+        <div className="shrink-0 bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900/80 text-slate-400 uppercase font-semibold border-b border-slate-800/80">
               <tr>
@@ -229,13 +229,15 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                   </td>
 
                   <td className="py-3 px-4 font-medium text-slate-200">
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="justify-start text-left"
                       onClick={() => onOpenWorkflowById && onOpenWorkflowById(ex.workflowId)}
-                      className="hover:text-indigo-400 transition-colors flex items-center gap-1.5 text-left cursor-pointer"
                     >
                       <WorkflowIcon className="w-3.5 h-3.5 text-slate-500" />
                       <span>{ex.workflowName || ex.workflowId}</span>
-                    </button>
+                    </Button>
                   </td>
 
                   <td className="py-3 px-4 text-slate-400">{formatTimestamp(ex.startedAt)}</td>
@@ -250,13 +252,14 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                   </td>
 
                   <td className="py-3 px-4 text-right">
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleInspect(ex.executionId)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-sky-300 hover:text-white bg-sky-500/10 hover:bg-sky-600/30 border border-sky-500/30 transition-all cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Inspect</span>
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -285,16 +288,18 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                   Execution #{selectedExecution.executionId}
                 </span>
               </div>
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Close execution details"
                 onClick={() => setSelectedExecution(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </Button>
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto flex-1 flex flex-col gap-4">
+            <div role="region" aria-label="Execution details" tabIndex={0} className="p-6 min-h-0 overflow-y-auto custom-scrollbar flex-1 flex flex-col gap-4">
               {selectedExecution.error && (
                 <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
                   <span className="font-bold">Error:</span> {selectedExecution.error}
@@ -325,7 +330,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                           {res.status}
                         </span>
                       </div>
-                      <pre className="text-[11px] font-mono text-emerald-300 bg-slate-950 p-2.5 rounded border border-slate-800/80 overflow-x-auto max-h-40">
+                      <pre role="region" aria-label="Execution node output JSON" tabIndex={0} className="text-[11px] font-mono text-emerald-300 bg-slate-950 p-2.5 rounded border border-slate-800/80 overflow-auto custom-scrollbar max-h-40">
                         {JSON.stringify(res.data, null, 2)}
                       </pre>
                       {res.error && (
@@ -341,12 +346,9 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
 
             {/* Modal Footer */}
             <div className="px-6 py-3 border-t border-slate-800 flex justify-end">
-              <button
-                onClick={() => setSelectedExecution(null)}
-                className="px-4 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setSelectedExecution(null)}>
                 Close
-              </button>
+              </Button>
             </div>
           </div>
         </div>

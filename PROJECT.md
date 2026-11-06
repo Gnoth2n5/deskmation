@@ -81,7 +81,7 @@ Every feature identified in the specification survey is enumerated here and assi
 | M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | DONE |
 | M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | DONE (Gate PASS) |
 | M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | DONE (Gate PASS) |
-| M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | PLANNED |
+| M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | DONE (Gate PASS) |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
 | M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | PLANNED |
 
@@ -142,7 +142,7 @@ export interface RightDockProps {
 ```typescript
 import React from 'react';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends React.ComponentPropsWithRef<'button'> {
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'icon';
   loading?: boolean;
@@ -245,4 +245,36 @@ Browser tests used an isolated Wails mock. Real database and execution integrati
 Existing formatting differences remain in legacy files. Deskmation has no effective lint configuration.
 Full monorepo lint, typechecks, and tests remain for CI. Phase 4 remains planned.
 Keep only final reports and reusable checks in teamwork.
+Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
+
+## Phase 4 verification checkpoint (2026-11-06)
+
+F4.1 through F4.3 are complete. The Phase 4 gate passed.
+The review and browser challenge returned APPROVE. The integrity audit returned CLEAN and Phase 4 APPROVE.
+
+- One shared Button provides four variants, three sizes, native props and refs, loading, disabled state, and keyboard focus styles.
+- All 67 standard action controls across 12 caller files use it. Icon actions have accessible labels.
+- Save and create actions use primary. Neutral actions use secondary or ghost. Destructive actions use danger.
+- Credential Save uses one local busy flag. It pauses edits and dismissal during persistence and releases controls after success or failure.
+- Scoped scrollbar styles use CSS variables. Thirteen selected scroll regions have labels and keyboard focus.
+- Long workflow and execution lists keep their rows reachable. Wheel and keyboard checks cover 12 distinct regions.
+- Draggable catalog cards and React Flow library controls retain their existing layouts.
+
+| Check | Result |
+| --- | --- |
+| Focused Phase 4 tests | 40 passed |
+| Full frontend unit tests | 149 passed |
+| Full simulated contract suite | 285 passed |
+| Real Chromium cases | 8 passed, no page errors |
+| New or rewritten file formatting | 6 passed |
+| Frontend production build | Passed |
+| Wails Windows build | Passed |
+| Diff whitespace check | Passed |
+
+The binary is `/tmp/deskmation-phase4-build/deskmation.exe`.
+Wails reused the successful pnpm frontend build.
+The Application settings scroll region was reviewed in source. Its scroll movement was not measured in the browser fixture.
+Native Windows WebView2, real database and execution integration, and OS-specific scrollbar rendering were not checked.
+Existing formatter differences and the lack of effective lint configuration remain disclosed.
+Full monorepo checks remain for CI. M5 final project verification remains planned.
 Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).

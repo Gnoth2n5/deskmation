@@ -1,3 +1,4 @@
+import { Button } from './ui/Button';
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -57,26 +58,24 @@ export const FixedCollection: React.FC<FixedCollectionProps> = ({
               onChange={(e) => handleUpdate(index, 'value', e.target.value)}
               className="flex-1 bg-slate-900 border border-slate-700/80 rounded px-2.5 py-1.5 text-slate-100 text-[11px] focus:outline-none focus:border-sky-500 font-mono"
             />
-            <button
+            <Button
+              variant="danger"
+              size="icon"
+              aria-label={`Delete row ${index + 1}`}
               type="button"
               onClick={() => handleRemove(index)}
-              className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded transition-colors"
               title="Xóa dòng"
             >
               <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           </div>
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={handleAdd}
-        className="flex items-center justify-center gap-1.5 py-1 px-2.5 rounded text-[11px] font-medium text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 border border-dashed border-sky-500/30 transition-colors mt-0.5"
-      >
+      <Button variant="secondary" size="sm" className="mt-0.5" type="button" onClick={handleAdd}>
         <Plus className="w-3.5 h-3.5" />
         <span>Thêm dòng mới (Key - Value)</span>
-      </button>
+      </Button>
     </div>
   );
 };

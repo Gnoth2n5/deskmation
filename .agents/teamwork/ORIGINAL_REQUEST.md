@@ -1,5 +1,10 @@
 # Original User Request
 
+## Phase 4 request — 2026-11-06
+
+The user asked to complete Phase 4. The current scope is F4.1 through F4.3.
+Keep final project verification planned. Keep only final task reports and reusable checks.
+
 ## Phase 3 request — 2026-11-06
 
 The user asked to complete Phase 3. The current scope is F3.1 through F3.5.

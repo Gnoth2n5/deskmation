@@ -1,3 +1,4 @@
+import { Button } from './components/ui/Button';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Node,
@@ -691,15 +692,17 @@ export default function App() {
                     {executionResult.status}
                   </span>
                 </div>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Close execution output"
                   onClick={() => setExecutionResult(null)}
-                  className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
                   ✕
-                </button>
+                </Button>
               </div>
 
-              <pre className="text-xs text-emerald-300 font-mono overflow-auto bg-slate-950 p-3 rounded-lg border border-slate-800/80 max-h-48">
+              <pre role="region" aria-label="Execution output JSON" tabIndex={0} className="text-xs text-emerald-300 font-mono overflow-auto custom-scrollbar bg-slate-950 p-3 rounded-lg border border-slate-800/80 max-h-48">
                 {JSON.stringify(executionResult.nodeResults, null, 2)}
               </pre>
             </div>

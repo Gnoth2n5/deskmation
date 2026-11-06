@@ -1,3 +1,4 @@
+import { Button } from './ui/Button';
 import React, { useState, useEffect } from 'react';
 import { X, Key, Plus, Trash2, ShieldCheck, Check, Edit2 } from 'lucide-react';
 import { CredentialSummary, Credential, CredentialTypeDescriptor } from '../types/workflow';
@@ -17,6 +18,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   const [types, setTypes] = useState<CredentialTypeDescriptor[]>([]);
   const [editingCred, setEditingCred] = useState<Credential | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
   // Tải danh sách credentials và các loại types từ backend Go
@@ -91,8 +93,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   };
 
   const handleSave = async () => {
-    if (!editingCred || !editingCred.name.trim()) return;
+    if (!editingCred || !editingCred.name.trim() || saving) return;
 
+    setSaving(true);
     try {
       if ((window as any).go?.main?.App?.SaveCredential) {
         await (window as any).go.main.App.SaveCredential(editingCred);
@@ -105,6 +108,8 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
     } catch (err) {
       console.error(err);
       setStatusMsg('Lỗi khi lưu credential');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -124,16 +129,19 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
               <p className="text-xs text-slate-400">Lưu trữ an toàn API Keys & Tokens, tái sử dụng cho các node</p>
             </div>
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close credentials"
+            disabled={saving}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-5 text-xs">
+        <div role="region" aria-label="Credential details" tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5 text-xs">
           {statusMsg && (
             <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-2">
               <Check className="w-4 h-4" />
@@ -148,12 +156,14 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 <span className="font-semibold text-sky-400 text-sm">
                   {credentials.some((c) => c.id === editingCred.id) ? 'Chỉnh Sửa Credential' : 'Tạo Credential Mới'}
                 </span>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={saving}
                   onClick={() => setEditingCred(null)}
-                  className="text-slate-400 hover:text-white text-xs underline"
                 >
                   Quay lại danh sách
-                </button>
+                </Button>
               </div>
 
               {/* Name */}
@@ -161,6 +171,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 <label className="text-slate-300 font-medium">Tên Gợi Nhớ (Name)</label>
                 <input
                   type="text"
+                  disabled={saving}
                   value={editingCred.name}
                   onChange={(e) => setEditingCred({ ...editingCred, name: e.target.value })}
                   placeholder="Ví dụ: GitHub Personal Token, Telegram Bot Token..."
@@ -172,6 +183,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
               <div className="flex flex-col gap-1.5">
                 <label className="text-slate-300 font-medium">Loại Xác Thực (Type)</label>
                 <select
+                  disabled={saving}
                   value={editingCred.type}
                   onChange={(e) =>
                     setEditingCred({
@@ -203,6 +215,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                       {p.required && <span className="text-rose-400">*</span>}
                     </label>
                     <input
+                      disabled={saving}
                       type={p.name.toLowerCase().includes('pass') || p.name.toLowerCase().includes('token') ? 'password' : 'text'}
                       value={val}
                       placeholder={p.placeholder}
@@ -222,18 +235,23 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
               })}
 
               <div className="flex justify-end gap-2 mt-2">
-                <button
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={saving}
                   onClick={() => setEditingCred(null)}
-                  className="px-3.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors"
                 >
                   Hủy
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={saving}
+                  disabled={saving}
                   onClick={handleSave}
-                  className="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium shadow-sm transition-colors"
                 >
                   Lưu Bảo Mật
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -241,13 +259,10 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 font-medium">Danh sách ({credentials.length})</span>
-                <button
-                  onClick={handleStartCreate}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600/90 hover:bg-sky-500 text-white font-medium transition-colors"
-                >
+                <Button variant="primary" size="sm" disabled={saving} onClick={handleStartCreate}>
                   <Plus className="w-3.5 h-3.5" />
                   <span>Tạo Mới</span>
-                </button>
+                </Button>
               </div>
 
               {credentials.length === 0 ? (
@@ -272,20 +287,27 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                       </div>
 
                       <div className="flex items-center gap-1">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Edit credential ${cred.name}`}
+                          loading={loading}
+                          disabled={saving}
                           onClick={() => handleStartEdit(cred)}
-                          className="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                           title="Chỉnh sửa"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="icon"
+                          aria-label={`Delete credential ${cred.name}`}
+                          disabled={saving}
                           onClick={() => handleDelete(cred.id)}
-                          className="p-1.5 rounded text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
                           title="Xóa"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   ))}

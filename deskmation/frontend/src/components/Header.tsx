@@ -1,3 +1,4 @@
+import { Button } from './ui/Button';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
 	ArrowLeft,
@@ -166,7 +167,9 @@ export const Header: React.FC<HeaderProps> = ({
 	return (
 		<header className="relative z-30 h-14 shrink-0 border-b border-slate-800 bg-slate-950/80 backdrop-blur-md px-5 flex items-center gap-3 select-none">
 			{onBackToDashboard && (
-				<button
+				<Button
+					variant="secondary"
+					size="sm"
 					type="button"
 					disabled={isRunning || saving || isPersisting}
 					onClick={() =>
@@ -177,11 +180,10 @@ export const Header: React.FC<HeaderProps> = ({
 					}
 					aria-label="Back to workflows"
 					title="Back to workflows"
-					className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all cursor-pointer focus-visible:outline focus-visible:outline-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					<ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
 					<span>Workflows</span>
-				</button>
+				</Button>
 			)}
 			<input
 				ref={nameRef}
@@ -195,7 +197,9 @@ export const Header: React.FC<HeaderProps> = ({
 				}}
 				className="min-w-0 flex-1 truncate bg-transparent text-slate-300 hover:text-white focus:text-white font-medium text-sm px-2 py-1 rounded hover:bg-slate-900 focus:bg-slate-900 border border-transparent focus:border-slate-700 outline-none transition-all"
 			/>
-			<button
+			<Button
+				variant="secondary"
+				size="sm"
 				type="button"
 				role="switch"
 				aria-label="Activate workflow"
@@ -208,14 +212,13 @@ export const Header: React.FC<HeaderProps> = ({
 					)
 				}
 				title={isActive ? 'Deactivate background triggers' : 'Activate background triggers'}
-				className={`shrink-0 flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border transition-all focus-visible:outline focus-visible:outline-indigo-400 disabled:opacity-50 ${isActive ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'}`}
 			>
 				<span
 					aria-hidden="true"
 					className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-slate-600'}`}
 				/>
 				<span>{isActive ? 'Active' : 'Inactive'}</span>
-			</button>
+			</Button>
 			<div className="shrink-0 flex items-center gap-2">
 				<input
 					type="file"
@@ -225,12 +228,14 @@ export const Header: React.FC<HeaderProps> = ({
 					aria-label="Import workflow JSON file"
 					className="hidden"
 				/>
-				<button
+				<Button
+					variant="primary"
+					size="sm"
+					loading={saving}
 					type="button"
 					onClick={() => void handleSave()}
 					disabled={saving || isPersisting}
 					aria-label="Save workflow"
-					className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border focus-visible:outline focus-visible:outline-indigo-400 disabled:opacity-50 disabled:cursor-wait ${saved ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-400' : 'text-slate-300 hover:text-white hover:bg-slate-900 border-slate-800'}`}
 				>
 					{saved ? (
 						<Check className="w-3.5 h-3.5" aria-hidden="true" />
@@ -238,22 +243,25 @@ export const Header: React.FC<HeaderProps> = ({
 						<Save className="w-3.5 h-3.5" aria-hidden="true" />
 					)}
 					<span aria-live="polite">{saving ? 'Saving…' : saved ? 'Saved' : 'Save'}</span>
-				</button>
+				</Button>
 				{isRunning ? (
-					<button
+					<Button
+						variant="danger"
+						size="sm"
 						type="button"
 						onClick={() =>
 							onCancelRun &&
 							void runAction(onCancelRun, "The workflow couldn't be stopped. Try Stop again.")
 						}
 						aria-label="Stop workflow"
-						className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition-all focus-visible:outline focus-visible:outline-indigo-400"
 					>
 						<Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
 						<span>Stop workflow</span>
-					</button>
+					</Button>
 				) : (
-					<button
+					<Button
+						variant="primary"
+						size="sm"
 						type="button"
 						onClick={() =>
 							void runAction(
@@ -262,14 +270,15 @@ export const Header: React.FC<HeaderProps> = ({
 							)
 						}
 						aria-label="Test workflow"
-						className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-all bg-emerald-600 hover:bg-emerald-500 text-white focus-visible:outline focus-visible:outline-indigo-400"
 					>
 						<Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
 						<span>Test workflow</span>
-					</button>
+					</Button>
 				)}
 				<div ref={menuContainerRef} className="relative">
-					<button
+					<Button
+						variant="ghost"
+						size="icon"
 						ref={menuButtonRef}
 						type="button"
 						aria-label="Workflow menu"
@@ -288,10 +297,9 @@ export const Header: React.FC<HeaderProps> = ({
 								setMenuOpen(true);
 							}
 						}}
-						className="p-2 rounded-lg border border-slate-800 text-slate-300 hover:text-white hover:bg-slate-900 transition-all focus-visible:outline focus-visible:outline-indigo-400"
 					>
 						<Ellipsis className="w-4 h-4" aria-hidden="true" />
-					</button>
+					</Button>
 					{menuOpen && (
 						<div
 							ref={menuRef}
@@ -301,18 +309,23 @@ export const Header: React.FC<HeaderProps> = ({
 							onKeyDown={handleMenuKeyDown}
 							className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl"
 						>
-							<button
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full justify-start text-left"
 								type="button"
 								role="menuitem"
 								tabIndex={-1}
 								disabled={isRunning || saving || isPersisting}
 								onClick={() => selectMenuItem(() => fileInputRef.current?.click())}
-								className="flex w-full items-center gap-2 px-3 py-2 rounded text-left text-xs text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none disabled:opacity-50"
 							>
 								<Upload className="w-3.5 h-3.5" aria-hidden="true" />
 								Import workflow JSON
-							</button>
-							<button
+							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full justify-start text-left"
 								type="button"
 								role="menuitem"
 								tabIndex={-1}
@@ -325,12 +338,14 @@ export const Header: React.FC<HeaderProps> = ({
 											),
 									)
 								}
-								className="flex w-full items-center gap-2 px-3 py-2 rounded text-left text-xs text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none"
 							>
 								<Download className="w-3.5 h-3.5" aria-hidden="true" />
 								Export workflow JSON
-							</button>
-							<button
+							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full justify-start text-left"
 								type="button"
 								role="menuitem"
 								tabIndex={-1}
@@ -340,12 +355,14 @@ export const Header: React.FC<HeaderProps> = ({
 										nameRef.current?.select();
 									})
 								}
-								className="flex w-full items-center gap-2 px-3 py-2 rounded text-left text-xs text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none"
 							>
 								<Pencil className="w-3.5 h-3.5" aria-hidden="true" />
 								Rename workflow
-							</button>
-							<button
+							</Button>
+							<Button
+								variant="ghost"
+								size="sm"
+								className="w-full justify-start text-left"
 								type="button"
 								role="menuitem"
 								tabIndex={-1}
@@ -359,11 +376,10 @@ export const Header: React.FC<HeaderProps> = ({
 											),
 									)
 								}
-								className="flex w-full items-center gap-2 px-3 py-2 rounded text-left text-xs text-slate-200 hover:bg-slate-800 focus:bg-slate-800 focus:outline-none disabled:opacity-50"
 							>
 								<Copy className="w-3.5 h-3.5" aria-hidden="true" />
 								Duplicate workflow
-							</button>
+							</Button>
 						</div>
 					)}
 				</div>
@@ -374,14 +390,15 @@ export const Header: React.FC<HeaderProps> = ({
 					className="absolute top-full inset-x-0 flex items-center justify-between gap-3 border-b border-rose-800 bg-slate-950 px-5 py-2 text-xs text-rose-300"
 				>
 					<span>{error}</span>
-					<button
+					<Button
+						variant="ghost"
+						size="sm"
 						type="button"
 						aria-label="Dismiss error"
 						onClick={() => setError('')}
-						className="shrink-0 rounded px-2 py-1 hover:bg-slate-800 focus-visible:outline focus-visible:outline-indigo-400"
 					>
 						Close
-					</button>
+					</Button>
 				</div>
 			)}
 		</header>

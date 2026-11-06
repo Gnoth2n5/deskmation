@@ -2,7 +2,7 @@
 
 ## Scope
 Continue the Deskmation UI/UX plan in PROJECT.md.
-Phase 0 through Phase 3 passed their gates. Phase 4 remains planned.
+Phase 0 through Phase 4 passed their gates. M5 final project verification remains planned.
 
 ## Constraints
 - Complete the phases in order.
@@ -19,7 +19,7 @@ Phase 0 through Phase 3 passed their gates. Phase 4 remains planned.
 - Read [GATE_STATUS.md](orchestrator/GATE_STATUS.md) for gate evidence.
 
 ## Retained records
-Keep final Phase 2 and Phase 3 reports and reusable checks.
+Keep final reports and reusable checks for the completed phases.
 Completed task briefing, dispatch, progress, and duplicate handoff files were removed.
 The full earlier records remain in Git at commit `78cf011a`.
 Use `git show 78cf011a:<repository-relative-path>` to read an earlier record.

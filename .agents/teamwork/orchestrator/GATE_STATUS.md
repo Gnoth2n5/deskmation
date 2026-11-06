@@ -6,7 +6,7 @@
 | 1 | F1.1 through F1.8: Right Dock and Node Creator | PASS | 2026-11-03 |
 | 2 | F2.1 through F2.4: viewport and Canvas interactions | PASS | 2026-11-06 |
 | 3 | Header and functional scope | PASS | 2026-11-06 |
-| 4 | Buttons and scrollbars | PLANNED | |
+| 4 | Buttons and scrollbars | PASS | 2026-11-06 |
 
 ## Phase 0 and Phase 1 history
 Each gate received two review approvals, two challenge approvals, and a CLEAN integrity audit.
@@ -57,3 +57,24 @@ The two old Phase 3 contract fixtures were corrected. Production handler and bro
 Native Windows WebView2 and real database or execution integration checks were not run.
 Legacy formatter differences and the lack of effective lint configuration remain disclosed.
 Full monorepo checks remain for CI. Phase 4 and final project verification remain planned.
+
+## Phase 4 final evidence
+
+Gate result: **PASS for F4.1 through F4.3**. Integrity: **CLEAN**.
+
+| Role | Agent | Verdict | Report |
+| --- | --- | --- | --- |
+| Implementation | worker_m4 | DONE | [Implementation](../worker_m4/handoff.md) |
+| Review | reviewer_m4 | APPROVE | [Review](../reviewer_m4/review_report.md) |
+| Browser challenge | challenger_m4 | APPROVE | [Browser checks](../challenger_m4/challenge_report.md) |
+| Integrity audit | auditor_m4 | CLEAN, APPROVE | [Audit](../auditor_m4/audit_report.md) |
+
+Forty focused tests, 149 unit tests, and 285 simulated contract cases passed.
+Eight real Chromium cases passed with no page errors.
+Frontend and Wails Windows builds passed. Six new or rewritten files passed formatting.
+All 67 standard actions use the shared Button. Thirteen source scroll regions are scoped and focusable.
+Twelve distinct regions have browser wheel and keyboard movement evidence. The Application settings region has source evidence only.
+
+Native Windows, real backend integration, OS-specific scrollbars, and full monorepo checks were not run.
+Legacy formatting differences and the lack of effective lint configuration remain disclosed.
+M5 final verification and adversarial hardening remain planned. This record completes Phase 4 only.

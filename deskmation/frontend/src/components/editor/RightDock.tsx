@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button';
 /**
  * deskmation/frontend/src/components/editor/RightDock.tsx
  *
@@ -79,24 +80,26 @@ export const RightDock: React.FC<RightDockProps> = ({
         className="w-12 flex-shrink-0 h-full border-l border-slate-800 bg-slate-950/80 backdrop-blur-md flex flex-col items-center py-4 gap-3 z-20 select-none transition-all duration-300"
         aria-label="Right Dock (Collapsed)"
       >
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           type="button"
           onClick={() => onModeChange('catalog')}
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           title="Expand Right Dock"
           aria-label="Expand Right Dock"
         >
           <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="primary"
+          size="icon"
           type="button"
           onClick={() => onModeChange('catalog')}
-          className="p-2 rounded-lg text-sky-400 hover:text-white hover:bg-sky-600/20 transition-colors"
           title="Add Node"
           aria-label="Add Node"
         >
           <Plus className="w-5 h-5" />
-        </button>
+        </Button>
       </aside>
     );
   }

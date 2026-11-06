@@ -1,3 +1,4 @@
+import { Button } from '../ui/Button';
 import React, { useState, useEffect } from 'react';
 import { Key, Plus, Trash2, Edit2, ShieldCheck, Lock, Search } from 'lucide-react';
 import { CredentialSummary, Credential, CredentialTypeDescriptor } from '../../types/workflow';
@@ -61,7 +62,7 @@ export const CredentialsTab: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto px-8 py-6">
+    <div role="region" aria-label="Credential list" tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6">
       {/* Header */}
       <div className="flex items-center justify-between pb-6 border-b border-slate-800/80">
         <div>
@@ -74,13 +75,10 @@ export const CredentialsTab: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 shadow-sm shadow-amber-400/20 transition-all cursor-pointer"
-        >
+        <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
           <Plus className="w-4 h-4" />
           <span>New Credential</span>
-        </button>
+        </Button>
       </div>
 
       {/* Security Banner */}
@@ -123,13 +121,10 @@ export const CredentialsTab: React.FC = () => {
           <p className="text-xs text-slate-400 max-w-sm mt-1 mb-6">
             Add credentials to authenticate your HTTP requests, database nodes, and third-party APIs.
           </p>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 transition-all cursor-pointer"
-          >
+          <Button variant="primary" size="sm" onClick={() => setIsModalOpen(true)}>
             <Plus className="w-4 h-4" />
             <span>Create new credential</span>
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -159,21 +154,25 @@ export const CredentialsTab: React.FC = () => {
                 </span>
 
                 <div className="flex items-center gap-1">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit credential ${cred.name}`}
                     onClick={() => setIsModalOpen(true)}
                     title="Edit credential"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
 
-                  <button
+                  <Button
+                    variant="danger"
+                    size="icon"
+                    aria-label={`Delete credential ${cred.name}`}
                     onClick={() => handleDelete(cred.id, cred.name)}
                     title="Delete credential"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
