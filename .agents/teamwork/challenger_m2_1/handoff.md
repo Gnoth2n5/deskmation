@@ -35,8 +35,7 @@ Worker m2 removed the unmatched target handle. The final browser run verified th
 ## Artifacts
 - `browser_smoke.py`: Runnable browser checks.
 - `browser_results.json`: Results from the final run.
-- `single-fit.png`: Single-node first fit.
-- `large-fit.png`: First fit for 50 nodes.
+The browser script can generate first-fit screenshots when it runs. Stored screenshots were removed during cleanup.
 
 ## Other checks
 Python syntax check and `git diff --check` passed.

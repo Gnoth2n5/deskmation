@@ -1,51 +1,25 @@
-# BRIEFING — 2026-11-06
+# Teamwork checkpoint
 
-## Current checkpoint
-- Current coordinator: Codex `/root`.
-- Request: Continue Phase 2 after Phase 1 passed.
-- Phase 2 is complete. Gate PASS. Integrity audit CLEAN and Phase 2 victory APPROVE.
-- Final checks: 55 unit tests, 48 relevant contract cases, 18 Chromium checks, and 19 boundary probes passed.
-- Final frontend and isolated Wails Windows builds passed.
-- Final source reviews m2_2 and m2_3: APPROVE. Both challengers: APPROVE.
-- Known limits: Two unchanged Phase 3 assertions fail. App and Canvas retain their formatting baseline. Native WebView2 and full monorepo checks were not run.
-- Phase 3 and Phase 4 remain planned.
-- The sections below preserve the previous checkpoint.
+## Scope
+Continue the Deskmation UI/UX plan in PROJECT.md.
+Phase 0, Phase 1, and Phase 2 passed their gates. Phase 3 and Phase 4 remain planned.
 
-## Mission
-Coordinate implementation of Deskmation UI/UX optimization plan (Phases 0 through 4) following n8n design model.
+## Constraints
+- Complete the phases in order.
+- Preserve Switch outputs 0 through 4 and IF outputs 0 and 1.
+- Keep the execution engine, node execution schema, and Wails architecture.
+- Do not add integrations or change the i18n system.
+- Use pnpm. Use one test worker for focused checks.
+- Require independent review, challenge, and integrity evidence before a phase gate passes.
 
-## 🔒 My Identity
-- Archetype: sentinel
-- Working directory: /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/
-- Orchestrator: 2dfca92d-3efb-4ac0-bbb4-d944b535830c
-- Victory Auditor: to be spawned on victory claim
+## Start here
+- Read [PROJECT.md](../../PROJECT.md) for scope, interfaces, and milestones.
+- Read [handoff.md](handoff.md) for the next step and known limits.
+- Read [ORIGINAL_REQUEST.md](ORIGINAL_REQUEST.md) for acceptance criteria.
+- Read [GATE_STATUS.md](orchestrator/GATE_STATUS.md) for gate evidence.
 
-## 🔒 Key Constraints
-- No technical decisions — relay only
-- Victory Audit is MANDATORY before reporting completion
-- Triển khai 5 phase theo đúng thứ tự từ Phase 0 đến Phase 4 (Không bắt đầu Phase 4 khi Phase 0 chưa pass)
-- Bảo toàn output index cho Switch (0, 1, 2, 3, 4) và IF (0, 1) khi serialize/deserialize workflow
-- Không thay đổi execution engine hoặc schema thực thi của node
-- Không thêm integration mới hoặc thay đổi hệ thống i18n
-- Tương thích hoàn toàn với kiến trúc Wails
-
-## User Context
-- **Last user request**: EOD deadline notice (17:00), checkpoint stabilization and handover for tomorrow
-- **Pending clarifications**: none
-- **Delivered results**: Phase 0 (PASS), Phase 1 (PASS), E2E Test Suite (285 tests ready), Phase 2 Exploration & Blueprints (Complete)
-
-## Project Status
-- **Phase**: in progress (EOD checkpoint established; clean compile & tests passing)
-
-## Victory Audit Status
-- **Triggered**: no (work checkpointed for EOD continuation)
-- **Verdict**: pending
-- **Retry count**: 0
-
-## Artifact Index
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/PROJECT.md — Master project specification, feature inventory & EOD handover checkpoint
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/TEST_INFRA.md — E2E test infrastructure specification
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/TEST_READY.md — E2E test suite readiness report (285 tests)
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/orchestrator/GATE_STATUS.md — Gate status log (M0: PASS, M1: PASS, M2: blueprints ready)
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/orchestrator/handoff.md — EOD handover report
-- /home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/ORIGINAL_REQUEST.md — Approved task prompt & follow-up notices
+## Retained records
+Keep final Phase 2 reports and reusable browser and boundary checks.
+Completed task briefing, dispatch, progress, and duplicate handoff files were removed.
+The full earlier records remain in Git at commit `78cf011a`.
+Use `git show 78cf011a:<repository-relative-path>` to read an earlier record.

@@ -208,28 +208,7 @@ The two unchanged contract failures are `TC-T2-F3.1-3` and `TC-T2-F3.5-1`.
 They use local debounce and JSON examples. They do not call the changed source.
 Review these assertions during Phase 3.
 
-Evidence is in `.agents/teamwork/worker_m2/handoff.md` and the Phase 2 review, challenge, and audit directories.
-The gate record is `.agents/teamwork/orchestrator/GATE_STATUS.md`.
+Final evidence and report links are in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
+Read [.agents/teamwork/handoff.md](.agents/teamwork/handoff.md) to start the next phase.
+Earlier task records remain in Git at `78cf011a`.
 Phase 3 and Phase 4 remain planned.
-
-## EOD Handover Checkpoint (2026-11-03 17:00 EOD)
-
-### Completed at Checkpoint:
-- **Milestone 0 (Phase 0: Workflow Data Preservation)**: Fully implemented and verified. Unit tests: 12/12 passed. Phase 0 E2E tests: 53/53 passed. Unanimous APPROVE from Reviewers (2/2) and Challengers (2/2), Forensic Auditor CLEAN.
-- **Milestone 1 (Phase 1: Right Dock & Node Creator)**: Fully implemented and verified. Unit tests: 30/30 passed. Frontend build and Wails desktop build clean (`deskmation.exe` 30MB). Unanimous APPROVE from Reviewers (2/2) and Challengers (2/2), Forensic Auditor CLEAN.
-- **E2E Testing Track**: 285 tests ready across Tiers 1–4 (`TEST_INFRA.md`, `TEST_READY.md`).
-- **Milestone 2 (Phase 2: Viewport Management & Canvas Interactions)**: Pre-implementation exploratory phase complete. Three comprehensive blueprints delivered:
-  - `viewportStorage.ts` contract and test suite in `.agents/teamwork/explorer_m2_1/viewport_storage_report.md`
-  - `Canvas.tsx` viewport lifecycle and deletion keys in `.agents/teamwork/explorer_m2_2/canvas_viewport_report.md`
-  - `App.tsx` workflow ID isolation and lifecycle in `.agents/teamwork/explorer_m2_3/app_lifecycle_report.md`
-
-### Current System Health:
-- `pnpm --dir deskmation/frontend exec vitest run`: 31/31 passed.
-- `pnpm --dir deskmation/frontend build`: 0 errors (clean Vite production build).
-- `pnpm build:deskmation`: 0 errors (clean Wails binary compilation).
-- Git status: Working tree completely clean, zero uncommitted changes to Go core or node schemas.
-
-### Immediate Resumption Plan for Tomorrow:
-1. Dispatch `teamwork_worker` (`worker_m2`) with the 3 blueprint reports to implement F2.1–F2.4 in `viewportStorage.ts`, `viewportStorage.test.ts`, `Canvas.tsx`, and `App.tsx`.
-2. Dispatch verification cohort for M2 (2 Reviewers, 2 Challengers, 1 Forensic Auditor).
-3. Evaluate Gate in `GATE_STATUS.md` and advance to Milestone 3 (Phase 3: Header & Functional Scope Boundary).

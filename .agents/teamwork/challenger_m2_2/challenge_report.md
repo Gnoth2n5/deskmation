@@ -34,3 +34,10 @@ The probe uses the final application modules directly. It does not change applic
 ## Limits
 This challenge tests the storage boundary and connection contract. It does not test browser rendering or native WebView2.
 The first challenger owns browser evidence. The worker owns build evidence.
+
+## Run the probe
+Run from the repository root:
+
+```bash
+pnpm --config.verifyDepsBeforeRun=false --dir deskmation/frontend exec vitest run --config ../../.agents/teamwork/challenger_m2_2/vitest.config.mjs --maxWorkers=1
+```
