@@ -1,4 +1,27 @@
-# Sentinel EOD Handover Report — Deskmation UI/UX Optimization
+# Phase 2 handoff — 2026-11-06
+
+Result: DONE. Gate PASS for F2.1 through F2.4. Independent audit CLEAN.
+
+- Store and restore the viewport by workflow ID.
+- Use the same fit bounds for first fit and the Controls action.
+- Capture the final transform when the editor closes during a movement.
+- Keep Delete, Backspace, drag, selection, connection, and catalog drop behavior.
+- Correct the unmatched connect-to-create target handle. Keep all source output indices.
+
+Verification: 55 unit tests, 48 relevant contract cases, 18 Chromium checks, and 19 boundary probes passed.
+Frontend and isolated Wails Windows builds passed.
+The binary is `/tmp/deskmation-phase2-build/deskmation.exe`.
+Final reviews and both challenges approved. Auditor m2_1 approved the Phase 2 completion claim.
+
+Limits: The full contract suite passed 283 of 285 tests. Two unchanged Phase 3 local assertions fail.
+Existing App and Canvas indentation differs from the root formatter. Three new files pass formatting.
+Native Windows WebView2 and full monorepo checks were not run. No commit was created.
+Browser setup refreshed installed packages within their existing ranges. No dependency manifest or lockfile changed.
+
+Next step: Start Phase 3 when requested. Review `TC-T2-F3.1-3` and `TC-T2-F3.5-1` in that phase.
+See `PROJECT.md`, `orchestrator/GATE_STATUS.md`, and `worker_m2/handoff.md` for evidence.
+
+## Previous EOD handoff — 2026-11-03
 
 ## 1. Observation
 - Nhận thông báo giới hạn thời gian kết thúc ngày làm việc (17:00) từ người dùng.

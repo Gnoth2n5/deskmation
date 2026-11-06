@@ -79,7 +79,7 @@ Every feature identified in the specification survey is enumerated here and assi
 |---|------|-------|--------------|--------|
 | M0 | Phase 0: Workflow Data Preservation | F0.1, F0.2, F0.3, F0.4, F0.5 (connectionUtils, CustomNode dynamic handles, vitest setup, round-trip tests) | None | DONE |
 | M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | DONE |
-| M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | IN_PROGRESS (Exploration Complete) |
+| M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | DONE (Gate PASS) |
 | M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | PLANNED |
 | M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | PLANNED |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
@@ -171,6 +171,46 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 
 ---
+
+## Phase 2 verification checkpoint (2026-11-06)
+
+F2.1 through F2.4 are complete. The Phase 2 gate passed.
+Final reviews m2_2 and m2_3 approved the source. Both challengers approved it.
+Auditor m2_1 returned CLEAN and approved the Phase 2 completion claim.
+
+- Viewport preferences are stored by workflow ID. Valid preferences restore without an initial fit override.
+- First fit and the Controls action use zoom bounds from 0.2 to 0.9 and padding of 0.2.
+- Movement ends and initialized Canvas cleanup save the current viewport.
+- Canvas remounts for each workflow ID. Successful workflow deletion clears its viewport preference.
+- Delete and Backspace use the existing React Flow key handler.
+- Connect-to-create uses the unnamed input handle. The correction removes a mismatched target ID.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit tests | 55 passed |
+| Phase 2 and related contract tests | 48 passed, 237 skipped |
+| Existing full contract suite | 283 passed, 2 unrelated Phase 3 assertions failed |
+| Real Chromium interactions | 18 passed, no page errors |
+| Independent boundary probes | 19 passed |
+| Frontend production build | Passed |
+| Wails Windows build | Passed |
+| New-file formatting | 3 files passed |
+| Diff whitespace check | Passed |
+
+The executable is at `/tmp/deskmation-phase2-build/deskmation.exe`.
+The Wails check used the successful pnpm frontend output and skipped its npm frontend step.
+The executable was not launched in Windows WebView2.
+App and Canvas retain their existing space indentation. It differs from the root tab formatter.
+Deskmation has no configured ESLint command. The root Biome linter is disabled.
+Full monorepo checks remain for CI.
+
+The two unchanged contract failures are `TC-T2-F3.1-3` and `TC-T2-F3.5-1`.
+They use local debounce and JSON examples. They do not call the changed source.
+Review these assertions during Phase 3.
+
+Evidence is in `.agents/teamwork/worker_m2/handoff.md` and the Phase 2 review, challenge, and audit directories.
+The gate record is `.agents/teamwork/orchestrator/GATE_STATUS.md`.
+Phase 3 and Phase 4 remain planned.
 
 ## EOD Handover Checkpoint (2026-11-03 17:00 EOD)
 

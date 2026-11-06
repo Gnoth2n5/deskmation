@@ -34,6 +34,7 @@ import {
   generateUniqueNodeId,
   calculateClickPosition,
 } from './editor/nodePlacement';
+import { clearWorkflowViewport } from './editor/viewportStorage';
 
 const defaultWorkflow: Workflow = {
   id: 'wf_default',
@@ -272,6 +273,7 @@ export default function App() {
         await window.go.main.App.DeleteWorkflow(id);
       }
       setWorkflows((prev) => prev.filter((w) => w.id !== id));
+      clearWorkflowViewport(id);
     } catch (err) {
       console.error('Failed to delete workflow:', err);
     }
@@ -527,7 +529,6 @@ export default function App() {
           source: pendingConnection.sourceNodeId,
           sourceHandle,
           target: newId,
-          targetHandle: 'input-0',
           animated: true,
           style: {
             stroke: getEdgeStrokeColor(outputIndex),
@@ -657,6 +658,8 @@ export default function App() {
         {/* Canvas Area: flex-1 expands to fill 100% of remaining width */}
         <div className="flex-1 flex flex-col relative h-full overflow-hidden">
           <Canvas
+            key={workflow.id}
+            workflowId={workflow.id}
             nodes={nodes}
             edges={edges}
             descriptors={descriptors}

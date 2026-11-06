@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -15,10 +15,16 @@ import {
   OnConnectStart,
   OnConnectEnd,
   NodeMouseHandler,
+  OnMove,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '../nodes/CustomNode';
 import { NodeDescriptor } from '../types/workflow';
+import {
+  DEFAULT_FIT_VIEW_OPTIONS,
+  getWorkflowViewport,
+  saveWorkflowViewport,
+} from '../editor/viewportStorage';
 
 /**
  * Standard drag-and-drop MIME type for Deskmation workflow nodes (F1.5).
@@ -36,6 +42,7 @@ export interface ConnectToCreateParams {
 }
 
 export interface CanvasProps {
+  workflowId?: string;
   nodes: Node[];
   edges: Edge[];
   descriptors?: NodeDescriptor[];
@@ -54,6 +61,7 @@ export interface CanvasProps {
  * Safely accesses useReactFlow() for coordinate projection and viewport manipulation.
  */
 export const FlowCanvas: React.FC<CanvasProps> = ({
+  workflowId,
   nodes,
   edges,
   descriptors = [],
@@ -66,7 +74,27 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
   onConnectToCreate,
   className = '',
 }) => {
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, getViewport } = useReactFlow();
+  const viewportInitialized = useRef(false);
+  const savedViewport = useMemo(
+    () => (workflowId ? getWorkflowViewport(workflowId) : null),
+    [workflowId],
+  );
+  const onMoveEnd: OnMove = useCallback(
+    (_event, viewport) => {
+      if (workflowId) saveWorkflowViewport(workflowId, viewport);
+    },
+    [workflowId],
+  );
+
+  useEffect(() => {
+    return () => {
+      // Capture the final transform if the editor closes during a pan or zoom.
+      if (workflowId && viewportInitialized.current) {
+        saveWorkflowViewport(workflowId, getViewport());
+      }
+    };
+  }, [workflowId, getViewport]);
 
   // Tracks active connection start parameters for Connect-to-Create (F1.8)
   const connectingHandleRef = useRef<{
@@ -206,10 +234,16 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
         onNodeClick={onNodeClick}
         onPaneClick={onPaneClick}
         nodeTypes={nodeTypes}
-        fitView
-        minZoom={0.2}
-        maxZoom={0.9}
-        fitViewOptions={{ minZoom: 0.2, maxZoom: 0.9, padding: 0.2 }}
+        defaultViewport={savedViewport ?? undefined}
+        fitView={!savedViewport}
+        minZoom={DEFAULT_FIT_VIEW_OPTIONS.minZoom}
+        maxZoom={DEFAULT_FIT_VIEW_OPTIONS.maxZoom}
+        fitViewOptions={DEFAULT_FIT_VIEW_OPTIONS}
+        onInit={() => {
+          viewportInitialized.current = true;
+        }}
+        onMoveEnd={onMoveEnd}
+        deleteKeyCode={['Backspace', 'Delete']}
         colorMode="dark"
         proOptions={{ hideAttribution: true }}
       >
@@ -221,6 +255,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
         />
         <Controls
           position="bottom-left"
+          fitViewOptions={DEFAULT_FIT_VIEW_OPTIONS}
           className="!bg-slate-900 !border-slate-800 !shadow-lg [&>button]:!border-slate-800 [&>button]:!bg-slate-900 [&>button]:!fill-slate-300 hover:[&>button]:!bg-slate-800"
         />
         <MiniMap

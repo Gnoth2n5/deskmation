@@ -1,5 +1,24 @@
 # Orchestrator Progress
 
+## Phase 2 resumption: 2026-11-06
+- [x] Read the previous handoff and three Phase 2 reports.
+- [x] Confirm the working tree was clean.
+- [x] Dispatch worker_m2, reviewer_m2_1, and challenger_m2_1.
+- [x] Complete F2.1 through F2.4 and focused checks.
+- [x] Complete two reviews, two challenges, and one integrity audit.
+- [x] Record the Phase 2 gate and handoff.
+- Scope ends at Phase 2. Phase 3 remains planned.
+
+### Verification evidence
+- Final unit suite: 55 passed.
+- Phase 2 and related contract filter: 48 passed.
+- Full contract suite: 283 passed, 2 unrelated Phase 3 assertions failed.
+- Browser challenge: 18 passed. Boundary challenge: 19 passed.
+- Final frontend and isolated Wails Windows builds passed.
+- Reviewer m2_2 and reviewer m2_3 approved the final source.
+- Auditor m2_1 returned CLEAN and Phase 2 APPROVE. Gate result: PASS.
+- Legacy formatting and native Windows runtime checks remain explicit limits.
+
 ## Current Status
 Last visited: 2026-11-03T09:30:00Z
 - [x] Initialized DISPATCH.md and BRIEFING.md

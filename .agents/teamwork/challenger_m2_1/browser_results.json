@@ -1,0 +1,33 @@
+{
+  "checks": [
+    "Single-node first fit clamps zoom to 0.9",
+    "First fit is captured on editor exit without a user move",
+    "Pan is saved and restored on editor reopen",
+    "Controls Fit View is saved and restored",
+    "Editor exit during an active pan captures the latest transform",
+    "Two workflow viewports remain independent",
+    "Malformed saved viewport falls back to first fit",
+    "Fifty-node first fit clamps zoom to 0.2",
+    "Delete removes a node and both incident edges",
+    "Backspace removes a node; text editing preserves selected nodes",
+    "Delete removes a selected edge and keeps both nodes",
+    "Node dragging still updates its position",
+    "Handle-to-handle connection still creates an edge",
+    "Backspace also removes a selected edge",
+    "Catalog drag-drop uses the restored viewport transform",
+    "Connect-to-create still adds and connects a node",
+    "Connect-to-create edge survives save and reopen",
+    "Successful workflow deletion clears its stored viewport"
+  ],
+  "page_errors": [],
+  "initial_viewport": {
+    "x": 281,
+    "y": 212.3,
+    "zoom": 0.9
+  },
+  "fitted_viewport": {
+    "x": 281,
+    "y": 212.3,
+    "zoom": 0.9
+  }
+}

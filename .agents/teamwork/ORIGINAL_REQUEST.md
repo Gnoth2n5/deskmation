@@ -1,5 +1,11 @@
 # Original User Request
 
+## Resumption request — 2026-11-06
+
+The user asked to continue Phase 2 after the teamwork team completed Phase 1.
+The current scope is F2.1 through F2.4.
+Keep Phase 3 and Phase 4 planned for the next request.
+
 ## Initial Request — 2026-11-03T07:41:00Z
 
 Triển khai hoàn thiện kế hoạch tối ưu hóa UI/UX Deskmation theo mô hình n8n cho môi trường production, cải thiện Canvas Editor, Right Dock, Header và chuẩn hóa button/scrollbar qua các Phase từ 0 đến 4 theo đúng thứ tự.
