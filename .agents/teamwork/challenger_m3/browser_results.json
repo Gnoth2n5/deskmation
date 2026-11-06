@@ -1,0 +1,124 @@
+[
+  {
+    "case": "header_menu_dashboard",
+    "status": "PASS",
+    "checks": [
+      "Dashboard Credentials and Settings remain accessible; Header has workflow actions",
+      "Menu supports selection, Escape, outside click, arrow/Home/End navigation, focus return, and Rename focus",
+      "Header stays within 800, 1024, and 1440 pixels with a 300-character workflow name"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "live_export_duplicate_save",
+    "status": "PASS",
+    "checks": [
+      "JSON download includes live name, added nodes, dragged positions, applied parameters, settings, and connections without saving",
+      "Duplicate persists live unsaved state under a new ID; Save succeeds and shows Saved",
+      "Real downloaded graph retains Switch outputs 0–4 and IF outputs 0–1 exactly"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "invalid_imports",
+    "status": "PASS",
+    "checks": [
+      "20 invalid imports show feedback and preserve dirty canvas plus backend state; no save calls"
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "The file is not valid JSON. Choose a workflow JSON file.",
+      "The file is not valid JSON. Choose a workflow JSON file.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow needs valid nodes with IDs, names, types, versions, positions, and parameters. Check the file and try again.",
+      "The workflow metadata is invalid. Check the ID, name, active status, settings, and dates.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices.",
+      "Node IDs must be unique. Check the file and try again.",
+      "The workflow connections are invalid. Check the node references, output slots, types, and indices."
+    ]
+  },
+  {
+    "case": "valid_imports",
+    "status": "PASS",
+    "checks": [
+      "Valid new-ID import opens the imported canvas and preserves the existing workflow",
+      "A colliding import receives a fresh ID and preserves the stored workflow",
+      "An empty workflow imports with metadata defaults and renders without page errors"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "failure_feedback",
+    "status": "PASS",
+    "checks": [
+      "Save, Duplicate, and same-ID Import backend failures give feedback, keep the dirty canvas, and never show Saved",
+      "Save blocks duplicate submissions and retains edits made while persistence is pending"
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "The workflow couldn't be duplicated. Check local storage and try again.",
+      "The workflow couldn't be imported. Your current workflow is still open. Check local storage and try again."
+    ]
+  },
+  {
+    "case": "execution_toggle",
+    "status": "PASS",
+    "checks": [
+      "Active persists live state and blocks overlapping Save/Import/Duplicate; Test sends live workflow; Stop cancels; success and failure restore Test"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "file_boundaries",
+    "status": "PASS",
+    "checks": [
+      "Cancelling the browser file chooser does not alter work or save",
+      "File.text read error gives feedback and preserves work"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "special_id_roundtrip",
+    "status": "PASS",
+    "checks": [
+      "Imported special node IDs, sparse output 4, source/target types, and target indices survive download, Save, and reopen"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "phase2_regression",
+    "status": "PASS",
+    "checks": [
+      "Phase 2 fit, pan/restore, dock collapse, Delete cleanup, and connect-to-create remain functional"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "delayed_file_read",
+    "status": "PASS",
+    "checks": [
+      "Edits made during delayed File.text are persisted as the latest draft before the imported workflow opens"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  }
+]

@@ -6,6 +6,7 @@
  */
 
 import { Edge } from '@xyflow/react';
+import { isRecord } from '../../../../packages/@n8n/utils/src/is-record';
 import { Connections, ConnectionTarget } from '../types/workflow';
 
 /**
@@ -70,11 +71,22 @@ export function serializeConnections(edges: Edge[]): Connections {
     const outputIndex = getOutputIndex(edge.sourceHandle);
     const sourceId = edge.source;
 
-    if (!connections[sourceId]) {
-      connections[sourceId] = { main: [] };
+    const sourceType = typeof edge.data?.sourceConnectionType === 'string'
+      ? edge.data.sourceConnectionType : 'main';
+    const storedTarget = edge.data?.connectionTarget;
+    const targetType = isRecord(storedTarget) && typeof storedTarget.type === 'string'
+      ? storedTarget.type : 'main';
+    const targetIndex = isRecord(storedTarget) && typeof storedTarget.index === 'number'
+      ? storedTarget.index : 0;
+    if (!Object.hasOwn(connections, sourceId)) {
+      // Imported IDs can match inherited object keys.
+      Object.defineProperty(connections, sourceId, { value: {}, enumerable: true });
     }
-
-    const sourceMain = connections[sourceId].main;
+    const sourceMap = connections[sourceId];
+    if (!Object.hasOwn(sourceMap, sourceType)) {
+      Object.defineProperty(sourceMap, sourceType, { value: [], enumerable: true });
+    }
+    const sourceMain = sourceMap[sourceType];
 
     // Mở rộng mảng bằng các mảng rỗng [] cho các slot trung gian chưa kết nối
     while (sourceMain.length <= outputIndex) {
@@ -87,15 +99,16 @@ export function serializeConnections(edges: Edge[]): Connections {
     const exists = targetList.some(
       (target: ConnectionTarget) =>
         target.node === edge.target &&
-        target.type === 'main' &&
-        target.index === 0
+        target.type === targetType &&
+        target.index === targetIndex
     );
 
     if (!exists) {
       targetList.push({
+        ...(isRecord(storedTarget) ? storedTarget : {}),
         node: edge.target,
-        type: 'main',
-        index: 0,
+        type: targetType,
+        index: targetIndex,
       });
     }
   }
@@ -114,6 +127,7 @@ export function serializeConnections(edges: Edge[]): Connections {
  */
 export function deserializeConnections(connections?: Connections | null): Edge[] {
   const edges: Edge[] = [];
+  const edgeIds = new Set<string>();
 
   if (!connections || typeof connections !== 'object') {
     return edges;
@@ -139,8 +153,15 @@ export function deserializeConnections(connections?: Connections | null): Edge[]
             return;
           }
 
+          let edgeId = `e-${sourceNode}-${outputIndex}-${target.node}${outputType === 'main' && target.type === 'main' && target.index === 0 ? '' : `-${JSON.stringify([outputType, target.type, target.index])}`}`;
+          let collision = 0;
+          while (edgeIds.has(edgeId)) {
+            edgeId = `e-${JSON.stringify([sourceNode, outputType, outputIndex, target.node, target.type, target.index, ++collision])}`;
+          }
+          edgeIds.add(edgeId);
           edges.push({
-            id: `e-${sourceNode}-${outputIndex}-${target.node}`,
+            id: edgeId,
+            data: { sourceConnectionType: outputType, connectionTarget: target },
             source: sourceNode,
             sourceHandle: `output-${outputIndex}`,
             target: target.node,

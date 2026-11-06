@@ -80,7 +80,7 @@ Every feature identified in the specification survey is enumerated here and assi
 | M0 | Phase 0: Workflow Data Preservation | F0.1, F0.2, F0.3, F0.4, F0.5 (connectionUtils, CustomNode dynamic handles, vitest setup, round-trip tests) | None | DONE |
 | M1 | Phase 1: Right Dock & Node Creator | F1.1, F1.2, F1.3, F1.4, F1.5, F1.6, F1.7, F1.8 (RightDock, NodeCreator, drag-and-drop, ReactFlowProvider, nodePlacement) | M0 | DONE |
 | M2 | Phase 2: Viewport & Canvas Interactions | F2.1, F2.2, F2.3, F2.4 (viewportStorage, clamped fitView [0.2, 0.9], restore by workflow.id, canvas interactions) | M1 | DONE (Gate PASS) |
-| M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | PLANNED |
+| M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | DONE (Gate PASS) |
 | M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | PLANNED |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
 | M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | PLANNED |
@@ -166,6 +166,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 - `deskmation/frontend/src/editor/connectionUtils.ts`: Connection serialization/deserialization helpers.
 - `deskmation/frontend/src/editor/nodePlacement.ts`: Deterministic node placement helpers.
 - `deskmation/frontend/src/editor/viewportStorage.ts`: Viewport persistence helpers.
+- `deskmation/frontend/src/editor/workflowImport.ts`: Import validation for the Deskmation workflow schema.
 - `deskmation/frontend/src/style.css`: Tailwind v4 styles and `.custom-scrollbar` class definition.
 - `deskmation/frontend/src/editor/__tests__/connectionUtils.test.ts`: Round-trip unit tests for connection preservation.
 
@@ -211,4 +212,37 @@ Review these assertions during Phase 3.
 Final evidence and report links are in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
 Read [.agents/teamwork/handoff.md](.agents/teamwork/handoff.md) to start the next phase.
 Earlier task records remain in Git at `78cf011a`.
-Phase 3 and Phase 4 remain planned.
+Phase 4 remains planned.
+
+## Phase 3 verification checkpoint (2026-11-06)
+
+F3.1 through F3.5 are complete. The Phase 3 gate passed.
+The independent review and browser challenge returned APPROVE. The integrity audit returned CLEAN and Phase 3 APPROVE.
+
+- Header contains Back, name, Active, Save, Test or Stop, and one workflow menu.
+- The menu contains Import, Export, Rename, and Duplicate. Dashboard owns global settings and credentials.
+- Import validates nodes, positions, metadata, connections, and references before any save or canvas replacement.
+- Valid imports preserve the current draft. An ID collision gets a separate workflow ID.
+- Failed saves and edits during an awaited save or file read preserve the latest draft.
+- Export and Duplicate use live canvas state. Imported connection types, target indices, and source output indices survive the round trip.
+- Removed the unused SettingsModal. Dashboard still uses CredentialsModal.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit tests | 109 passed |
+| Full simulated contract suite | 285 passed |
+| Focused Phase 3 contracts | 57 passed |
+| Real Chromium cases | 10 passed, 18 grouped checks, no page errors |
+| Formatting on new or rewritten files | 4 passed |
+| Frontend production build | Passed |
+| Wails Windows build | Passed |
+| Diff whitespace check | Passed |
+
+The two prior Phase 3 local test fixtures were corrected. Actual handler and browser tests cover their behavior.
+The Windows executable is `/tmp/deskmation-phase3-build/deskmation.exe`.
+Wails reused the successful pnpm frontend build. Native Windows WebView2 was not launched.
+Browser tests used an isolated Wails mock. Real database and execution integration checks were not run.
+Existing formatting differences remain in legacy files. Deskmation has no effective lint configuration.
+Full monorepo lint, typechecks, and tests remain for CI. Phase 4 remains planned.
+Keep only final reports and reusable checks in teamwork.
+Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).

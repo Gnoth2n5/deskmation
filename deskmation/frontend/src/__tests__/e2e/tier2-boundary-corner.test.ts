@@ -780,7 +780,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
 
     it('TC-T2-F3.1-3: rapid repeated clicks on Save button are debounced', () => {
       let saveCount = 0;
-      let lastSaveTime = 0;
+      let lastSaveTime = -Infinity;
       const debouncedSave = (time: number) => {
         if (time - lastSaveTime > 200) {
           saveCount++;
@@ -935,7 +935,7 @@ describe('Tier 2: Boundary & Corner Cases', () => {
     it('TC-T2-F3.5-1: export workflow with 0 nodes produces valid JSON with empty nodes array', () => {
       const emptyWf = { id: 'empty', name: 'Empty', nodes: [], connections: {} };
       const json = JSON.stringify(emptyWf);
-      expect(json).toContain('"nodes": []');
+      expect(JSON.parse(json).nodes).toEqual([]);
     });
 
     it('TC-T2-F3.5-2: export workflow captures live canvas state even if user never clicked Save', () => {

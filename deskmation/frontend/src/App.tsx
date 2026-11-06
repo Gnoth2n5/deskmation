@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   Node,
   Edge,
@@ -13,8 +13,6 @@ import {
 import { Header } from './components/Header';
 import { Canvas, ConnectToCreateParams } from './components/Canvas';
 import { RightDock, RightDockMode } from './components/editor/RightDock';
-import { CredentialsModal } from './components/CredentialsModal';
-import { SettingsModal } from './components/SettingsModal';
 import { DashboardLayout } from './components/dashboard/DashboardLayout';
 import {
   NodeDescriptor,
@@ -35,6 +33,7 @@ import {
   calculateClickPosition,
 } from './editor/nodePlacement';
 import { clearWorkflowViewport } from './editor/viewportStorage';
+import { isWorkflowNode, parseWorkflowImport } from './editor/workflowImport';
 
 const defaultWorkflow: Workflow = {
   id: 'wf_default',
@@ -67,17 +66,22 @@ export default function App() {
   const [currentView, setCurrentView] = useState<AppView>('dashboard');
   const [activeDashboardTab, setActiveDashboardTab] = useState<DashboardTab>('workflows');
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const workflowsRef = useRef(workflows);
+  const persistencePending = useRef(false);
+  const [isPersisting, setIsPersisting] = useState(false);
+  useEffect(() => { workflowsRef.current = workflows; }, [workflows]);
   const [workflow, setWorkflow] = useState<Workflow>(defaultWorkflow);
   const [descriptors, setDescriptors] = useState<NodeDescriptor[]>([]);
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const workflowRevision = useMemo(() => ({}), [workflow.name, workflow.active, nodes, edges]);
+  const workflowRevisionRef = useRef(workflowRevision);
+  workflowRevisionRef.current = workflowRevision;
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [rightDockMode, setRightDockMode] = useState<RightDockMode>('catalog');
   const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
-  const [isCredsModalOpen, setIsCredsModalOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Escape key cancels pending connect-to-create (TC-T2-F1.8-1)
   useEffect(() => {
@@ -189,14 +193,41 @@ export default function App() {
   const getSerializedWorkflow = useCallback((): Workflow => {
     return {
       ...workflow,
-      nodes: nodes.map((n) => ({
-        ...((n.data as any)?.nodeData || {}),
-        position: n.position,
-      })),
+      nodes: nodes.map((n) => {
+        if (!isWorkflowNode(n.data.nodeData)) {
+          throw new Error('The node data is invalid. Check the workflow before saving.');
+        }
+        return { ...n.data.nodeData, position: n.position };
+      }),
       connections: serializeConnections(edges),
       updatedAt: new Date().toISOString(),
     };
   }, [edges, nodes, workflow]);
+
+  const persistWorkflow = async (savedWorkflow: Workflow) => {
+    if (persistencePending.current) {
+      throw new Error('Wait for the current save and try again.');
+    }
+    persistencePending.current = true;
+    setIsPersisting(true);
+    try {
+      // @ts-ignore
+      if (window.go?.main?.App?.SaveWorkflow) {
+        // @ts-ignore
+        await window.go.main.App.SaveWorkflow(savedWorkflow);
+      }
+      const next = [savedWorkflow, ...workflowsRef.current.filter((item) => item.id !== savedWorkflow.id)];
+      // @ts-ignore
+      if (!window.go?.main?.App?.SaveWorkflow) {
+        localStorage.setItem('deskmation_workflows', JSON.stringify(next));
+      }
+      workflowsRef.current = next;
+      setWorkflows(next);
+    } finally {
+      persistencePending.current = false;
+      setIsPersisting(false);
+    }
+  };
 
   // Open a specific workflow in Canvas Editor
   const handleOpenWorkflow = (wf: Workflow) => {
@@ -281,7 +312,7 @@ export default function App() {
 
   // Duplicate workflow
   const handleDuplicateWorkflow = async (wf: Workflow) => {
-    const cloneId = `wf_${Date.now()}`;
+    const cloneId = `wf_${crypto.randomUUID()}`;
     const clone: Workflow = {
       ...wf,
       id: cloneId,
@@ -292,14 +323,9 @@ export default function App() {
     };
 
     try {
-      // @ts-ignore
-      if (window.go?.main?.App?.SaveWorkflow) {
-        // @ts-ignore
-        await window.go.main.App.SaveWorkflow(clone);
-      }
-      setWorkflows((prev) => [clone, ...prev]);
-    } catch (err) {
-      console.error('Failed to duplicate workflow:', err);
+      await persistWorkflow(clone);
+    } catch {
+      alert("The workflow couldn't be duplicated. Check local storage and try again.");
     }
   };
 
@@ -326,37 +352,21 @@ export default function App() {
     }
   };
 
-  // Save current workflow to SQLite
+  // Save the live canvas before updating its saved metadata.
   const handleSaveWorkflow = async () => {
     const currentWf = getSerializedWorkflow();
-    setWorkflow(currentWf);
-
-    try {
-      // @ts-ignore
-      if (window.go?.main?.App?.SaveWorkflow) {
-        // @ts-ignore
-        await window.go.main.App.SaveWorkflow(currentWf);
-      } else {
-        localStorage.setItem(`wf_${currentWf.id}`, JSON.stringify(currentWf));
-      }
-      setWorkflows((prev) => {
-        const idx = prev.findIndex((w) => w.id === currentWf.id);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = currentWf;
-          return next;
-        }
-        return [currentWf, ...prev];
-      });
-    } catch (err) {
-      console.error('Error saving workflow:', err);
-    }
+    await persistWorkflow(currentWf);
+    setWorkflow((previous) => ({ ...previous, updatedAt: currentWf.updatedAt }));
   };
 
   // Return to Dashboard from Canvas Editor
   const handleBackToDashboard = async () => {
+    const revision = workflowRevisionRef.current;
     await handleSaveWorkflow();
     await refreshWorkflowsList();
+    if (revision !== workflowRevisionRef.current) {
+      throw new Error('The workflow changed during save. Save your current work before leaving.');
+    }
     setCurrentView('dashboard');
   };
 
@@ -366,37 +376,42 @@ export default function App() {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `${(exportData.name || 'workflow').toLowerCase().replace(/\s+/g, '_')}.json`);
+    downloadAnchor.setAttribute('download', `${(exportData.name || 'workflow').toLowerCase().replace(/[<>:"/\\|?*\s]+/g, '_')}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
-  // Import workflow from JSON
+  // Validate the file before saving or replacing the current canvas.
   const handleImportWorkflow = async (jsonText: string) => {
+    let imported: Workflow;
     try {
-      const parsed = JSON.parse(jsonText);
-      if (parsed.nodes && Array.isArray(parsed.nodes)) {
-        const importedId = parsed.id || `wf_${Date.now()}`;
-        const imported: Workflow = {
-          ...parsed,
-          id: importedId,
-          name: parsed.name || 'Imported Workflow',
-          updatedAt: new Date().toISOString(),
-        };
-
-        // @ts-ignore
-        if (window.go?.main?.App?.SaveWorkflow) {
-          // @ts-ignore
-          await window.go.main.App.SaveWorkflow(imported);
+      imported = parseWorkflowImport(jsonText);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'The file is invalid. Choose a workflow JSON file.');
+      return;
+    }
+    // Keep both workflows when a file uses an existing ID.
+    if (imported.id === workflow.id || workflows.some((item) => item.id === imported.id)) {
+      imported = { ...imported, id: `wf_${crypto.randomUUID()}` };
+    }
+    const revision = workflowRevisionRef.current;
+    try {
+      if (currentView === 'editor') {
+        await persistWorkflow(getSerializedWorkflow());
+        if (revision !== workflowRevisionRef.current) {
+          alert('The workflow changed during import. Save your current work and try Import again.');
+          return;
         }
-        setWorkflows((prev) => [imported, ...prev]);
-        handleOpenWorkflow(imported);
-      } else {
-        alert('Invalid JSON: missing nodes array.');
       }
-    } catch (err: any) {
-      alert('Failed to parse JSON file: ' + err.message);
+      await persistWorkflow(imported);
+      if (currentView === 'editor' && revision !== workflowRevisionRef.current) {
+        alert('The workflow changed during import. Save your current work and try Import again.');
+        return;
+      }
+      handleOpenWorkflow(imported);
+    } catch {
+      alert("The workflow couldn't be imported. Your current workflow is still open. Check local storage and try again.");
     }
   };
 
@@ -549,8 +564,9 @@ export default function App() {
         // @ts-ignore
         await window.go.main.App.CancelExecution();
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Error cancelling workflow:', err);
+      throw err;
     }
   };
 
@@ -570,8 +586,7 @@ export default function App() {
     try {
       // @ts-ignore
       if (!window.go?.main?.App) {
-        console.warn('Backend not ready.');
-        return;
+        throw new Error('The execution service is unavailable.');
       }
       // @ts-ignore
       const result: ExecutionResult = await window.go.main.App.RunWorkflow(currentWf);
@@ -589,31 +604,18 @@ export default function App() {
           };
         })
       );
-    } catch (err: any) {
-      console.error('Error running workflow:', err);
+    } catch (err) {
+      setNodes((previous) => previous.map((node) => ({ ...node, data: { ...node.data, status: undefined } })));
+      throw err;
     } finally {
       setIsRunning(false);
     }
   };
 
   const handleToggleActiveInEditor = async () => {
-    const nextActive = !workflow.active;
-    const updated = {
-      ...getSerializedWorkflow(),
-      active: nextActive,
-      updatedAt: new Date().toISOString(),
-    };
-    setWorkflow(updated);
-    setWorkflows((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-    try {
-      // @ts-ignore
-      if (window.go?.main?.App?.SaveWorkflow) {
-        // @ts-ignore
-        await window.go.main.App.SaveWorkflow(updated);
-      }
-    } catch (err) {
-      console.error('Error toggling active:', err);
-    }
+    const updated = { ...getSerializedWorkflow(), active: !workflow.active };
+    await persistWorkflow(updated);
+    setWorkflow((previous) => ({ ...previous, active: updated.active, updatedAt: updated.updatedAt }));
   };
 
   // Render Dashboard View (Default entry screen)
@@ -640,18 +642,19 @@ export default function App() {
     <div className="flex flex-col w-screen h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
       <Header
         workflowName={workflow.name}
+        workflowRevision={workflowRevision}
         isActive={workflow.active}
+        isPersisting={isPersisting}
         onNameChange={(name) => setWorkflow((w) => ({ ...w, name }))}
         onToggleActive={handleToggleActiveInEditor}
         onRun={handleRunWorkflow}
         onCancelRun={handleCancelWorkflow}
         onSave={handleSaveWorkflow}
-        onOpenCredentials={() => setIsCredsModalOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
         onBackToDashboard={handleBackToDashboard}
         isRunning={isRunning}
         onExport={() => handleExportWorkflow()}
         onImport={handleImportWorkflow}
+        onDuplicate={() => handleDuplicateWorkflow(getSerializedWorkflow())}
       />
 
       <div className="flex flex-1 w-full h-[calc(100vh-3.5rem)] relative overflow-hidden">
@@ -670,18 +673,6 @@ export default function App() {
             onPaneClick={handlePaneClick}
             onAddNode={handleAddNode}
             onConnectToCreate={handleConnectToCreate}
-          />
-
-          {/* Credentials Manager Modal */}
-          <CredentialsModal
-            isOpen={isCredsModalOpen}
-            onClose={() => setIsCredsModalOpen(false)}
-          />
-
-          {/* Settings & Lifecycle Modal */}
-          <SettingsModal
-            isOpen={isSettingsOpen}
-            onClose={() => setIsSettingsOpen(false)}
           />
 
           {/* Execution Output Panel */}

@@ -1,5 +1,10 @@
 # Original User Request
 
+## Phase 3 request — 2026-11-06
+
+The user asked to complete Phase 3. The current scope is F3.1 through F3.5.
+Keep Phase 4 planned. Keep task records concise after the requested cleanup.
+
 ## Resumption request — 2026-11-06
 
 The user asked to continue Phase 2 after the teamwork team completed Phase 1.

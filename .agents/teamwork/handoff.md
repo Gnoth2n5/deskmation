@@ -1,28 +1,33 @@
-# Phase 2 handoff
+# Phase 3 handoff
 
-Phase 0 through Phase 2 are complete. Their gates passed.
-The Phase 2 integrity audit returned CLEAN.
+Phase 0 through Phase 3 are complete. Their gates passed.
+The Phase 3 integrity audit returned CLEAN.
 
 ## Implemented behavior
-- Store and restore the viewport by workflow ID.
-- Use zoom bounds from 0.2 to 0.9 for first fit and the Controls action.
-- Capture the current transform if the editor closes during movement.
-- Keep node and edge deletion, text input safety, drag, selection, and connection behavior.
-- Use the unnamed target handle for connect-to-create. Preserve all source output indices.
+- Header contains Back, name, Active, Save, Test or Stop, and one workflow menu.
+- Import, Export, Rename, and Duplicate belong to that menu. Global settings and credentials remain in Dashboard.
+- Validate imports before any save or canvas replacement. Preserve the current draft on failures and during delayed operations.
+- Give colliding imported workflow IDs a separate ID. Save the live draft before opening a valid import.
+- Export and Duplicate use live canvas data. Preserve connection types, target indices, special IDs, and Switch or IF output indices.
+- Keep viewport, dock, drag, connection, and deletion behavior from Phase 2.
 
 ## Next step
-Start Phase 3 from [PROJECT.md](../../PROJECT.md).
-Review the unchanged local test assertions `TC-T2-F3.1-3` and `TC-T2-F3.5-1` during that phase.
-Keep Phase 4 and final project verification planned.
+Start Phase 4 from [PROJECT.md](../../PROJECT.md) when requested.
+Standardize the shared Button and scoped scrollbars. Do not change the completed workflow behavior.
+Keep final project verification planned after Phase 4.
 
 ## Evidence and limits
-The last Phase 2 run passed 55 unit tests, 48 relevant contract cases, 18 Chromium checks, and 19 boundary probes.
+The final Phase 3 run passed 109 unit tests, 285 simulated contract cases, and 57 focused Phase 3 cases.
+Ten real Chromium cases passed 18 grouped checks. The independent reviewer checked Tab and Shift+Tab focus behavior.
 Frontend and Wails Windows builds passed.
-The full contract suite passed 283 of 285 cases. The two failures use local Phase 3 examples.
-Three new source files passed formatting. Existing App and Canvas indentation differs from the root formatter.
-The executable was not launched in Windows WebView2. Full monorepo checks were not run.
+The binary is `/tmp/deskmation-phase3-build/deskmation.exe`.
+The two previous Phase 3 local test fixtures were corrected. Actual handler and browser tests cover their behavior.
+Four new or rewritten files passed formatting. Existing legacy formatting differences remain.
+Deskmation has no effective lint configuration. Full monorepo lint, typechecks, and tests remain for CI.
+The executable was not launched in Windows WebView2. Real database and execution integration checks were not run.
 Browser evidence uses Chromium and a Vite development build with test-owned Wails mocks.
 
 See [GATE_STATUS.md](orchestrator/GATE_STATUS.md) for final reports.
-Reusable checks and run commands remain in the two challenger directories.
+Reusable checks and run commands remain in the challenger directories.
+Unit and contract logs are `/tmp/deskmation-phase3-unit.log` and `/tmp/deskmation-phase3-contract.log`.
 Completed task records and the previous EOD checkpoint remain in Git at `78cf011a`.

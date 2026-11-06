@@ -40,6 +40,8 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importRef = useRef(onImportWorkflow);
+  importRef.current = onImportWorkflow;
 
   const activeCount = useMemo(() => workflows.filter((w) => w.active).length, [workflows]);
 
@@ -56,14 +58,9 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const content = event.target?.result as string;
-      if (content) {
-        onImportWorkflow(content);
-      }
-    };
-    reader.readAsText(file);
+    void file.text().then((content) => importRef.current(content)).catch(() => {
+      alert("The file couldn't be read. Check that you can read it and choose a workflow JSON file.");
+    });
     e.target.value = '';
   };
 

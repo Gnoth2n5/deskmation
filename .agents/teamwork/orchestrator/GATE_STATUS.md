@@ -5,7 +5,7 @@
 | 0 | F0.1 through F0.5: workflow data preservation | PASS | 2026-11-03 |
 | 1 | F1.1 through F1.8: Right Dock and Node Creator | PASS | 2026-11-03 |
 | 2 | F2.1 through F2.4: viewport and Canvas interactions | PASS | 2026-11-06 |
-| 3 | Header and functional scope | PLANNED | |
+| 3 | Header and functional scope | PASS | 2026-11-06 |
 | 4 | Buttons and scrollbars | PLANNED | |
 
 ## Phase 0 and Phase 1 history
@@ -30,8 +30,30 @@ Full task records remain in Git at `78cf011a`.
 The final run passed 55 unit tests, 48 relevant contract cases, 18 real Chromium checks, and 19 boundary probes.
 Frontend and Wails Windows builds passed. New source files passed formatting.
 
-## Limits
+## Phase 2 checkpoint limits
 The full contract suite passed 283 cases and failed two unchanged Phase 3 local assertions.
 Existing App and Canvas indentation differs from the root formatter.
 Native Windows WebView2 and full monorepo checks were not run.
-Phase 3, Phase 4, and final project verification remain planned.
+These limits describe the Phase 2 checkpoint. The later Phase 3 record is below.
+
+## Phase 3 final evidence
+
+Gate result: **PASS for F3.1 through F3.5**. Integrity: **CLEAN**.
+
+| Role | Agent | Verdict | Report |
+| --- | --- | --- | --- |
+| Implementation | worker_m3 | DONE | [Implementation](../worker_m3/handoff.md) |
+| Review | reviewer_m3 | APPROVE | [Review](../reviewer_m3/review_report.md) |
+| Browser challenge | challenger_m3 | APPROVE | [Browser checks](../challenger_m3/challenge_report.md) |
+| Integrity audit | auditor_m3 | CLEAN, APPROVE | [Audit](../auditor_m3/audit_report.md) |
+
+The final frozen source passed 109 unit tests and 285 simulated contract cases.
+The focused Phase 3 contract run passed 57 cases.
+Ten real Chromium cases passed 18 grouped checks. No page errors occurred.
+The independent reviewer also checked Tab and Shift+Tab focus behavior in Chromium.
+Frontend and Wails Windows builds passed. Four new or rewritten files passed formatting.
+The two old Phase 3 contract fixtures were corrected. Production handler and browser checks cover those behaviors.
+
+Native Windows WebView2 and real database or execution integration checks were not run.
+Legacy formatter differences and the lack of effective lint configuration remain disclosed.
+Full monorepo checks remain for CI. Phase 4 and final project verification remain planned.
