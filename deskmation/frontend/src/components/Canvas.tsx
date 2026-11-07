@@ -16,6 +16,7 @@ import {
   OnConnectEnd,
   NodeMouseHandler,
   OnMove,
+  ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { CustomNode } from '../nodes/CustomNode';
@@ -53,6 +54,7 @@ export interface CanvasProps {
   onPaneClick?: () => void;
   onAddNode?: (type: string, position?: { x: number; y: number }) => void;
   onConnectToCreate?: (params: ConnectToCreateParams) => void;
+  onInit?: (instance: ReactFlowInstance) => void;
   className?: string;
 }
 
@@ -72,6 +74,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
   onPaneClick,
   onAddNode,
   onConnectToCreate,
+  onInit,
   className = '',
 }) => {
   const { screenToFlowPosition, getViewport } = useReactFlow();
@@ -123,13 +126,8 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
         return;
       }
 
-      // Validate nodeType against available descriptors (if descriptors provided)
-      if (descriptors && descriptors.length > 0) {
-        const descriptor = descriptors.find((d) => d.type === nodeType);
-        if (!descriptor) {
-          console.warn(`[Canvas] Rejected dropped node of unknown type: "${nodeType}"`);
-          return;
-        }
+      if (!descriptors.some((descriptor) => descriptor.type === nodeType)) {
+        return;
       }
 
       // Translate viewport screen coordinates to Flow canvas coordinates
@@ -167,7 +165,8 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
       }
 
       const connecting = connectingHandleRef.current;
-      if (!connecting || !connecting.nodeId) {
+      if (!connecting || connecting.handleType !== 'source' || !connecting.nodeId ||
+        !nodes.some((node) => node.id === connecting.nodeId)) {
         connectingHandleRef.current = null;
         return;
       }
@@ -214,7 +213,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
 
       connectingHandleRef.current = null;
     },
-    [screenToFlowPosition, onConnectToCreate]
+    [nodes, screenToFlowPosition, onConnectToCreate]
   );
 
   return (
@@ -239,8 +238,9 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
         minZoom={DEFAULT_FIT_VIEW_OPTIONS.minZoom}
         maxZoom={DEFAULT_FIT_VIEW_OPTIONS.maxZoom}
         fitViewOptions={DEFAULT_FIT_VIEW_OPTIONS}
-        onInit={() => {
+        onInit={(instance) => {
           viewportInitialized.current = true;
+          onInit?.(instance);
         }}
         onMoveEnd={onMoveEnd}
         deleteKeyCode={['Backspace', 'Delete']}

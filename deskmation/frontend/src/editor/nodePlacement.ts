@@ -53,25 +53,19 @@ export function generateUniqueNodeId(existingNodes: Node[] = [], prefix: string 
     (existingNodes || []).map((n) => n?.id).filter((id): id is string => typeof id === 'string')
   );
 
-  let maxIndex = 0;
-  const regex = new RegExp(`^${cleanPrefix}_(\\d+)$`);
+  let maxIndex = 0n;
+  const idPrefix = `${cleanPrefix}_`;
 
   for (const id of existingIds) {
-    const match = id.match(regex);
-    if (match) {
-      const num = parseInt(match[1], 10);
-      if (Number.isSafeInteger(num) && num > maxIndex) {
-        maxIndex = num;
-      }
+    if (!id.startsWith(idPrefix)) continue;
+    const suffix = id.slice(idPrefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const index = BigInt(suffix);
+      if (index > maxIndex) maxIndex = index;
     }
   }
 
-  let nextIndex = Math.max(1, maxIndex + 1);
-  while (existingIds.has(`${cleanPrefix}_${nextIndex}`)) {
-    nextIndex++;
-  }
-
-  return `${cleanPrefix}_${nextIndex}`;
+  return `${cleanPrefix}_${maxIndex + 1n}`;
 }
 
 /**
@@ -111,11 +105,14 @@ export function calculateClickPosition(
     // Nếu đã có node tại (baseX, baseY), tạo nhánh lệch dọc theo trục Y
     let branchStep = 1;
     let candidateY = baseY + branchStep * VERTICAL_BRANCH_OFFSET;
-    while (isPositionOccupied(baseX, candidateY, safeNodes) && branchStep < 100) {
+    while (isPositionOccupied(baseX, candidateY, safeNodes) && branchStep <= safeNodes.length) {
       branchStep++;
       candidateY = baseY + branchStep * VERTICAL_BRANCH_OFFSET;
     }
 
+    if (isPositionOccupied(baseX, candidateY, safeNodes)) {
+      return calculateClickPosition(safeNodes, null, viewportCenter);
+    }
     return { x: baseX, y: candidateY };
   }
 
@@ -141,11 +138,15 @@ export function calculateClickPosition(
   let candidateX = centerX + cascadeStep * CASCADE_STEP;
   let candidateY = centerY + cascadeStep * CASCADE_STEP;
 
-  while (isPositionOccupied(candidateX, candidateY, safeNodes) && cascadeStep < 100) {
+  while (isPositionOccupied(candidateX, candidateY, safeNodes) && cascadeStep <= safeNodes.length) {
     cascadeStep++;
     candidateX = centerX + cascadeStep * CASCADE_STEP;
     candidateY = centerY + cascadeStep * CASCADE_STEP;
   }
 
+  // Fall back if large coordinates prevent a distinct floating-point step.
+  if (isPositionOccupied(candidateX, candidateY, safeNodes)) {
+    return calculateClickPosition(safeNodes, null);
+  }
   return { x: candidateX, y: candidateY };
 }

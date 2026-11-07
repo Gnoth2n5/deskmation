@@ -10,6 +10,7 @@ import {
   OnEdgesChange,
   OnConnect,
   NodeMouseHandler,
+  ReactFlowInstance,
 } from '@xyflow/react';
 import { Header } from './components/Header';
 import { Canvas, ConnectToCreateParams } from './components/Canvas';
@@ -83,6 +84,8 @@ export default function App() {
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [rightDockMode, setRightDockMode] = useState<RightDockMode>('catalog');
   const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const flowRef = useRef<ReactFlowInstance | null>(null);
 
   // Escape key cancels pending connect-to-create (TC-T2-F1.8-1)
   useEffect(() => {
@@ -232,6 +235,7 @@ export default function App() {
 
   // Open a specific workflow in Canvas Editor
   const handleOpenWorkflow = (wf: Workflow) => {
+    flowRef.current = null;
     setWorkflow(wf);
     loadWorkflowToCanvas(wf);
     setSelectedNode(null);
@@ -418,8 +422,17 @@ export default function App() {
 
   // Canvas change handlers
   const onNodesChange: OnNodesChange = useCallback(
-    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
-    []
+    (changes) => {
+      setNodes((nds) => applyNodeChanges(changes, nds));
+      if (changes.some((change) => change.type === 'remove' && change.id === selectedNode?.id)) {
+        setSelectedNode(null);
+        setRightDockMode('catalog');
+      }
+      if (changes.some((change) => change.type === 'remove' && change.id === pendingConnection?.sourceNodeId)) {
+        setPendingConnection(null);
+      }
+    },
+    [selectedNode, pendingConnection]
   );
 
   const onEdgesChange: OnEdgesChange = useCallback(
@@ -448,8 +461,9 @@ export default function App() {
   );
 
   const onNodeClick: NodeMouseHandler = useCallback((_event, node) => {
-    const nodeData = (node.data as any)?.nodeData;
-    if (nodeData) {
+    const nodeData = node.data.nodeData;
+    if (isWorkflowNode(nodeData)) {
+      setPendingConnection(null);
       setSelectedNode(nodeData);
       setRightDockMode('details');
     }
@@ -502,13 +516,20 @@ export default function App() {
     (nodeType: string, position?: { x: number; y: number }) => {
       const desc = descriptors.find((d) => d.type === nodeType);
       const newId = generateUniqueNodeId(nodes, 'node');
+      const pending = pendingConnection && nodes.some((node) => node.id === pendingConnection.sourceNodeId)
+        ? pendingConnection : null;
 
       let finalPos = position;
-      if (!finalPos && pendingConnection) {
-        finalPos = pendingConnection.position;
+      if (!finalPos && pending) {
+        finalPos = pending.position;
       }
       if (!finalPos) {
-        finalPos = calculateClickPosition(nodes, selectedNode);
+        const bounds = canvasRef.current?.getBoundingClientRect();
+        const center = bounds && flowRef.current?.screenToFlowPosition({
+          x: bounds.left + bounds.width / 2,
+          y: bounds.top + bounds.height / 2,
+        });
+        finalPos = calculateClickPosition(nodes, selectedNode, center || undefined);
       }
 
       const newNodeData: WorkflowNode = {
@@ -537,12 +558,12 @@ export default function App() {
       }));
 
       // Auto-wire edge if initiated from Connect-to-Create (F1.8)
-      if (pendingConnection) {
-        const sourceHandle = pendingConnection.sourceHandleId || 'output-0';
+      if (pending) {
+        const sourceHandle = pending.sourceHandleId || 'output-0';
         const outputIndex = getOutputIndex(sourceHandle);
         const newEdge: Edge = {
-          id: `e-${pendingConnection.sourceNodeId}-${outputIndex}-${newId}`,
-          source: pendingConnection.sourceNodeId,
+          id: `e-${pending.sourceNodeId}-${outputIndex}-${newId}`,
+          source: pending.sourceNodeId,
           sourceHandle,
           target: newId,
           animated: true,
@@ -552,8 +573,8 @@ export default function App() {
           },
         };
         setEdges((prev) => [...prev, newEdge]);
-        setPendingConnection(null);
       }
+      setPendingConnection(null);
     },
     [descriptors, nodes, selectedNode, pendingConnection]
   );
@@ -660,7 +681,7 @@ export default function App() {
 
       <div className="flex flex-1 w-full h-[calc(100vh-3.5rem)] relative overflow-hidden">
         {/* Canvas Area: flex-1 expands to fill 100% of remaining width */}
-        <div className="flex-1 flex flex-col relative h-full overflow-hidden">
+        <div ref={canvasRef} className="flex-1 flex flex-col relative h-full overflow-hidden">
           <Canvas
             key={workflow.id}
             workflowId={workflow.id}
@@ -674,6 +695,7 @@ export default function App() {
             onPaneClick={handlePaneClick}
             onAddNode={handleAddNode}
             onConnectToCreate={handleConnectToCreate}
+            onInit={(instance) => { flowRef.current = instance; }}
           />
 
           {/* Execution Output Panel */}
@@ -715,7 +737,10 @@ export default function App() {
           selectedNode={selectedNode}
           descriptors={descriptors}
           nodeResult={executionResult?.nodeResults?.[selectedNode?.id || '']}
-          onModeChange={setRightDockMode}
+          onModeChange={(mode) => {
+            setRightDockMode(mode);
+            if (mode !== 'catalog') setPendingConnection(null);
+          }}
           onAddNode={handleAddNode}
           onCloseDetails={handleCloseDetails}
           onUpdateNode={handleUpdateNode}

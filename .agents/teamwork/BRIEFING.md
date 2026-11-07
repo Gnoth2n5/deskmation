@@ -2,7 +2,7 @@
 
 ## Scope
 Continue the Deskmation UI/UX plan in PROJECT.md.
-Phase 0 through Phase 4 passed their gates. M5 final project verification remains planned.
+Phase 0 through Phase 4 passed their gates. M5 final project verification is in progress.
 
 ## Constraints
 - Complete the phases in order.

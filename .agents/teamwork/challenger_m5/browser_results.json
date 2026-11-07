@@ -1,0 +1,525 @@
+[
+  {
+    "case": "click_after_pan",
+    "status": "PASS",
+    "checks": [
+      "Click after a large pan and reopen creates one visible node in the current viewport."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "delete_selected_details",
+    "status": "PASS",
+    "checks": [
+      "Deleting the selected node clears Details, selection, and its edges."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "pending_source_deleted",
+    "status": "PASS",
+    "checks": [
+      "Deleting a pending source prevents orphan edges on a later Add."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "pending_cancelled_dock",
+    "status": "PASS",
+    "checks": [
+      "Escape and dock collapse cancel pending creation before a later Add."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "pending_save_edits",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 129, in pending_save_edits\n    node_element(page, \"b\").click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "diverse_roundtrips",
+    "status": "PASS",
+    "checks": [
+      "Three diverse workflow/node IDs, names, unknown node types, credentials, and sparse typed outputs survive repeated Import, Export, Duplicate, Save, and reopen."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "placement_drop_and_keyboard",
+    "status": "PASS",
+    "checks": [
+      "Name, description, and type searches, empty Enter, Escape, repeated keyboard Add, three projected zoom/pan drops, and invalid/outside drops preserve the catalog and graph."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "multi_selection_cleanup",
+    "status": "PASS",
+    "checks": [
+      "Ctrl multi-selection and Backspace remove both nodes and four incident edges; Fit View remains clamped."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "storage_failures",
+    "status": "PASS",
+    "checks": [
+      "Quota errors in browser fallback Save, Duplicate, Import, Back, and viewport persistence retain work and keep editing usable."
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "The workflow couldn't be duplicated. Check local storage and try again.",
+      "The workflow couldn't be imported. Your current workflow is still open. Check local storage and try again."
+    ]
+  },
+  {
+    "case": "settings_scroll_and_actions",
+    "status": "PASS",
+    "checks": [
+      {
+        "scroll": "Application settings",
+        "height": 500,
+        "total": 772,
+        "width": 784,
+        "wheel": 272,
+        "PageDown": 272,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "buttons": "Global settings",
+        "count": 11,
+        "heights": [
+          32,
+          36
+        ]
+      },
+      "Application settings scrolls by wheel, PageDown, and ArrowDown. Autostart blocks pending writes; notification, full export, minimize, and quit call only test-owned methods."
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "Are you sure you want to completely exit Deskmation and stop background triggers?"
+    ]
+  },
+  {
+    "case": "empty_catalog_drop",
+    "status": "PASS",
+    "checks": [
+      "The loading catalog rejects unknown drops without changing previous work."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "edge_connect_delete",
+    "status": "PASS",
+    "checks": [
+      "A real edge pointer selection and Delete clear only the edge. Handle-to-handle drag restores the connection."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "catalog_handles_and_arrows",
+    "status": "PASS",
+    "checks": [
+      "IF and Switch expose descriptor output IDs and labels. Catalog search starts focused, category counts match real cards, arrows/Enter add the filtered node, and Escape clears then closes."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "denied_viewport_reopen",
+    "status": "PASS",
+    "checks": [
+      "Denied viewport storage falls back to clamped fit while graph edits persist and reopen through the test backend."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "pending_file_second_actions",
+    "status": "PASS",
+    "checks": [
+      "A pending file read permits a later live Duplicate and Save without losing either workflow; completion saves the latest draft before opening the imported file."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "numeric_ids_and_repeated_add",
+    "status": "PASS",
+    "checks": [
+      "Valid imported numeric IDs above the safe integer boundary support four keyboard additions with distinct IDs and positions."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "input_handle_does_not_create",
+    "status": "PASS",
+    "checks": [
+      "Dragging an input handle to empty space leaves the collapsed dock and graph intact; a later Add creates no pending edge."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "header_menu_dashboard",
+    "status": "PASS",
+    "checks": [
+      "Dashboard Credentials and Settings remain accessible; Header has workflow actions",
+      "Menu supports selection, Escape, outside click, arrow/Home/End navigation, focus return, and Rename focus",
+      "Header stays within 800, 1024, and 1440 pixels with a 300-character workflow name"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "live_export_duplicate_save",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 197, in live_export_duplicate_save\n    added_id = live_edit(page)\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "invalid_imports",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 232, in invalid_imports\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "valid_imports",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 267, in valid_imports\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "failure_feedback",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 294, in failure_feedback\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "execution_toggle",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 327, in execution_toggle\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "file_boundaries",
+    "status": "PASS",
+    "checks": [
+      "Cancelling the browser file chooser does not alter work or save",
+      "File.text read error gives feedback and preserves work"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "special_id_roundtrip",
+    "status": "PASS",
+    "checks": [
+      "Imported special node IDs, sparse output 4, source/target types, and target indices survive download, Save, and reopen"
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "delayed_file_read",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 396, in delayed_file_read\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "phase2_regression",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Cancel\", exact=True)\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 437, in phase2_regression\n    page.get_by_role(\"button\", name=\"Cancel\", exact=True).click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Cancel\", exact=True)\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "header_layout_menu",
+    "status": "PASS",
+    "checks": [
+      "Dashboard Credentials and Settings remain accessible; Header has workflow actions",
+      "Menu supports selection, Escape, outside click, arrow/Home/End navigation, focus return, and Rename focus",
+      "Header stays within 800, 1024, and 1440 pixels with a 300-character workflow name",
+      {
+        "buttons": "Header",
+        "count": 5,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Workflow menu",
+        "count": 4,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock catalog 800",
+        "count": 1,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock details 800",
+        "count": 5,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock collapsed 800",
+        "count": 2,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock catalog 1024",
+        "count": 1,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock details 1024",
+        "count": 5,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock collapsed 1024",
+        "count": 2,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock catalog 1440",
+        "count": 1,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock details 1440",
+        "count": 5,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "buttons": "Dock collapsed 1440",
+        "count": 2,
+        "heights": [
+          32
+        ]
+      },
+      "Header menu refs retain Escape, native Tab, outside click, selection, and arrow/Home/End behavior. Controls and minimap stay outside all dock modes at 800/1024/1440."
+    ],
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "dashboard_actions",
+    "status": "PASS",
+    "checks": [
+      {
+        "buttons": "Dashboard navigation and workflow actions",
+        "count": 376,
+        "heights": [
+          32,
+          36
+        ]
+      },
+      {
+        "buttons": "Dashboard Executions",
+        "count": 73,
+        "heights": [
+          32,
+          36
+        ]
+      },
+      {
+        "buttons": "Dashboard Credentials",
+        "count": 55,
+        "heights": [
+          32,
+          36
+        ]
+      },
+      {
+        "buttons": "Dashboard Settings",
+        "count": 11,
+        "heights": [
+          32,
+          36
+        ]
+      },
+      "Dashboard nav, workflow export/duplicate/activation/delete/create call the test backend and retain shared semantic controls."
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "Are you sure you want to delete workflow \"Editable Workflow (Copy)\"?"
+    ]
+  },
+  {
+    "case": "credentials_actions",
+    "status": "PASS",
+    "checks": [
+      {
+        "buttons": "Credential modal list",
+        "count": 50,
+        "heights": [
+          32
+        ]
+      },
+      "Credential create/cancel/save/edit/delete/close work; pending Save is disabled and busy with one backend call. Inputs, type, Back, Cancel, and Close are disabled during persistence. Failure retains the editor payload, restores controls, and supports retry without false success."
+    ],
+    "page_errors": [],
+    "dialogs": [
+      "Bạn có chắc chắn muốn xóa bộ xác thực này không?"
+    ]
+  },
+  {
+    "case": "save_and_live_data",
+    "status": "FAIL",
+    "checks": [],
+    "error": "Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 462, in main\n    browser = playwright.chromium.launch(executable_path=phase3.CHROME, headless=True, args=[\"--no-sandbox\"])\n            ^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m4/browser_smoke.py\", line 442, in save_and_live_data\n    phase3.failure_feedback(page, checks)\n    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 294, in failure_feedback\n    live_edit(page)\n    ~~~~~~~~~^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m3/browser_smoke.py\", line 143, in live_edit\n    page.locator('.react-flow__node[data-id=\"b\"]').click()\n    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/sync_api/_generated.py\", line 18032, in click\n    self._sync(\n    ~~~~~~~~~~^\n        self._impl_obj.click(\n        ^^^^^^^^^^^^^^^^^^^^^\n    ...<11 lines>...\n        )\n        ^\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_sync_base.py\", line 115, in _sync\n    return task.result()\n           ~~~~~~~~~~~^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_locator.py\", line 165, in click\n    return await self._frame._click(self._selector, strict=True, **params)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_frame.py\", line 594, in _click\n    await self._channel.send(\"click\", self._timeout, locals_to_params(locals()))\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 76, in send\n    return await self._connection.wrap_api_call(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/v25050017/.local/lib/python3.14/site-packages/playwright/_impl/_connection.py\", line 632, in wrap_api_call\n    raise rewrite_error(error, f\"{parsed_st['apiName']}: {error}\") from None\nplaywright._impl._errors.TimeoutError: Locator.click: Timeout 6500ms exceeded.\nCall log:\n  - waiting for locator(\".react-flow__node[data-id=\\\"b\\\"]\")\n    - locator resolved to <div data-id=\"b\" tabindex=\"0\" role=\"group\" data-testid=\"rf__node-b\" aria-roledescription=\"node\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> intercepts pointer events\n  - retrying click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n  - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    12 × waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 border-slate-700/80 hover:border-slate-600\">…</div> from <div tabindex=\"0\" role=\"group\" data-id=\"node_1\" aria-roledescription=\"node\" data-testid=\"rf__node-node_1\" aria-describedby=\"react-flow__node-desc-1\" class=\"react-flow__node react-flow__node-custom nopan selectable draggable\">…</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n\n",
+    "page_errors": [],
+    "dialogs": []
+  },
+  {
+    "case": "dense_scrolling",
+    "status": "FAIL",
+    "checks": [
+      {
+        "last_row_reachable": "Workflow list",
+        "geometry": {
+          "top": 811,
+          "bottom": 831,
+          "parentTop": 0,
+          "parentBottom": 900
+        }
+      },
+      {
+        "scroll": "Workflow list",
+        "height": 900,
+        "total": 6237,
+        "width": 1200,
+        "wheel": 400,
+        "PageDown": 787,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "last_row_reachable": "Node catalog list",
+        "geometry": {
+          "top": 604,
+          "bottom": 624,
+          "parentTop": 180,
+          "parentBottom": 900
+        }
+      },
+      {
+        "scroll": "Node catalog list",
+        "height": 720,
+        "total": 7757,
+        "width": 319,
+        "wheel": 400,
+        "PageDown": 630,
+        "ArrowDown": 1075,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "buttons": "PropertyPanel parameters and footer",
+        "count": 5,
+        "heights": [
+          32
+        ]
+      },
+      {
+        "scroll": "Node parameters",
+        "height": 689,
+        "total": 2226,
+        "width": 383,
+        "wheel": 400,
+        "PageDown": 602,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "scroll": "Execution output JSON",
+        "height": 190,
+        "total": 80952,
+        "width": 476,
+        "wheel": 400,
+        "PageDown": 166,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "scroll": "Node output",
+        "height": 300,
+        "total": 468,
+        "width": 383,
+        "wheel": 168,
+        "PageDown": 168,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      },
+      {
+        "scroll": "Node execution logs",
+        "height": 142,
+        "total": 1509,
+        "width": 349,
+        "wheel": 400,
+        "PageDown": 124,
+        "ArrowDown": 40,
+        "scrollbarColor": "oklch(0.446 0.043 257.281) oklch(0.129 0.042 264.695)"
+      }
+    ],
+    "error": "('Node output JSON', 'ArrowRight did not scroll')",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m5/browser_smoke.py\", line 479, in main\n    test(page, checks)\n    ~~~~^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m4/browser_smoke.py\", line 413, in dense_scrolling\n    scroll_region(page, \"Node output JSON\", checks, horizontal=True)\n    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/v25050017/project/other/n8napp/n8n-app-desktop/.agents/teamwork/challenger_m4/browser_smoke.py\", line 161, in scroll_region\n    assert region.evaluate(\"el=>el.scrollLeft\") > 0, (name, \"ArrowRight did not scroll\")\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('Node output JSON', 'ArrowRight did not scroll')\n",
+    "page_errors": [],
+    "dialogs": []
+  }
+]

@@ -1,5 +1,10 @@
 # Original User Request
 
+## Final verification request — 2026-11-07
+
+The user asked to check and complete the final part.
+Complete M5 final verification and Tier 5 coverage. Keep the accepted feature scope unchanged.
+
 ## Phase 4 request — 2026-11-06
 
 The user asked to complete Phase 4. The current scope is F4.1 through F4.3.

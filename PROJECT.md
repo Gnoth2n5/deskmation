@@ -83,7 +83,7 @@ Every feature identified in the specification survey is enumerated here and assi
 | M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | DONE (Gate PASS) |
 | M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | DONE (Gate PASS) |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
-| M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | PLANNED |
+| M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | IN_PROGRESS |
 
 ---
 
@@ -246,6 +246,14 @@ Existing formatting differences remain in legacy files. Deskmation has no effect
 Full monorepo lint, typechecks, and tests remain for CI. Phase 4 remains planned.
 Keep only final reports and reusable checks in teamwork.
 Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
+
+## M5 final verification work (2026-11-07)
+
+Scope: F5.2. Run the existing suites, add meaningful Tier 5 cross-feature checks, and verify the complete accepted matrix.
+Use production browser assets for final UI regression checks where possible.
+Check backend storage and execution with test-owned data. Probe native Windows only with an isolated data profile.
+Do not run lifecycle tests against the user's real home or autostart settings.
+Keep final reports concise. Correct any reproduced defects before the final independent gate.
 
 ## Phase 4 verification checkpoint (2026-11-06)
 
