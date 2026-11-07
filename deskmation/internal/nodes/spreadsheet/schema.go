@@ -59,3 +59,18 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "filePath" {
+			Properties[i].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"sourceMode": {"path"}}}
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "sourceMode", DisplayName: "File source", Type: "options", Default: "path", Options: []model.PropertyOption{{Name: "File path", Value: "path"}, {Name: "Binary data", Value: "binary"}}},
+		model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data"},
+		model.PropertyDefinition{Name: "delimiter", DisplayName: "CSV delimiter", Type: "string", Default: ","},
+		model.PropertyDefinition{Name: "encoding", DisplayName: "CSV encoding", Type: "options", Default: "utf8", Options: []model.PropertyOption{{Name: "UTF-8", Value: "utf8"}, {Name: "UTF-8 with BOM", Value: "utf8bom"}}},
+		model.PropertyDefinition{Name: "readAsString", DisplayName: "Keep cell values as strings", Type: "boolean", Default: false, Description: "Keep identifiers, leading zeros, and original text"},
+		model.PropertyDefinition{Name: "range", DisplayName: "Excel range", Type: "string", Placeholder: "A1:D100"},
+	)
+}

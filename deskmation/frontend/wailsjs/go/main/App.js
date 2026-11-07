@@ -6,6 +6,10 @@ export function CancelExecution() {
   return window['go']['main']['App']['CancelExecution']();
 }
 
+export function ChoosePath(arg1) {
+  return window['go']['main']['App']['ChoosePath'](arg1);
+}
+
 export function ClearExecutions() {
   return window['go']['main']['App']['ClearExecutions']();
 }
@@ -62,8 +66,16 @@ export function ListWorkflows() {
   return window['go']['main']['App']['ListWorkflows']();
 }
 
+export function ListenForTrigger(arg1) {
+  return window['go']['main']['App']['ListenForTrigger'](arg1);
+}
+
 export function Notify(arg1, arg2) {
   return window['go']['main']['App']['Notify'](arg1, arg2);
+}
+
+export function OpenBinaryFile(arg1) {
+  return window['go']['main']['App']['OpenBinaryFile'](arg1);
 }
 
 export function QuitApp() {
@@ -76,6 +88,10 @@ export function RunNode(arg1) {
 
 export function RunWorkflow(arg1) {
   return window['go']['main']['App']['RunWorkflow'](arg1);
+}
+
+export function RunWorkflowWithRequest(arg1, arg2) {
+  return window['go']['main']['App']['RunWorkflowWithRequest'](arg1, arg2);
 }
 
 export function SaveCredential(arg1) {

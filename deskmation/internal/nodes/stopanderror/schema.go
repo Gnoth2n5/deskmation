@@ -15,3 +15,7 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	Properties[0].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"errorType": {"message"}}}
+	Properties = append(Properties, model.PropertyDefinition{Name: "errorType", DisplayName: "Error type", Type: "options", Default: "message", Options: []model.PropertyOption{{Name: "Message", Value: "message"}, {Name: "Error object", Value: "object"}}}, model.PropertyDefinition{Name: "errorObject", DisplayName: "Error object", Type: "json", Default: "{\"message\":\"Workflow stopped\"}", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"errorType": {"object"}}}})
+}

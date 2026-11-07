@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
@@ -34,7 +36,7 @@ func parseCellValue(s string) interface{} {
 }
 
 // Execute thực hiện đọc hoặc ghi tệp Excel/CSV
-func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	operation, _ := node.Parameters["operation"].(string)
 	rawPath, _ := node.Parameters["filePath"].(string)
 	format, _ := node.Parameters["fileFormat"].(string)
@@ -54,6 +56,33 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 	filePath, _ := expr.EvaluateString(rawPath, currentItem, inputItems, execCtx)
 	filePath = strings.TrimSpace(filePath)
+	sourceMode, _ := node.Parameters["sourceMode"].(string)
+	if sourceMode == "binary" {
+		field, _ := node.Parameters["binaryProperty"].(string)
+		if field == "" {
+			field = "data"
+		}
+		if operation == "readFromFile" {
+			filePath = currentItem.Binary[field].FilePath
+		} else {
+			extension := ".xlsx"
+			if format == "csv" {
+				extension = ".csv"
+			}
+			filePath = filepath.Join(model.GetBinaryTempDir(), fmt.Sprintf("spreadsheet_%d%s", time.Now().UnixNano(), extension))
+		}
+	}
+	asString, _ := node.Parameters["readAsString"].(bool)
+	delimiter, _ := node.Parameters["delimiter"].(string)
+	if delimiter == "" {
+		delimiter = ","
+	}
+	if len([]rune(delimiter)) != 1 {
+		return nil, fmt.Errorf("CSV delimiter must contain one character")
+	}
+	encoding, _ := node.Parameters["encoding"].(string)
+	rangeValue, _ := node.Parameters["range"].(string)
+
 	if filePath == "" {
 		return nil, fmt.Errorf("filePath is required")
 	}
@@ -63,13 +92,13 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	switch operation {
 	case "readFromFile":
 		if isCSV {
-			items, err := readCSV(filePath, headerRow)
+			items, err := readCSV(ctx, filePath, headerRow, []rune(delimiter)[0], asString)
 			if err != nil {
 				return nil, err
 			}
 			return [][]model.Item{items}, nil
 		}
-		items, err := readExcel(filePath, sheetName, headerRow)
+		items, err := readExcel(filePath, sheetName, headerRow, asString, rangeValue)
 		if err != nil {
 			return nil, err
 		}
@@ -80,13 +109,17 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 			return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
 		}
 		if isCSV {
-			if err := writeCSV(filePath, inputItems); err != nil {
+			if err := writeCSV(ctx, filePath, inputItems, []rune(delimiter)[0], encoding); err != nil {
 				return nil, err
 			}
 		} else {
-			if err := writeExcel(filePath, sheetName, inputItems); err != nil {
+			if err := writeExcel(ctx, filePath, sheetName, inputItems); err != nil {
 				return nil, err
 			}
+		}
+		info, err := os.Stat(filePath)
+		if err != nil {
+			return nil, err
 		}
 		return [][]model.Item{{{
 			JSON: map[string]interface{}{
@@ -94,6 +127,7 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 				"filePath":    filePath,
 				"rowsWritten": len(inputItems),
 			},
+			Binary: map[string]model.BinaryData{"data": {FileName: filepath.Base(filePath), FilePath: filePath, FileSize: info.Size()}},
 		}}}, nil
 
 	default:
@@ -101,24 +135,47 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	}
 }
 
-func readCSV(filePath string, headerRow int) ([]model.Item, error) {
-	f, err := os.Open(filePath)
+func readCSV(ctx context.Context, filePath string, headerRow int, delimiter rune, asString bool) ([]model.Item, error) {
+	file, err := os.Open(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
+		return nil, err
 	}
-	defer f.Close()
-
-	r := csv.NewReader(f)
-	r.FieldsPerRecord = -1 // Allow variable columns
-	records, err := r.ReadAll()
-	if err != nil {
-		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
+	defer file.Close()
+	reader := csv.NewReader(file)
+	reader.Comma = delimiter
+	reader.FieldsPerRecord = -1
+	var headers []string
+	output := []model.Item{}
+	row := 0
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		record, err := reader.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		row++
+		if row < headerRow {
+			continue
+		}
+		if row == headerRow {
+			headers = record
+			continue
+		}
+		items, err := rowsToItems([][]string{headers, record}, 1, asString)
+		if err != nil {
+			return nil, err
+		}
+		output = append(output, items...)
 	}
-
-	return rowsToItems(records, headerRow)
+	return output, nil
 }
 
-func readExcel(filePath string, sheetName string, headerRow int) ([]model.Item, error) {
+func readExcel(filePath string, sheetName string, headerRow int, asString bool, cellRange string) ([]model.Item, error) {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
@@ -147,10 +204,41 @@ func readExcel(filePath string, sheetName string, headerRow int) ([]model.Item, 
 		return nil, fmt.Errorf("Spreadsheet operation failed: %s %w", targetSheet, err)
 	}
 
-	return rowsToItems(rows, headerRow)
+	if cellRange != "" {
+		parts := strings.Split(cellRange, ":")
+		if len(parts) != 2 {
+			return nil, fmt.Errorf("Range must use A1:D100 notation")
+		}
+		firstColumn, firstRow, err := excelize.CellNameToCoordinates(parts[0])
+		if err != nil {
+			return nil, err
+		}
+		lastColumn, lastRow, err := excelize.CellNameToCoordinates(parts[1])
+		if err != nil {
+			return nil, err
+		}
+		if firstRow > lastRow || firstColumn > lastColumn {
+			return nil, fmt.Errorf("Range ends before it starts")
+		}
+		selected := [][]string{}
+		for index := firstRow - 1; index < len(rows) && index < lastRow; index++ {
+			line := []string{}
+			for column := firstColumn - 1; column < lastColumn; column++ {
+				value := ""
+				if column < len(rows[index]) {
+					value = rows[index][column]
+				}
+				line = append(line, value)
+			}
+			selected = append(selected, line)
+		}
+		rows = selected
+		headerRow = 1
+	}
+	return rowsToItems(rows, headerRow, asString)
 }
 
-func rowsToItems(rows [][]string, headerRow int) ([]model.Item, error) {
+func rowsToItems(rows [][]string, headerRow int, asString bool) ([]model.Item, error) {
 	headerIdx := headerRow - 1
 	if headerIdx < 0 || headerIdx >= len(rows) {
 		return []model.Item{}, nil
@@ -179,7 +267,11 @@ func rowsToItems(rows [][]string, headerRow int) ([]model.Item, error) {
 				if cellVal != "" {
 					hasData = true
 				}
-				itemJSON[colName] = parseCellValue(cellVal)
+				if asString {
+					itemJSON[colName] = cellVal
+				} else {
+					itemJSON[colName] = parseCellValue(cellVal)
+				}
 			} else {
 				itemJSON[colName] = ""
 			}
@@ -207,39 +299,39 @@ func collectHeaders(items []model.Item) []string {
 	return headers
 }
 
-func writeCSV(filePath string, items []model.Item) error {
-	f, err := os.Create(filePath)
-	if err != nil {
-		return fmt.Errorf("Spreadsheet operation failed: %w", err)
-	}
-	defer f.Close()
-
-	w := csv.NewWriter(f)
-
-	headers := collectHeaders(items)
-	if err := w.Write(headers); err != nil {
-		return err
-	}
-
-	for _, item := range items {
-		row := make([]string, len(headers))
-		for i, h := range headers {
-			if v, ok := item.JSON[h]; ok && v != nil {
-				row[i] = fmt.Sprintf("%v", v)
-			} else {
-				row[i] = ""
+func writeCSV(ctx context.Context, path string, items []model.Item, delimiter rune, encoding string) error {
+	return nodePkg.WriteFile(ctx, path, 0644, func(writer io.Writer) error {
+		if encoding == "utf8bom" {
+			if _, err := writer.Write([]byte{0xef, 0xbb, 0xbf}); err != nil {
+				return err
 			}
 		}
-		if err := w.Write(row); err != nil {
+		output := csv.NewWriter(writer)
+		output.Comma = delimiter
+		headers := collectHeaders(items)
+		if err := output.Write(headers); err != nil {
 			return err
 		}
-	}
-
-	w.Flush()
-	return w.Error()
+		for _, item := range items {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			row := make([]string, len(headers))
+			for index, key := range headers {
+				if item.JSON[key] != nil {
+					row[index] = fmt.Sprint(item.JSON[key])
+				}
+			}
+			if err := output.Write(row); err != nil {
+				return err
+			}
+		}
+		output.Flush()
+		return output.Error()
+	})
 }
 
-func writeExcel(filePath string, sheetName string, items []model.Item) error {
+func writeExcel(ctx context.Context, filePath string, sheetName string, items []model.Item) error {
 	f := excelize.NewFile()
 	defer f.Close()
 
@@ -277,5 +369,24 @@ func writeExcel(filePath string, sheetName string, items []model.Item) error {
 		}
 	}
 
-	return f.SaveAs(filePath)
+	return nodePkg.WriteFile(ctx, filePath, 0644, func(writer io.Writer) error { return f.Write(writer) })
+}
+
+func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, current *model.Node, input []model.Item) ([][]model.Item, error) {
+	mode, _ := current.Parameters["sourceMode"].(string)
+	operation, _ := current.Parameters["operation"].(string)
+	if mode != "binary" || operation != "readFromFile" || len(input) < 2 {
+		return n.executeOne(ctx, execCtx, current, input)
+	}
+	output := []model.Item{}
+	for _, item := range input {
+		rows, err := n.executeOne(ctx, execCtx, current, []model.Item{item})
+		if err != nil {
+			return [][]model.Item{output}, err
+		}
+		if len(rows) > 0 {
+			output = append(output, rows[0]...)
+		}
+	}
+	return [][]model.Item{output}, nil
 }

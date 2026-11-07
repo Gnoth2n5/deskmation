@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"time"
@@ -389,6 +390,10 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 				}
 			}
 			for attempt := 0; attempt < attempts; attempt++ {
+				if cancellation := ctx.Err(); cancellation != nil {
+					err = cancellation
+					break
+				}
 				result.Data, err = handler.Execute(ctx, execCtx, &current, input)
 				if err == nil || ctx.Err() != nil {
 					break
@@ -422,6 +427,10 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 	if err != nil {
 		result.Status = "error"
 		result.Error = err.Error()
+		var structured *model.NodeErrorData
+		if errors.As(err, &structured) {
+			result.ErrorData = structured.Data
+		}
 		if ctx.Err() != nil {
 			result.Status = "cancelled"
 		}

@@ -311,8 +311,10 @@ export namespace model {
 	    status: string;
 	    executionTime: number;
 	    data: Item[][];
+	    errorData?: Record<string, any>;
 	    logs?: string[];
 	    error?: string;
+	    outputNames?: string[];
 	    inputData: Item[];
 	    inputSources?: InputSource[];
 	    pinned?: boolean;
@@ -328,8 +330,10 @@ export namespace model {
 	        this.status = source["status"];
 	        this.executionTime = source["executionTime"];
 	        this.data = this.convertValues(source["data"], Item);
+	        this.errorData = source["errorData"];
 	        this.logs = source["logs"];
 	        this.error = source["error"];
+	        this.outputNames = source["outputNames"];
 	        this.inputData = this.convertValues(source["inputData"], Item);
 	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
 	        this.pinned = source["pinned"];
@@ -567,6 +571,9 @@ export namespace model {
 	    inputData: Item[];
 	    runPrevious: boolean;
 	    requestId: string;
+	    sourceExecutionId?: string;
+	    previousOutputs?: Record<string, Array<Array<Item>>>;
+	    inputSources?: InputSource[];
 	
 	    static createFrom(source: any = {}) {
 	        return new NodeExecutionRequest(source);
@@ -579,6 +586,9 @@ export namespace model {
 	        this.inputData = this.convertValues(source["inputData"], Item);
 	        this.runPrevious = source["runPrevious"];
 	        this.requestId = source["requestId"];
+	        this.sourceExecutionId = source["sourceExecutionId"];
+	        this.previousOutputs = this.convertValues(source["previousOutputs"], Array<Array<Item>>, true);
+	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -616,6 +626,7 @@ export namespace node {
 	    icon: string;
 	    outputs: string[];
 	    supportedCredentials: string[];
+	    defaultVersion?: number;
 	    properties: model.PropertyDefinition[];
 	
 	    static createFrom(source: any = {}) {
@@ -631,6 +642,7 @@ export namespace node {
 	        this.icon = source["icon"];
 	        this.outputs = source["outputs"];
 	        this.supportedCredentials = source["supportedCredentials"];
+	        this.defaultVersion = source["defaultVersion"];
 	        this.properties = this.convertValues(source["properties"], model.PropertyDefinition);
 	    }
 	

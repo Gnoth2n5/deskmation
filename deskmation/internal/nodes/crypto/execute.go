@@ -7,10 +7,12 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/sha512"
+	nodeutil "deskmation/internal/node"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"hash"
+	"os"
 	"strings"
 
 	"deskmation/internal/expr"
@@ -53,7 +55,51 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		valStr, _ := expr.EvaluateString(rawVal, item, itemsToProcess, execCtx)
+		valStr, err := expr.EvaluateString(rawVal, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		if useBinary, _ := node.Parameters["binaryData"].(bool); useBinary {
+			field, _ := node.Parameters["binaryProperty"].(string)
+			if field == "" {
+				field = "data"
+			}
+			file, err := os.Open(item.Binary[field].FilePath)
+			if err != nil {
+				return nil, err
+			}
+			hasher, err := getHasher(algorithm)
+			if err != nil {
+				file.Close()
+				return nil, err
+			}
+			digest := hasher()
+			if action == "hmac" {
+				digest = hmac.New(hasher, []byte(rawSecret))
+			}
+			_, err = nodeutil.CopyContext(ctx, digest, file)
+			file.Close()
+			if err != nil {
+				return nil, err
+			}
+			value := hex.EncodeToString(digest.Sum(nil))
+			if encoding == "base64" {
+				value = base64.StdEncoding.EncodeToString(digest.Sum(nil))
+			}
+			fieldOut, _ := node.Parameters["outputField"].(string)
+			if fieldOut == "" {
+				fieldOut = "result"
+			}
+			data := map[string]interface{}{}
+			if keep, _ := node.Parameters["keepInput"].(bool); keep {
+				for key, value := range item.JSON {
+					data[key] = value
+				}
+			}
+			data[fieldOut] = value
+			outputItems = append(outputItems, model.Item{JSON: data, Binary: item.Binary})
+			continue
+		}
 		secretStr, _ := expr.EvaluateString(rawSecret, item, itemsToProcess, execCtx)
 
 		var resultStr string
@@ -95,14 +141,18 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 			return nil, fmt.Errorf("Operation '%s' is not supported", action)
 		}
 
-		outputItems = append(outputItems, model.Item{
-			JSON: map[string]interface{}{
-				"result":    resultStr,
-				"action":    action,
-				"algorithm": algorithm,
-				"encoding":  encoding,
-			},
-		})
+		data := map[string]interface{}{"action": action, "algorithm": algorithm, "encoding": encoding}
+		if keep, _ := node.Parameters["keepInput"].(bool); keep {
+			for key, value := range item.JSON {
+				data[key] = value
+			}
+		}
+		outputField, _ := node.Parameters["outputField"].(string)
+		if outputField == "" {
+			outputField = "result"
+		}
+		data[outputField] = resultStr
+		outputItems = append(outputItems, model.Item{JSON: data, Binary: item.Binary})
 	}
 
 	return [][]model.Item{outputItems}, nil

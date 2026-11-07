@@ -5,6 +5,8 @@ import {model} from '../models';
 
 export function CancelExecution():Promise<void>;
 
+export function ChoosePath(arg1:string):Promise<string>;
+
 export function ClearExecutions():Promise<void>;
 
 export function DeleteCredential(arg1:string):Promise<void>;
@@ -33,13 +35,19 @@ export function ListExecutions(arg1:number):Promise<Array<model.ExecutionSummary
 
 export function ListWorkflows():Promise<Array<model.Workflow>>;
 
+export function ListenForTrigger(arg1:model.NodeExecutionRequest):Promise<model.ExecutionResult>;
+
 export function Notify(arg1:string,arg2:string):Promise<void>;
+
+export function OpenBinaryFile(arg1:string):Promise<void>;
 
 export function QuitApp():Promise<void>;
 
 export function RunNode(arg1:model.NodeExecutionRequest):Promise<model.ExecutionResult>;
 
 export function RunWorkflow(arg1:model.Workflow):Promise<model.ExecutionResult>;
+
+export function RunWorkflowWithRequest(arg1:model.Workflow,arg2:string):Promise<model.ExecutionResult>;
 
 export function SaveCredential(arg1:model.Credential):Promise<void>;
 

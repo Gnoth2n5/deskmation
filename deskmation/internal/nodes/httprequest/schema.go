@@ -214,3 +214,26 @@ var Properties = []model.PropertyDefinition{
 		},
 	},
 }
+
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "method" {
+			Properties[i].Options = append(Properties[i].Options, model.PropertyOption{Name: "HEAD", Value: "HEAD"}, model.PropertyOption{Name: "OPTIONS", Value: "OPTIONS"})
+		}
+		if Properties[i].Name == "responseFormat" {
+			Properties[i].Options = append(Properties[i].Options, model.PropertyOption{Name: "Text", Value: "text"})
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "bodyContentType", DisplayName: "Body format", Type: "options", Default: "json", Options: []model.PropertyOption{{Name: "JSON", Value: "json"}, {Name: "Raw text", Value: "raw"}, {Name: "Form URL encoded", Value: "form"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"sendBody": {true}}}},
+		model.PropertyDefinition{Name: "contentType", DisplayName: "Content type", Type: "string", Default: "text/plain", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"bodyContentType": {"raw"}}}},
+		model.PropertyDefinition{Name: "timeoutMs", DisplayName: "Timeout (ms)", Type: "number", Default: 30000},
+		model.PropertyDefinition{Name: "errorOnStatus", DisplayName: "Fail on HTTP error status", Type: "boolean", Default: false},
+		model.PropertyDefinition{Name: "inputBinaryField", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"sendBinary": {true}}}},
+		model.PropertyDefinition{Name: "outputBinaryField", DisplayName: "Output binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"responseFormat": {"file"}}}},
+	)
+}
+
+func init() {
+	Properties = append(Properties, model.PropertyDefinition{Name: "itemsPath", DisplayName: "Response item field", Type: "string", Description: "Array path in the response, such as data.items"})
+}

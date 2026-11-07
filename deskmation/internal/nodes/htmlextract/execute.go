@@ -1,8 +1,12 @@
 package htmlextract
 
 import (
+	"bytes"
 	"context"
+	nodeutil "deskmation/internal/node"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 
 	"deskmation/internal/expr"
@@ -29,6 +33,9 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 				sel, _ := rMap["cssSelector"].(string)
 				attr, _ := rMap["attribute"].(string)
 				retAll, _ := rMap["returnAll"].(bool)
+				if attr == "custom" {
+					attr, _ = rMap["customAttribute"].(string)
+				}
 				if attr == "" {
 					attr = "text"
 				}
@@ -69,6 +76,34 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	for _, item := range itemsToProcess {
 		sourceHTML, _ := expr.EvaluateString(rawSource, item, itemsToProcess, execCtx)
 		sourceHTML = strings.TrimSpace(sourceHTML)
+		mode, _ := node.Parameters["sourceMode"].(string)
+		if mode == "json" {
+			field, _ := node.Parameters["dataProperty"].(string)
+			if field == "" {
+				field = "data"
+			}
+			sourceHTML, _ = expr.ExtractField(item.JSON, field).(string)
+		}
+		if mode == "binary" {
+			field, _ := node.Parameters["binaryProperty"].(string)
+			if field == "" {
+				field = "data"
+			}
+			file, err := os.Open(item.Binary[field].FilePath)
+			if err != nil {
+				return nil, err
+			}
+			var buffer bytes.Buffer
+			size, err := nodeutil.CopyContext(ctx, &buffer, io.LimitReader(file, (32<<20)+1))
+			file.Close()
+			if err != nil {
+				return nil, err
+			}
+			if size > 32<<20 {
+				return nil, fmt.Errorf("HTML file exceeds the 32 MiB limit")
+			}
+			sourceHTML = buffer.String()
+		}
 
 		// Fallback check common fields if empty
 		if sourceHTML == "" {
@@ -96,16 +131,25 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 		for _, r := range rules {
 			selection := doc.Find(r.cssSelector)
+			if selection.Length() == 0 {
+				if missing, _ := node.Parameters["missingMatch"].(string); missing == "error" {
+					return nil, fmt.Errorf("Selector %q did not match any elements", r.cssSelector)
+				}
+			}
+			trim := true
+			if value, exists := node.Parameters["trimValues"].(bool); exists {
+				trim = value
+			}
 
 			if r.returnAll {
-				var matches []string
+				matches := []string{}
 				selection.Each(func(i int, s *goquery.Selection) {
-					matches = append(matches, extractSelectionValue(s, r.attribute))
+					matches = append(matches, extractSelectionValue(s, r.attribute, trim))
 				})
 				extractedMap[r.key] = matches
 			} else {
 				if selection.Length() > 0 {
-					extractedMap[r.key] = extractSelectionValue(selection.First(), r.attribute)
+					extractedMap[r.key] = extractSelectionValue(selection.First(), r.attribute, trim)
 				} else {
 					extractedMap[r.key] = ""
 				}
@@ -121,15 +165,18 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	return [][]model.Item{outputItems}, nil
 }
 
-func extractSelectionValue(s *goquery.Selection, attr string) string {
-	switch strings.ToLower(attr) {
+func extractSelectionValue(selection *goquery.Selection, attribute string, trim bool) string {
+	value := ""
+	switch strings.ToLower(attribute) {
 	case "text":
-		return strings.TrimSpace(s.Text())
+		value = selection.Text()
 	case "html":
-		h, _ := s.Html()
-		return strings.TrimSpace(h)
+		value, _ = selection.Html()
 	default:
-		val, _ := s.Attr(attr)
-		return strings.TrimSpace(val)
+		value, _ = selection.Attr(attribute)
 	}
+	if trim {
+		value = strings.TrimSpace(value)
+	}
+	return value
 }

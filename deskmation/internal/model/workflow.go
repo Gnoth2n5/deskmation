@@ -79,17 +79,18 @@ type Workflow struct {
 
 // NodeExecutionResult kết quả chạy của 1 node cụ thể
 type NodeExecutionResult struct {
-	NodeID        string        `json:"nodeId"`
-	NodeName      string        `json:"nodeName"`
-	Status        string        `json:"status"` // "success", "error", "skipped"
-	ExecutionTime time.Duration `json:"executionTime"`
-	Data          [][]Item      `json:"data"` // Mảng 2 chiều theo từng output port
-	Logs          []string      `json:"logs,omitempty"`
-	Error         string        `json:"error,omitempty"`
-	OutputNames   []string      `json:"outputNames,omitempty"`
-	InputData     []Item        `json:"inputData"`
-	InputSources  []InputSource `json:"inputSources,omitempty"`
-	Pinned        bool          `json:"pinned,omitempty"`
+	NodeID        string                 `json:"nodeId"`
+	NodeName      string                 `json:"nodeName"`
+	Status        string                 `json:"status"` // "success", "error", "skipped"
+	ExecutionTime time.Duration          `json:"executionTime"`
+	Data          [][]Item               `json:"data"` // Mảng 2 chiều theo từng output port
+	ErrorData     map[string]interface{} `json:"errorData,omitempty"`
+	Logs          []string               `json:"logs,omitempty"`
+	Error         string                 `json:"error,omitempty"`
+	OutputNames   []string               `json:"outputNames,omitempty"`
+	InputData     []Item                 `json:"inputData"`
+	InputSources  []InputSource          `json:"inputSources,omitempty"`
+	Pinned        bool                   `json:"pinned,omitempty"`
 }
 
 type InputSource struct {
@@ -132,3 +133,11 @@ type ExecutionSummary struct {
 	DurationMs   int64     `json:"durationMs"`
 	Error        string    `json:"error,omitempty"`
 }
+
+// NodeErrorData retains structured error fields for the editor.
+type NodeErrorData struct {
+	Message string
+	Data    map[string]interface{}
+}
+
+func (err *NodeErrorData) Error() string { return err.Message }

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
-	"strings"
 )
 
 func applyAssignments(data map[string]interface{}, rows []interface{}, item model.Item, all []model.Item, ctx *model.ExecutionContext) error {

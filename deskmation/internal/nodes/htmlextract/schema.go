@@ -58,3 +58,20 @@ func init() {
 	children := append([]model.PropertyDefinition(nil), Properties[1:]...)
 	Properties = []model.PropertyDefinition{Properties[0], {Name: "extractionValues", DisplayName: "Extraction rules", Type: "collection", Properties: children}}
 }
+
+func init() {
+	Properties[0].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"sourceMode": {"expression"}}}
+	for i := range Properties[1].Properties {
+		if Properties[1].Properties[i].Name == "attribute" {
+			Properties[1].Properties[i].Options = append(Properties[1].Properties[i].Options, model.PropertyOption{Name: "Custom attribute", Value: "custom"})
+		}
+	}
+	Properties[1].Properties = append(Properties[1].Properties, model.PropertyDefinition{Name: "customAttribute", DisplayName: "Attribute name", Type: "string", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"attribute": {"custom"}}}})
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "sourceMode", DisplayName: "Input source", Type: "options", Default: "expression", Options: []model.PropertyOption{{Name: "HTML expression", Value: "expression"}, {Name: "JSON field", Value: "json"}, {Name: "Binary file", Value: "binary"}}},
+		model.PropertyDefinition{Name: "dataProperty", DisplayName: "HTML field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"sourceMode": {"json"}}}},
+		model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"sourceMode": {"binary"}}}},
+		model.PropertyDefinition{Name: "trimValues", DisplayName: "Trim whitespace", Type: "boolean", Default: true},
+		model.PropertyDefinition{Name: "missingMatch", DisplayName: "When no elements match", Type: "options", Default: "empty", Options: []model.PropertyOption{{Name: "Return empty values", Value: "empty"}, {Name: "Stop with an error", Value: "error"}}},
+	)
+}

@@ -26,3 +26,6 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	Properties = append(Properties, model.PropertyDefinition{Name: "mode", DisplayName: "Wait for", Type: "options", Default: "interval", Options: []model.PropertyOption{{Name: "Time interval", Value: "interval"}, {Name: "Specific date", Value: "until"}}}, model.PropertyDefinition{Name: "dateTime", DisplayName: "Wait until", Type: "string", Placeholder: "2026-11-08T09:00:00+07:00", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"until"}}}})
+}

@@ -9,6 +9,7 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,7 @@ import (
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	nodeutil "deskmation/internal/node"
 )
 
 // Execute thực thi HTTP Request với hỗ trợ chế độ lặp từng item (Looping) qua Goroutine Worker Pool
@@ -43,7 +45,8 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		return nil, err
 	}
 
-	return [][]model.Item{{resultItem}}, nil
+	items, err := responseItems(resultItem, node)
+	return [][]model.Item{items}, err
 }
 
 // executeWithWorkerPool xử lý song song từng item qua Goroutines có kiểm soát số lượng luồng (Concurrency)
@@ -95,7 +98,9 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 				} else {
 					var item model.Item
 					item, err = n.executeSingle(ctx, execCtx, node, task.item, inputItems)
-					items = []model.Item{item}
+					if err == nil {
+						items, err = responseItems(item, node)
+					}
 				}
 				results <- workResult{index: task.index, result: items, err: err}
 			}
@@ -146,6 +151,10 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 	var multipartContentType string
 
 	if sendBinary, _ := node.Parameters["sendBinary"].(bool); sendBinary {
+		inputBinaryField, _ := node.Parameters["inputBinaryField"].(string)
+		if inputBinaryField == "" {
+			inputBinaryField = "data"
+		}
 		uploadField, _ := node.Parameters["binaryUploadField"].(string)
 		if uploadField == "" {
 			uploadField = "file"
@@ -155,7 +164,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			uploadPath = evalPath
 		}
 		if uploadPath == "" {
-			if bin, ok := currentItem.Binary["data"]; ok && bin.FilePath != "" {
+			if bin, ok := currentItem.Binary[inputBinaryField]; ok && bin.FilePath != "" {
 				uploadPath = bin.FilePath
 			}
 		}
@@ -190,6 +199,22 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		}
 	}
 
+	bodyType, _ := node.Parameters["bodyContentType"].(string)
+	if bodyType == "form" && bodyReader != nil {
+		data, err := io.ReadAll(bodyReader)
+		if err != nil {
+			return model.Item{}, err
+		}
+		var fields map[string]interface{}
+		if err := json.Unmarshal(data, &fields); err != nil {
+			return model.Item{}, fmt.Errorf("Form body must contain a JSON object")
+		}
+		values := neturl.Values{}
+		for key, value := range fields {
+			values.Set(key, fmt.Sprint(value))
+		}
+		bodyReader = strings.NewReader(values.Encode())
+	}
 	// Retry settings
 	retryOnFail, _ := node.Parameters["retryOnFail"].(bool)
 	maxRetries := 1
@@ -210,7 +235,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 	}
 
 	client := &http.Client{
-		Timeout: 30 * time.Second,
+		Timeout: time.Duration(nodeutil.ToInt(node.Parameters["timeoutMs"], 30000)) * time.Millisecond,
 	}
 
 	var lastErr error
@@ -240,7 +265,17 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		if multipartContentType != "" {
 			req.Header.Set("Content-Type", multipartContentType)
 		} else if method == "POST" || method == "PUT" || method == "PATCH" {
-			req.Header.Set("Content-Type", "application/json")
+			contentType := "application/json"
+			if bodyType == "form" {
+				contentType = "application/x-www-form-urlencoded"
+			}
+			if bodyType == "raw" {
+				contentType, _ = node.Parameters["contentType"].(string)
+				if contentType == "" {
+					contentType = "text/plain"
+				}
+			}
+			req.Header.Set("Content-Type", contentType)
 		}
 
 		// 1. Query Parameters từ FixedCollection
@@ -358,6 +393,10 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			mimeType = "application/octet-stream"
 		}
 
+		outputBinaryField, _ := node.Parameters["outputBinaryField"].(string)
+		if outputBinaryField == "" {
+			outputBinaryField = "data"
+		}
 		return model.Item{
 			JSON: map[string]interface{}{
 				"statusCode": resp.StatusCode,
@@ -368,7 +407,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 				"filePath":   savedPath,
 			},
 			Binary: map[string]model.BinaryData{
-				"data": {
+				outputBinaryField: {
 					FileName: fileName,
 					MimeType: mimeType,
 					FilePath: savedPath,
@@ -378,16 +417,22 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		}, nil
 	}
 
-	respBytes, err := io.ReadAll(resp.Body)
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, (32<<20)+1))
+	if len(respBytes) > 32<<20 {
+		return model.Item{}, fmt.Errorf("Response exceeds the 32 MiB JSON limit. Use file output for large responses")
+	}
 	if err != nil {
 		return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 	}
 
 	var jsonBody interface{}
-	if err := json.Unmarshal(respBytes, &jsonBody); err != nil {
+	if err := json.Unmarshal(respBytes, &jsonBody); err != nil || responseFormat == "text" {
 		jsonBody = string(respBytes)
 	}
 
+	if fail, _ := node.Parameters["errorOnStatus"].(bool); fail && resp.StatusCode >= 400 {
+		return model.Item{}, fmt.Errorf("HTTP request returned status %d", resp.StatusCode)
+	}
 	return model.Item{
 		JSON: map[string]interface{}{
 			"statusCode": resp.StatusCode,
@@ -474,14 +519,17 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 
 		resItem, err := n.executeSingle(ctx, execCtx, &nodeCopy, currentItem, allItems)
 		if err != nil {
-			if len(aggregatedItems) > 0 {
-				break
-			}
-			return nil, err
+			return [][]model.Item{aggregatedItems}, err
 		}
 
 		// Trích xuất items từ data nếu là mảng
-		if dataArray, ok := resItem.JSON["data"].([]interface{}); ok {
+		if path, _ := node.Parameters["itemsPath"].(string); path != "" {
+			items, err := responseItems(resItem, node)
+			if err != nil {
+				return [][]model.Item{aggregatedItems}, err
+			}
+			aggregatedItems = append(aggregatedItems, items...)
+		} else if dataArray, ok := resItem.JSON["data"].([]interface{}); ok {
 			aggregatedItems = append(aggregatedItems, unpackItems(dataArray)...)
 		} else if dataMap, ok := resItem.JSON["data"].(map[string]interface{}); ok {
 			foundArray := false
@@ -511,4 +559,16 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 	}
 
 	return [][]model.Item{aggregatedItems}, nil
+}
+
+func responseItems(item model.Item, current *model.Node) ([]model.Item, error) {
+	path, _ := current.Parameters["itemsPath"].(string)
+	if path == "" {
+		return []model.Item{item}, nil
+	}
+	values, ok := expr.ExtractField(item.JSON, path).([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("Response item field %q must contain an array", path)
+	}
+	return unpackItems(values), nil
 }

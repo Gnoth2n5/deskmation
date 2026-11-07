@@ -33,3 +33,9 @@
 - Repaired file copying, sorting, date durations/timezones, native notification errors, binary forwarding, and spreadsheet write checks.
 - Started global English metadata and a generated registry catalog. Added a large node editor, paged data panes, square nodes, branch add controls, and typed desktop API declarations.
 - Integration work remains: locale lookup, stale data tracking, test listeners, HTTP pagination/upload handling, SMTP cancellation, node feature additions, generated bindings, and full focused verification.
+- Frontend build passed. The shared connection helper now imports UserError directly to avoid loading unrelated parsers into the desktop bundle.
+- English UI lookup and generated node/credential catalogs are connected. Credential, form, and placement tests ran; placement expectations were updated for the new geometry.
+- HTTP per-item pagination and SMTP cancellation tests passed. Webhook test listening and listener cleanup tests passed.
+- Added typed conditions, dynamic Switch outputs, explicit connection migration/reordering guards, nested typed Set Fields, Item Lists field retention/sort keys/typed duplicate keys/summary, SQL parameters/CRUD/transactions, and File System per-item mode.
+- SQL and typed condition/Switch/Set Fields tests passed. Added context-aware atomic file writing and binary Compression input/output.
+- Backend execution reuse now keeps server-side input snapshots so step tests do not round-trip large integer data through the renderer.

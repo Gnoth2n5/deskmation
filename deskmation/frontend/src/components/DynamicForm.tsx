@@ -39,6 +39,11 @@ export function DynamicForm({ properties, values: saved, onChange }: DynamicForm
    : property.type === 'options' ? <select id={id} className="form-input" value={displayValue(value)} onChange={(event) => onChange(property.name, property.options?.find((option) => String(option.value) === event.target.value)?.value ?? event.target.value)}>{property.options?.map((option) => <option key={String(option.value)} value={String(option.value)}>{option.name}</option>)}</select>
    : property.type === 'textarea' || property.type === 'json' ? <textarea id={id} className="form-input form-code" rows={property.name === 'jsCode' ? 12 : 4} value={displayValue(value)} placeholder={property.placeholder} required={property.required} spellCheck={false} onChange={(event) => onChange(property.name, event.target.value)} />
    : <input id={id} className="form-input" type={property.type === 'number' ? 'number' : property.type === 'password' ? 'password' : 'text'} value={displayValue(value)} placeholder={property.placeholder} required={property.required} min={property.min} max={property.max} step={property.type === 'number' ? 'any' : undefined} autoComplete={property.type === 'password' ? 'new-password' : 'off'} onChange={(event) => onChange(property.name, property.type === 'number' && event.target.value !== '' ? Number(event.target.value) : event.target.value)} />}
+   {/Path$/.test(property.name) && window.go?.main?.App?.ChoosePath && <Button size="sm" variant="ghost" onClick={async () => {
+    const kind = property.name === 'folderPath' || values.operation === 'list' || (property.name === 'destinationPath' && values.operation === 'unzip') ? 'directory' : property.name === 'destinationPath' || String(values.operation).startsWith('write') ? 'save' : 'file';
+    const path = await window.go.main.App.ChoosePath(kind);
+    if (path) onChange(property.name, path);
+   }}>Choose path</Button>}
    {property.description && <p className="form-help">{property.description}</p>}
   </div>;
  })}</div>;
