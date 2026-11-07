@@ -63,7 +63,7 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 		cmdStr, _ := expr.EvaluateString(rawCmd, item, itemsToProcess, execCtx)
 		cmdStr = strings.TrimSpace(cmdStr)
 		if cmdStr == "" {
-			return nil, fmt.Errorf("câu lệnh thực thi không được để trống")
+			return nil, fmt.Errorf("Command is required")
 		}
 
 		cwdStr, _ := expr.EvaluateString(rawCwd, item, itemsToProcess, execCtx)
@@ -97,7 +97,7 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 			}
 
 			if !continueOnError {
-				return nil, fmt.Errorf("câu lệnh thất bại (exit code %d): %s (lỗi: %v)", exitCode, stderrBuf.String(), err)
+				return nil, fmt.Errorf("Executecommand operation failed: %d %s %v", exitCode, stderrBuf.String(), err)
 			}
 		}
 

@@ -1,0 +1,100 @@
+package node
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+
+	"deskmation/internal/model"
+)
+
+func PrepareParameters(properties []model.PropertyDefinition, saved map[string]interface{}, hasCredential bool) (map[string]interface{}, error) {
+	values := make(map[string]interface{}, len(saved)+len(properties))
+	for key, value := range saved {
+		values[key] = value
+	}
+	for _, property := range properties {
+		if _, exists := values[property.Name]; exists {
+			continue
+		}
+		if property.Type == "collection" {
+			legacy := map[string]interface{}{}
+			for _, child := range property.Properties {
+				if value, exists := saved[child.Name]; exists {
+					legacy[child.Name] = value
+				}
+			}
+			if len(legacy) > 0 {
+				values[property.Name] = []interface{}{legacy}
+			}
+		} else if property.Default != nil {
+			values[property.Name] = property.Default
+		}
+	}
+	for _, property := range properties {
+		visible := true
+		if property.DisplayOptions != nil {
+			for key, expected := range property.DisplayOptions.Show {
+				matched := false
+				for _, value := range expected {
+					matched = matched || fmt.Sprint(values[key]) == fmt.Sprint(value)
+				}
+				visible = visible && matched
+			}
+			for key, expected := range property.DisplayOptions.Hide {
+				for _, value := range expected {
+					if fmt.Sprint(values[key]) == fmt.Sprint(value) {
+						visible = false
+					}
+				}
+			}
+		}
+		if !visible {
+			continue
+		}
+		value := values[property.Name]
+		credentialField := false
+		if hasCredential {
+			switch property.Name {
+			case "host", "port", "database", "user", "password", "botToken", "webhookUrl":
+				credentialField = true
+			}
+		}
+		if property.Required && (value == nil || value == "") && !credentialField {
+			return nil, fmt.Errorf("%s is required", property.DisplayName)
+		}
+		if property.Type == "number" && value != nil && value != "" {
+			number, err := strconv.ParseFloat(fmt.Sprint(value), 64)
+			if err != nil || math.IsNaN(number) || math.IsInf(number, 0) || (property.Min != nil && number < *property.Min) || (property.Max != nil && number > *property.Max) {
+				return nil, fmt.Errorf("%s is outside the allowed range", property.DisplayName)
+			}
+		}
+		if property.Type == "json" {
+			if text, ok := value.(string); ok && text != "" && !strings.Contains(text, "{{") && !json.Valid([]byte(text)) {
+				return nil, fmt.Errorf("%s must contain valid JSON", property.DisplayName)
+			}
+		}
+		if property.Type == "collection" && value != nil {
+			rows, ok := value.([]interface{})
+			if !ok {
+				return nil, fmt.Errorf("%s must contain rows", property.DisplayName)
+			}
+			normalizedRows := make([]interface{}, len(rows))
+			for i, raw := range rows {
+				row, ok := raw.(map[string]interface{})
+				if !ok {
+					return nil, fmt.Errorf("%s contains an invalid row", property.DisplayName)
+				}
+				normalized, err := PrepareParameters(property.Properties, row, false)
+				if err != nil {
+					return nil, err
+				}
+				normalizedRows[i] = normalized
+			}
+			values[property.Name] = normalizedRows
+		}
+	}
+	return values, nil
+}

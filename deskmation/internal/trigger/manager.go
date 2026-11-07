@@ -14,6 +14,7 @@ import (
 
 	"deskmation/internal/core"
 	"deskmation/internal/model"
+	"deskmation/internal/node"
 	"deskmation/internal/storage"
 	"github.com/fsnotify/fsnotify"
 	"github.com/robfig/cron/v3"
@@ -47,11 +48,11 @@ func (m *Manager) notify(prefix, wfName string, err error, res *model.ExecutionR
 		return
 	}
 	if err != nil {
-		notifier(fmt.Sprintf("%s: %s Thất bại", prefix, wfName), err.Error())
+		notifier(fmt.Sprintf("%s: %s failed", prefix, wfName), err.Error())
 	} else if res != nil && res.Status == "error" {
-		notifier(fmt.Sprintf("%s: %s Lỗi", prefix, wfName), res.Error)
+		notifier(fmt.Sprintf("%s: %s failed", prefix, wfName), res.Error)
 	} else {
-		notifier(fmt.Sprintf("%s: %s Hoàn tất", prefix, wfName), successMsg)
+		notifier(fmt.Sprintf("%s: %s completed", prefix, wfName), successMsg)
 	}
 }
 
@@ -97,9 +98,9 @@ func (m *Manager) Start(ctx context.Context) error {
 	}
 
 	go func() {
-		fmt.Printf("[Deskmation] Webhook Server đang lắng nghe tại http://localhost%s\n", m.webhookAddr)
+		fmt.Printf("[Deskmation] Webhook server listening at http://localhost%s\n", m.webhookAddr)
 		if err := m.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			fmt.Printf("[Deskmation] Webhook Server lỗi: %v\n", err)
+			fmt.Printf("[Deskmation] Webhook server failed: %v\n", err)
 		}
 	}()
 
@@ -165,14 +166,15 @@ func (m *Manager) ReloadWorkflows() {
 				cronExpr, _ := node.Parameters["cronExpression"].(string)
 				rule, _ := node.Parameters["rule"].(string)
 
-				if cronExpr == "" {
+				if rule != "customCron" {
 					cronExpr = ruleToCron(rule)
 				}
 				if cronExpr == "" {
 					continue
 				}
 
-				targetWf := wf // closure copy
+				targetWf := wf
+				triggerID := node.ID
 				entryID, err := m.cron.AddFunc(cronExpr, func() {
 					now := time.Now()
 					item := model.Item{
@@ -183,17 +185,16 @@ func (m *Manager) ReloadWorkflows() {
 							"unix":           now.Unix(),
 						},
 					}
-					res, err := m.engine.ExecuteWithTrigger(context.Background(), targetWf, []model.Item{item})
+					res, err := m.engine.Run(context.Background(), targetWf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
 					if err == nil && m.storage != nil && res != nil {
 						_ = m.storage.SaveExecution(res)
 					}
-					m.notify("Cron", targetWf.Name, err, res, "Workflow chạy định kỳ thành công")
+					m.notify("Cron", targetWf.Name, err, res, "Scheduled execution completed")
 				})
 
 				if err == nil {
-					m.cronEntries[wf.ID] = entryID
+					m.cronEntries[wf.ID+":"+node.ID] = entryID
 				}
-				break
 			}
 
 			if node.Type == "deskmation.localFileTrigger" {
@@ -225,17 +226,16 @@ func (m *Manager) ReloadWorkflows() {
 				}
 
 				watchCtx, cancel := context.WithCancel(context.Background())
-				m.watchers[wf.ID] = cancel
+				m.watchers[wf.ID+":"+node.ID] = cancel
 
 				targetWf := wf
-				go m.runFileWatcher(watchCtx, watcher, targetWf, folderPath, eventsStr, fileFilter, debounceMs)
-				break
+				go m.runFileWatcher(watchCtx, watcher, targetWf, node.ID, folderPath, eventsStr, fileFilter, debounceMs)
 			}
 		}
 	}
 }
 
-func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, folderPath, eventsStr, fileFilter string, debounceMs int) {
+func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, triggerID, folderPath, eventsStr, fileFilter string, debounceMs int) {
 	defer watcher.Close()
 	eventsFilter := strings.ToLower(eventsStr)
 
@@ -302,11 +302,11 @@ func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher,
 				},
 			}
 
-			res, err := m.engine.ExecuteWithTrigger(context.Background(), wf, []model.Item{item})
+			res, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
 			if err == nil && m.storage != nil && res != nil {
 				_ = m.storage.SaveExecution(res)
 			}
-			m.notify("File Watcher", wf.Name, err, res, fmt.Sprintf("File %s đã kích hoạt workflow", fileName))
+			m.notify("File Watcher", wf.Name, err, res, fmt.Sprintf("File %s started the workflow", fileName))
 		}
 	}
 }
@@ -316,6 +316,8 @@ func ruleToCron(rule string) string {
 	switch rule {
 	case "everyMinute":
 		return "* * * * *"
+	case "every5Minutes":
+		return "*/5 * * * *"
 	case "everyHour":
 		return "0 * * * *"
 	case "everyDay":
@@ -338,7 +340,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		targetPath = strings.Trim(targetPath, "/")
 
 		if targetPath == "" {
-			http.Error(w, `{"error": "Thiếu webhook path"}`, http.StatusBadRequest)
+			http.Error(w, `{"error": "Webhook path is required"}`, http.StatusBadRequest)
 			return
 		}
 
@@ -360,7 +362,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 
 		// Tìm workflow khớp với webhook path
 		if m.storage == nil {
-			http.Error(w, `{"error": "Storage chưa sẵn sàng"}`, http.StatusInternalServerError)
+			http.Error(w, `{"error": "Storage is unavailable"}`, http.StatusInternalServerError)
 			return
 		}
 
@@ -371,6 +373,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		}
 
 		var targetWorkflow *model.Workflow
+		var triggerNode model.Node
 		for _, wf := range workflows {
 			if !isTest && !wf.Active {
 				continue
@@ -390,6 +393,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 
 					if pathMatch && methodMatch {
 						targetWorkflow = wf
+						triggerNode = node
 						break
 					}
 				}
@@ -403,9 +407,9 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusNotFound)
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":   fmt.Sprintf("Không tìm thấy workflow lắng nghe webhook tại '%s' với method %s", targetPath, r.Method),
-				"status":  "not_found",
-				"isTest":  isTest,
+				"error":  fmt.Sprintf("No workflow listens at '%s' with method %s", targetPath, r.Method),
+				"status": "not_found",
+				"isTest": isTest,
 			})
 			return
 		}
@@ -425,14 +429,17 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		runCtx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
 
-		result, err := m.engine.ExecuteWithTrigger(runCtx, targetWorkflow, []model.Item{triggerItem})
+		result, err := m.engine.Run(runCtx, targetWorkflow, core.RunOptions{TriggerID: triggerNode.ID, TriggerData: []model.Item{triggerItem}})
 		if result != nil && m.storage != nil {
 			_ = m.storage.SaveExecution(result)
 		}
-		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Nhận request %s %s thành công", r.Method, r.URL.Path))
+		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
 
 		w.Header().Set("Content-Type", "application/json")
-		if err != nil {
+		if err != nil || result.Status == "error" || result.Status == "cancelled" {
+			if err == nil {
+				err = fmt.Errorf("%s", result.Error)
+			}
 			w.WriteHeader(http.StatusInternalServerError)
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"status": "error",
@@ -441,7 +448,14 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 			return
 		}
 
-		w.WriteHeader(http.StatusOK)
+		code := 200
+		if value, ok := triggerNode.Parameters["responseCode"]; ok {
+			code = node.ToInt(value, 200)
+		}
+		if code < 200 || code > 599 {
+			code = 200
+		}
+		w.WriteHeader(code)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":      "success",
 			"executionId": result.ExecutionID,

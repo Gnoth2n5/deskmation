@@ -28,7 +28,7 @@ func getHasher(algorithm string) (func() hash.Hash, error) {
 	if fn, ok := hashAlgorithms[strings.ToLower(algorithm)]; ok {
 		return fn, nil
 	}
-	return nil, fmt.Errorf("thuật toán '%s' không được hỗ trợ (chỉ hỗ trợ: md5, sha1, sha256, sha512)", algorithm)
+	return nil, fmt.Errorf("Operation '%s' is not supported", algorithm)
 }
 
 // Execute thực hiện các thao tác crypto
@@ -87,12 +87,12 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 		case "base64Decode":
 			decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(valStr))
 			if err != nil {
-				return nil, fmt.Errorf("không thể giải mã Base64: %w", err)
+				return nil, fmt.Errorf("Crypto operation failed: %w", err)
 			}
 			resultStr = string(decoded)
 
 		default:
-			return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ", action)
+			return nil, fmt.Errorf("Operation '%s' is not supported", action)
 		}
 
 		outputItems = append(outputItems, model.Item{

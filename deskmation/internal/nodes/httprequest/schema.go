@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Execution Mode",
 		Type:        "options",
 		Default:     "all",
-		Description: "Chạy 1 lần cho toàn bộ dữ liệu hoặc chạy lặp riêng cho từng item đầu vào",
+		Description: "Run once or process each input item",
 		Options: []model.PropertyOption{
 			{Name: "Run Once for All Items (Batch)", Value: "all"},
 			{Name: "Run for Each Item (Looping)", Value: "eachItem"},
@@ -20,7 +20,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Concurrency (Parallel Workers)",
 		Type:        "number",
 		Default:     5,
-		Description: "Số lượng request thực thi song song đồng thời (1-10 workers)",
+		Description: "Number of requests to run at the same time. Use 1 to 10 workers.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"executeMode": {"eachItem"},
@@ -33,7 +33,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "https://httpbin.org/json",
 		Placeholder: "https://api.example.com/data",
-		Description: "Địa chỉ HTTP endpoint cần gửi yêu cầu",
+		Description: "HTTP endpoint to request",
 		Required:    true,
 	},
 	{
@@ -41,7 +41,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Method",
 		Type:        "options",
 		Default:     "GET",
-		Description: "Phương thức HTTP",
+		Description: "HTTP method",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "GET", Value: "GET"},
@@ -56,7 +56,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Response Format",
 		Type:        "options",
 		Default:     "json",
-		Description: "Định dạng kết quả trả về từ server (JSON hoặc Tải tệp tin nhị phân)",
+		Description: "Return JSON, text, or a downloaded file",
 		Options: []model.PropertyOption{
 			{Name: "JSON / Text Response", Value: "json"},
 			{Name: "File / Binary (Download Stream)", Value: "file"},
@@ -67,14 +67,14 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Query Parameters (Key-Value Builder)",
 		Type:        "fixedCollection",
 		Placeholder: "Parameter Name (vd: limit, page)",
-		Description: "Thêm các tham số URL query trực quan dạng Key - Value",
+		Description: "URL query parameters. Values support expressions.",
 	},
 	{
 		Name:        "headerParameters",
 		DisplayName: "Headers (Key-Value Builder)",
 		Type:        "fixedCollection",
 		Placeholder: "Header Name (vd: Accept, X-API-KEY)",
-		Description: "Thêm các HTTP Headers tùy chỉnh trực quan dạng Key - Value (hỗ trợ {{ $json }})",
+		Description: "HTTP headers. Values support expressions.",
 	},
 	{
 		Name:        "headers",
@@ -82,14 +82,14 @@ var Properties = []model.PropertyDefinition{
 		Type:        "textarea",
 		Default:     "{}",
 		Placeholder: `{"Accept": "application/json", "User-Agent": "Deskmation/1.0"}`,
-		Description: "Hoặc nhập JSON object cho các headers phức tạp",
+		Description: "HTTP headers as a JSON object",
 	},
 	{
 		Name:        "sendBody",
 		DisplayName: "Send Body",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Bật để gửi kèm payload dữ liệu trong request",
+		Description: "Include a body in the request",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"method": {"POST", "PUT", "PATCH"},
@@ -102,7 +102,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "textarea",
 		Default:     "{}",
 		Placeholder: `{"key": "value"}`,
-		Description: "Dữ liệu payload gửi kèm",
+		Description: "Message or request content. Expressions are supported.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"sendBody": {true},
@@ -115,7 +115,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Upload Binary File (Multipart Form-Data)",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Bật để upload tệp tin nhị phân (ảnh, tài liệu, video) lên API",
+		Description: "Upload a file with multipart form data",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"method": {"POST", "PUT", "PATCH"},
@@ -127,8 +127,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Form-Data Field Name",
 		Type:        "string",
 		Default:     "file",
-		Placeholder: "file hoặc attachment",
-		Description: "Tên trường multipart (Key) của tệp tin gửi đi",
+		Placeholder: "file",
+		Description: "Multipart field name for the uploaded file",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"sendBinary": {true},
@@ -141,8 +141,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "File Path to Upload",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "C:\\Users\\User\\photo.jpg (bỏ trống nếu lấy từ node trước)",
-		Description: "Đường dẫn file trên ổ đĩa để upload (bỏ trống sẽ tự động lấy từ binary.data của node trước)",
+		Placeholder: "C:\\Users\\User\\photo.jpg",
+		Description: "File to upload. Leave empty to use binary.data from the input.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"sendBinary": {true},
@@ -155,14 +155,14 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Retry on Failure",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Tự động gửi lại yêu cầu khi gặp lỗi mạng hoặc HTTP 5xx",
+		Description: "Retry failed requests or server errors",
 	},
 	{
 		Name:        "maxRetries",
 		DisplayName: "Max Retries",
 		Type:        "number",
 		Default:     3,
-		Description: "Số lần thử lại tối đa (1-5)",
+		Description: "Maximum number of retries",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"retryOnFail": {true},
@@ -174,7 +174,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Retry Delay (ms)",
 		Type:        "number",
 		Default:     1000,
-		Description: "Khoảng thời gian chờ giữa các lần thử lại (milliseconds)",
+		Description: "Delay between retries in milliseconds",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"retryOnFail": {true},
@@ -186,15 +186,15 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Auto-Pagination",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Tự động gửi request lặp để thu thập tất cả các trang dữ liệu",
+		Description: "Follow the next-page URL to collect all pages",
 	},
 	{
 		Name:        "nextUrlPath",
 		DisplayName: "Next Page URL Path",
 		Type:        "string",
 		Default:     "data.next_page_url",
-		Placeholder: "data.next_page hoặc links.next",
-		Description: "Trường JSON chứa đường dẫn tới trang tiếp theo trong response",
+		Placeholder: "data.next_page",
+		Description: "JSON field that contains the next-page URL",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"paginate": {true},
@@ -206,7 +206,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Max Pages to Fetch",
 		Type:        "number",
 		Default:     5,
-		Description: "Số trang tối đa cần thu thập (chống lặp vô tận, tối đa 50)",
+		Description: "Maximum number of pages to request. Use at most 50.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"paginate": {true},

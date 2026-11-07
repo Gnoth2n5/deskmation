@@ -1,7 +1,10 @@
-import React, { memo } from 'react';
-import { Handle, Position, NodeProps } from '@xyflow/react';
-import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail } from 'lucide-react';
-import { WorkflowNode, NodeDescriptor } from '../types/workflow';
+import React, { createContext, memo, useContext, useEffect } from 'react';
+import { Handle, Position, NodeProps, useUpdateNodeInternals } from '@xyflow/react';
+import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Plus, Settings, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail } from 'lucide-react';
+import { WorkflowNode, NodeDescriptor, NodeExecutionResult } from '../types/workflow';
+import { Button } from '../components/ui/Button';
+import { isWorkflowNode } from '../editor/workflowImport';
+import { getNodeOutputs, isNodeDescriptor } from '../editor/nodePorts';
 
 const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
   'deskmation.manualTrigger': { icon: Play, color: 'text-emerald-400' },
@@ -11,7 +14,7 @@ const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string 
   'deskmation.httpRequest': { icon: Globe, color: 'text-sky-400' },
   'deskmation.if': { icon: GitBranch, color: 'text-amber-400' },
   'deskmation.fileSystem': { icon: FileText, color: 'text-purple-400' },
-  'deskmation.setFields': { icon: Edit, color: 'text-teal-400' },
+  'deskmation.set': { icon: Edit, color: 'text-teal-400' },
   'deskmation.code': { icon: Code, color: 'text-orange-400' },
   'deskmation.executeCommand': { icon: Terminal, color: 'text-lime-400' },
   'deskmation.compression': { icon: Archive, color: 'text-cyan-400' },
@@ -34,154 +37,56 @@ const ICON_MAP: Record<string, { icon: React.ComponentType<{ className?: string 
   'deskmation.emailSend': { icon: Mail, color: 'text-rose-400' },
 };
 
-export const renderNodeIcon = (type: string, size = 'w-5 h-5') => {
+const DESCRIPTOR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = { Play, Globe, GitBranch, GitFork: GitBranch, FileText, Edit, Layers: Edit, Code, Clock, Radio, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail };
+
+export const renderNodeIcon = (type: string, size = 'w-5 h-5', iconName?: string) => {
   const meta = ICON_MAP[type] || { icon: Play, color: 'text-indigo-400' };
-  const Icon = meta.icon;
+  const Icon = iconName && DESCRIPTOR_ICONS[iconName] ? DESCRIPTOR_ICONS[iconName] : meta.icon;
   return <Icon className={`${size} ${meta.color}`} />;
 };
 
 export interface CustomNodeData {
-  nodeData: WorkflowNode;
-  descriptor?: NodeDescriptor;
-  status?: 'success' | 'error' | 'running';
+ nodeData: WorkflowNode;
+ descriptor?: NodeDescriptor;
+ status?: NodeExecutionResult['status'];
+ outputCounts?: number[];
 }
 
-export const CustomNode = memo(({ data, selected }: NodeProps) => {
-  const node = data as unknown as CustomNodeData;
-  const descriptor = node?.descriptor;
-  const outputs = descriptor?.outputs;
+export const NodeActionsContext = createContext<{
+ open?: (id: string) => void;
+ execute?: (id: string) => void;
+ add?: (id: string, handle: string) => void;
+ connected: ReadonlySet<string>;
+}>({ connected: new Set() });
 
-  const isTrigger =
-    descriptor?.category === 'trigger' ||
-    node?.nodeData?.type === 'deskmation.manualTrigger' ||
-    node?.nodeData?.type === 'deskmation.scheduleTrigger' ||
-    node?.nodeData?.type === 'deskmation.webhookTrigger' ||
-    node?.nodeData?.type === 'deskmation.localFileTrigger';
-
-  const isSinkNode =
-    node?.nodeData?.type === 'deskmation.stopAndError' ||
-    (Array.isArray(outputs) && outputs.length === 0);
-
-  const renderOutputs = () => {
-    if (isSinkNode) return null;
-
-    if (Array.isArray(outputs) && outputs.length > 0) {
-      if (outputs.length > 1) {
-        return (
-          <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-around py-1">
-            {outputs.map((portName, idx) => {
-              const isPrimary = idx === 0;
-              return (
-                <div key={`output-handle-${portName}-${idx}`} className="relative flex items-center">
-                  <Handle
-                    type="source"
-                    position={Position.Right}
-                    id={`output-${idx}`}
-                    className={`!w-2.5 !h-2.5 ${
-                      isPrimary ? '!bg-emerald-500' : '!bg-slate-400'
-                    } !border-2 !border-slate-900 transition-transform hover:scale-125`}
-                  />
-                  <span
-                    className={`absolute right-2.5 text-[9px] font-semibold ${
-                      isPrimary ? 'text-emerald-400' : 'text-slate-400'
-                    } pointer-events-none select-none`}
-                  >
-                    {portName}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        );
-      }
-
-      // Single output in descriptor
-      const portName = outputs[0];
-      const showLabel = portName && portName !== 'main';
-
-      if (showLabel) {
-        return (
-          <div className="absolute -right-1.5 top-0 bottom-0 flex flex-col justify-center">
-            <div className="relative flex items-center">
-              <Handle
-                type="source"
-                position={Position.Right}
-                id="output-0"
-                className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 transition-transform hover:scale-125"
-              />
-              <span className="absolute right-3 text-[10px] font-semibold text-emerald-400 pointer-events-none select-none">
-                {portName}
-              </span>
-            </div>
-          </div>
-        );
-      }
-
-      return (
-        <Handle
-          type="source"
-          position={Position.Right}
-          id="output-0"
-          className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
-        />
-      );
-    }
-
-    // Default fallback handle when descriptor is not yet loaded
-    return (
-      <Handle
-        type="source"
-        position={Position.Right}
-        id="output-0"
-        className="!w-3 !h-3 !bg-emerald-500 !border-2 !border-slate-900 !-right-1.5 transition-transform hover:scale-125"
-      />
-    );
-  };
-
-  return (
-    <div
-      className={`relative min-w-[220px] rounded-xl border bg-slate-900/90 backdrop-blur-md px-4 py-3 shadow-lg transition-all duration-200 ${
-        selected ? 'border-sky-500 ring-2 ring-sky-500/30' : 'border-slate-700/80 hover:border-slate-600'
-      }`}
-    >
-      {/* Target handle (Input) - không hiển thị nếu là Trigger node */}
-      {!isTrigger && (
-        <Handle
-          type="target"
-          position={Position.Left}
-          className="!w-3 !h-3 !bg-sky-500 !border-2 !border-slate-900 !-left-1.5 transition-transform hover:scale-125"
-        />
-      )}
-
-      <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-slate-800 border border-slate-700/60 shadow-inner">
-          {renderNodeIcon(node?.nodeData?.type || '')}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-sm font-semibold text-slate-100 truncate">
-            {node?.nodeData?.name || 'Node'}
-          </div>
-          <div className="text-xs text-slate-400 truncate">
-            {node?.nodeData?.type?.split('.').pop() || 'Action'}
-          </div>
-        </div>
-
-        {/* Trạng thái thực thi */}
-        {node?.status === 'running' && (
-          <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
-        )}
-        {node?.status === 'success' && (
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-        )}
-        {node?.status === 'error' && (
-          <XCircle className="w-4 h-4 text-rose-500" />
-        )}
-      </div>
-
-      {/* Dynamic Source handles (Output) */}
-      {renderOutputs()}
-    </div>
-  );
+export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
+ const actions = useContext(NodeActionsContext);
+ const updateInternals = useUpdateNodeInternals();
+ const node = isWorkflowNode(data.nodeData) ? data.nodeData : undefined;
+ const descriptor = isNodeDescriptor(data.descriptor) ? data.descriptor : undefined;
+ const outputs = node ? getNodeOutputs(node, descriptor) : ['main'];
+ const signature = outputs.join('|');
+ useEffect(() => { updateInternals(id); }, [id, signature, updateInternals]);
+ const isTrigger = descriptor?.category === 'trigger';
+ const counts = Array.isArray(data.outputCounts) ? data.outputCounts : [];
+ return <div className={`compact-node ${selected ? 'is-selected' : ''} ${node?.disabled ? 'is-disabled' : ''}`} style={{ height: `calc(max(var(--node-size), var(--node-port-row) * ${outputs.length}) + var(--node-name-height))` }}>
+  <div className="node-toolbar nodrag"><Button variant="ghost" size="icon" aria-label="Execute step" onClick={(event) => { event.stopPropagation(); actions.execute?.(id); }}><Play className="w-4 h-4" /></Button><Button variant="ghost" size="icon" aria-label="Open node" onClick={(event) => { event.stopPropagation(); actions.open?.(id); }}><Settings className="w-4 h-4" /></Button></div>
+  <div className="node-body" role="button" tabIndex={0} aria-label={node?.name ?? 'Node'} onKeyDown={(event) => { if (event.key === 'Enter') { event.stopPropagation(); actions.open?.(id); } }}>
+   {!isTrigger && <Handle type="target" position={Position.Left} className="node-input-handle" aria-label="Node input" />}
+   {renderNodeIcon(node?.type ?? '', 'node-icon', descriptor?.icon)}
+   {isTrigger && <Play className="node-trigger-mark" aria-label="Trigger" />}
+   {data.status === 'running' || data.status === 'waiting' ? <Loader2 className="node-status text-amber-400 animate-spin" aria-label="Running" /> : data.status === 'success' ? <CheckCircle2 className="node-status text-emerald-400" aria-label="Success" /> : data.status === 'error' || data.status === 'cancelled' ? <XCircle className="node-status text-rose-400" aria-label="Error" /> : null}
+  </div>
+  <div className="node-name" title={node?.name}>{node?.name ?? 'Node'}</div>
+  <div className="node-ports">{outputs.map((label, index) => {
+   const handle = `output-${index}`;
+   const connected = actions.connected.has(`${id}:${handle}`);
+   return <div className={`node-port ${node?.type === 'deskmation.if' && index === 1 ? 'is-false' : ''}`} key={handle}>
+    <Handle type="source" position={Position.Right} id={handle} className="node-output-handle" aria-label={`Connect output ${label}`} />
+    <span className="node-port-label">{label === 'main' ? '' : label}{typeof counts[index] === 'number' ? ` · ${counts[index]} items` : ''}</span>
+    {!connected && <><span className="node-port-line" /><Button variant="ghost" size="icon" className="node-port-add nodrag" aria-label={`Add node from output ${label}`} onClick={(event) => { event.stopPropagation(); actions.add?.(id, handle); }}><Plus className="w-4 h-4" /></Button></>}
+   </div>;
+  })}</div>
+ </div>;
 });
-
 CustomNode.displayName = 'CustomNode';

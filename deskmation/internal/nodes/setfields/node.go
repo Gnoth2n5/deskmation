@@ -16,7 +16,7 @@ func (n *SetFieldsNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.set",
 		Name:        "Set Fields",
 		Category:    "action",
-		Description: "Thêm, cập nhật hoặc thay thế các trường dữ liệu JSON cho các node tiếp theo",
+		Description: "Add, update, or replace JSON fields",
 		Icon:        "Layers",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

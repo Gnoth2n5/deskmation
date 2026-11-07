@@ -101,7 +101,7 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 	outputList := make([]model.Item, len(inputItems))
 	for res := range results {
 		if res.err != nil {
-			return nil, fmt.Errorf("item #%d thất bại: %w", res.index, res.err)
+			return nil, fmt.Errorf("Item #%d failed: %w", res.index, res.err)
 		}
 		outputList[res.index] = res.result
 	}
@@ -211,7 +211,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 		req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
 		if err != nil {
-			return model.Item{}, fmt.Errorf("không thể tạo HTTP request: %w", err)
+			return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 		}
 
 		req.Header.Set("User-Agent", "Deskmation/1.0")
@@ -285,7 +285,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 		if attempt < maxRetries {
 			if execCtx != nil {
-				execCtx.AppendNodeLog(node.ID, fmt.Sprintf("Request lần %d thất bại (%v). Thử lại sau %v...", attempt, lastErr, retryDelay))
+				execCtx.AppendNodeLog(node.ID, fmt.Sprintf("Request %d failed (%v). Retry after %v...", attempt, lastErr, retryDelay))
 			}
 			select {
 			case <-time.After(retryDelay):
@@ -296,7 +296,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 	}
 
 	if lastErr != nil {
-		return model.Item{}, fmt.Errorf("HTTP request tới %s thất bại: %w", url, lastErr)
+		return model.Item{}, fmt.Errorf("HTTP request to %s failed: %w", url, lastErr)
 	}
 	defer resp.Body.Close()
 
@@ -321,13 +321,13 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		savedPath := filepath.Join(tempDir, fmt.Sprintf("%d_%s", time.Now().UnixNano(), fileName))
 		destFile, err := os.Create(savedPath)
 		if err != nil {
-			return model.Item{}, fmt.Errorf("không thể tạo file lưu tạm: %w", err)
+			return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 		}
 
 		written, err := io.Copy(destFile, resp.Body)
 		_ = destFile.Close()
 		if err != nil {
-			return model.Item{}, fmt.Errorf("lỗi stream file về đĩa: %w", err)
+			return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 		}
 
 		mimeType := resp.Header.Get("Content-Type")
@@ -357,7 +357,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return model.Item{}, fmt.Errorf("không thể đọc response body: %w", err)
+		return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 	}
 
 	var jsonBody interface{}

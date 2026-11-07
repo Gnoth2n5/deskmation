@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "readFromFile",
-		Description: "Thao tác đọc hoặc ghi tệp bảng tính (Excel / CSV)",
+		Description: "Operation to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Read from File (Excel / CSV -> Items)", Value: "readFromFile"},
@@ -21,8 +21,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "File Path",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "/path/to/data.xlsx hoặc C:\\Users\\User\\report.csv",
-		Description: "Đường dẫn tới tệp tin Excel (.xlsx) hoặc CSV",
+		Placeholder: "/path/to/data.xlsx",
+		Description: "Local file or folder path",
 		Required:    true,
 	},
 	{
@@ -30,7 +30,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Format",
 		Type:        "options",
 		Default:     "auto",
-		Description: "Định dạng tệp tin: Tự động nhận diện qua phần mở rộng, hoặc chỉ định",
+		Description: "File format. Auto detects CSV or XLSX from the extension.",
 		Options: []model.PropertyOption{
 			{Name: "Auto Detect (.xlsx / .csv)", Value: "auto"},
 			{Name: "Excel (.xlsx)", Value: "xlsx"},
@@ -43,7 +43,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "Sheet1",
 		Placeholder: "Sheet1",
-		Description: "Tên trang tính cần thao tác (chỉ áp dụng cho tệp Excel)",
+		Description: "Excel sheet to read or write",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"fileFormat": {"auto", "xlsx"},
@@ -55,7 +55,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Header Row",
 		Type:        "number",
 		Default:     1,
-		Description: "Chỉ số dòng tiêu đề chứa tên các cột (mặc định dòng 1)",
+		Description: "Row containing column names. The first row is 1.",
 	},
 }
 

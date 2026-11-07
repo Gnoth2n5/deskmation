@@ -16,7 +16,7 @@ func (n *ItemListsNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.itemLists",
 		Name:        "Item Lists",
 		Category:    "logic",
-		Description: "Thao tác trên danh sách phần tử: Tách mảng, gộp mảng, sắp xếp, giới hạn và khử trùng lặp",
+		Description: "Split, aggregate, sort, limit, or remove duplicate items",
 		Icon:        "ListOrdered",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

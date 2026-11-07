@@ -39,14 +39,19 @@ type Position struct {
 
 // Node đại diện cho một node trong workflow
 type Node struct {
-	ID          string                 `json:"id"`
-	Name        string                 `json:"name"`
-	Type        string                 `json:"type"`        // e.g. "deskmation.manualTrigger", "deskmation.httpRequest"
-	TypeVersion int                    `json:"typeVersion"` // e.g. 1
-	Position    Position               `json:"position"`
-	Parameters  map[string]interface{} `json:"parameters"`
-	Credentials map[string]string      `json:"credentials,omitempty"` // map[credentialType] -> credentialID
-	Disabled    bool                   `json:"disabled,omitempty"`
+	ID               string                 `json:"id"`
+	Name             string                 `json:"name"`
+	Type             string                 `json:"type"`        // e.g. "deskmation.manualTrigger", "deskmation.httpRequest"
+	TypeVersion      int                    `json:"typeVersion"` // e.g. 1
+	Position         Position               `json:"position"`
+	Parameters       map[string]interface{} `json:"parameters"`
+	Credentials      map[string]string      `json:"credentials,omitempty"` // map[credentialType] -> credentialID
+	Disabled         bool                   `json:"disabled,omitempty"`
+	ExecuteOnce      bool                   `json:"executeOnce,omitempty"`
+	RetryOnFail      bool                   `json:"retryOnFail,omitempty"`
+	MaxTries         int                    `json:"maxTries,omitempty"`
+	WaitBetweenTries int                    `json:"waitBetweenTries,omitempty"`
+	OnError          string                 `json:"onError,omitempty"`
 }
 
 // ConnectionTarget đích đến của kết nối
@@ -67,6 +72,7 @@ type Workflow struct {
 	Nodes       []Node                 `json:"nodes"`
 	Connections Connections            `json:"connections"`
 	Settings    map[string]interface{} `json:"settings,omitempty"`
+	PinData     map[string][][]Item    `json:"pinData,omitempty"`
 	CreatedAt   time.Time              `json:"createdAt"`
 	UpdatedAt   time.Time              `json:"updatedAt"`
 }
@@ -80,13 +86,31 @@ type NodeExecutionResult struct {
 	Data          [][]Item      `json:"data"` // Mảng 2 chiều theo từng output port
 	Logs          []string      `json:"logs,omitempty"`
 	Error         string        `json:"error,omitempty"`
+	InputData     []Item        `json:"inputData"`
+	InputSources  []InputSource `json:"inputSources,omitempty"`
+	Pinned        bool          `json:"pinned,omitempty"`
+}
+
+type InputSource struct {
+	NodeID      string `json:"nodeId"`
+	OutputIndex int    `json:"outputIndex"`
+	InputIndex  int    `json:"inputIndex"`
+	Data        []Item `json:"data"`
+}
+
+type NodeExecutionRequest struct {
+	Workflow    *Workflow `json:"workflow"`
+	NodeID      string    `json:"nodeId"`
+	InputData   []Item    `json:"inputData"`
+	RunPrevious bool      `json:"runPrevious"`
+	RequestID   string    `json:"requestId"`
 }
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow
 type ExecutionResult struct {
 	ExecutionID string                         `json:"executionId"`
 	WorkflowID  string                         `json:"workflowId"`
-	Status       string                         `json:"status"` // "running", "success", "error"
+	Status      string                         `json:"status"` // "running", "success", "error"
 	StartedAt   time.Time                      `json:"startedAt"`
 	FinishedAt  time.Time                      `json:"finishedAt"`
 	NodeResults map[string]NodeExecutionResult `json:"nodeResults"`

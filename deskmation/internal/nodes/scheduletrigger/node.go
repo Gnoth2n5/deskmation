@@ -16,7 +16,7 @@ func (n *ScheduleTriggerNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.scheduleTrigger",
 		Name:        "Schedule Trigger",
 		Category:    "trigger",
-		Description: "Kích hoạt tự động theo khoảng thời gian định kỳ hoặc biểu thức Cron",
+		Description: "Start a workflow on a schedule",
 		Icon:        "Clock",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

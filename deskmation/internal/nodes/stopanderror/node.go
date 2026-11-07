@@ -16,7 +16,7 @@ func (n *StopAndErrorNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.stopAndError",
 		Name:        "Stop and Error",
 		Category:    "logic",
-		Description: "Chủ động dừng toàn bộ quy trình và thông báo lỗi tùy biến",
+		Description: "Stop execution with a custom error",
 		Icon:        "AlertOctagon",
 		Outputs:     []string{},
 		Properties:  Properties,

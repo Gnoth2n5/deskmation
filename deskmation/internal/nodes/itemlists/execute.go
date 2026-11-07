@@ -23,7 +23,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		field, _ := node.Parameters["fieldToSplitOut"].(string)
 		field = strings.TrimSpace(field)
 		if field == "" {
-			return nil, fmt.Errorf("trường cần tách mảng (fieldToSplitOut) không được để trống")
+			return nil, fmt.Errorf("fieldToSplitOut is required")
 		}
 
 		var outputItems []model.Item
@@ -73,6 +73,9 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		sort.SliceStable(items, func(i, j int) bool {
 			vA := expr.ExtractField(items[i].JSON, sortField)
 			vB := expr.ExtractField(items[j].JSON, sortField)
+			if sortOrder == "desc" {
+				vA, vB = vB, vA
+			}
 
 			fA, errA := strconv.ParseFloat(fmt.Sprintf("%v", vA), 64)
 			fB, errB := strconv.ParseFloat(fmt.Sprintf("%v", vB), 64)
@@ -84,9 +87,6 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 				less = fmt.Sprintf("%v", vA) < fmt.Sprintf("%v", vB)
 			}
 
-			if sortOrder == "desc" {
-				return !less
-			}
 			return less
 		})
 
@@ -134,7 +134,6 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		return [][]model.Item{outputItems}, nil
 
 	default:
-		return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ", operation)
+		return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 	}
 }
-

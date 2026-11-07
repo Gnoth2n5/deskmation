@@ -70,6 +70,10 @@ export function QuitApp() {
   return window['go']['main']['App']['QuitApp']();
 }
 
+export function RunNode(arg1) {
+  return window['go']['main']['App']['RunNode'](arg1);
+}
+
 export function RunWorkflow(arg1) {
   return window['go']['main']['App']['RunWorkflow'](arg1);
 }

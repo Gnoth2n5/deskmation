@@ -16,7 +16,7 @@ func (n *SwitchNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.switch",
 		Name:        "Switch",
 		Category:    "logic",
-		Description: "Phân nhánh dữ liệu ra đa cổng dựa trên các điều kiện so sánh",
+		Description: "Route items to outputs with matching rules",
 		Icon:        "Shuffle",
 		Outputs:     []string{"0", "1", "2", "3", "fallback"},
 		Properties:  Properties,

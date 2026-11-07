@@ -26,19 +26,19 @@ func isAutoStartEnabled() bool {
 func setAutoStart(enable bool) error {
 	exePath, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("không xác định được file thực thi: %w", err)
+		return fmt.Errorf("Cannot locate the application executable: %w", err)
 	}
 	exePath, _ = filepath.Abs(exePath)
 
 	k, err := registry.OpenKey(registry.CURRENT_USER, runKeyPath, registry.SET_VALUE)
 	if err != nil {
-		return fmt.Errorf("không thể mở registry Run key: %w", err)
+		return fmt.Errorf("Lifecycle operation failed: %w", err)
 	}
 	defer k.Close()
 
 	if enable {
 		if err := k.SetStringValue(AppName, exePath); err != nil {
-			return fmt.Errorf("lỗi ghi registry Windows: %w", err)
+			return fmt.Errorf("Lifecycle operation failed: %w", err)
 		}
 	} else {
 		_ = k.DeleteValue(AppName)

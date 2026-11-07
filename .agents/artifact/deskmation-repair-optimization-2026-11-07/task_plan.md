@@ -4,7 +4,7 @@ Date: November 7, 2026
 
 Baseline: `384b0dffd712f6691eafb9025f0bb16bf611e8d9`
 
-Delivery status: Plan and source audit. Product implementation has not started.
+Delivery status: Implementation in progress. The user authorized the plan on November 7, 2026.
 
 ## Goal
 
@@ -64,7 +64,19 @@ Verified all 28 audit rows, 94 local links, Markdown structure, and whitespace. 
 
 ## Delivery order
 
-These stages describe future implementation. Their boxes do not report progress on this planning task.
+The boxes below track implementation. Separate native platform checks from source and automated checks.
+
+## Implementation progress
+
+| Stage | Status |
+| --- | --- |
+| 0. Correctness and forms | in_progress |
+| 1. Global English | pending |
+| 2. Canvas | pending |
+| 3A. Execution data and step API | pending |
+| 3B. Three-pane editor | pending |
+| 4. Useful node features | pending |
+| 5. Performance and desktop checks | pending |
 
 ```mermaid
 flowchart LR
@@ -253,7 +265,7 @@ Implementation is complete when P0 and P1 pass their focused checks, all nodes h
 
 ## Next step
 
-Planning is complete. The first future implementation item is Stage 0: deterministic input routing and complete condition/credential forms.
+Add regression tests for deterministic input routing. Implement the shared execution path.
 
 ## Errors encountered
 

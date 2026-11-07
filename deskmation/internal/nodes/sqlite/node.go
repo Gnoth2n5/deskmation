@@ -16,7 +16,7 @@ func (n *SQLiteNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.sqlite",
 		Name:        "SQLite",
 		Category:    "action",
-		Description: "Truy vấn cơ sở dữ liệu SQLite cục bộ",
+		Description: "Query a local SQLite database",
 		Icon:        "Database",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

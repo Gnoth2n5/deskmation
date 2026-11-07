@@ -9,8 +9,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Folder Path",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "/path/to/watch hoặc C:\\Users\\User\\Downloads",
-		Description: "Đường dẫn thư mục trên máy tính cần theo dõi tệp tin",
+		Placeholder: "/path/to/watch",
+		Description: "Folder to watch",
 		Required:    true,
 	},
 	{
@@ -19,22 +19,22 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "create,write",
 		Placeholder: "create, write, remove, rename",
-		Description: "Các sự kiện cần lắng nghe, phân cách bởi dấu phẩy (create, write, remove, rename)",
+		Description: "Comma-separated events: create, write, remove, rename",
 	},
 	{
 		Name:        "fileFilter",
 		DisplayName: "File Filter (Glob Pattern)",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "*.xlsx, *.pdf, *.csv hoặc để trống",
-		Description: "Mẫu bộ lọc định dạng file (ví dụ: *.pdf, *.png, để trống để nhận tất cả tệp)",
+		Placeholder: "*.xlsx, *.pdf, *.csv",
+		Description: "Glob pattern to match files. Leave empty to watch all files.",
 	},
 	{
 		Name:        "debounceMs",
 		DisplayName: "Debounce (ms)",
 		Type:        "number",
 		Default:     500,
-		Description: "Thời gian chờ ổn định sau khi tệp tin được ghi xong (mặc định 500ms)",
+		Description: "Wait for file changes to settle, in milliseconds",
 	},
 }
 

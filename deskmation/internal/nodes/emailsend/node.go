@@ -16,7 +16,7 @@ func (n *EmailSendNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.emailSend",
 		Name:        "Email Send",
 		Category:    "action",
-		Description: "Gửi email báo cáo hoặc thông báo qua máy chủ SMTP",
+		Description: "Send email through an SMTP server",
 		Icon:        "Mail",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

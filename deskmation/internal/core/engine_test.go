@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -11,6 +13,8 @@ import (
 )
 
 func TestEngineDAGWithIfCondition(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{"ok":true}`)) }))
+	defer server.Close()
 	registry := nodes.DefaultRegistry()
 	engine := NewEngine(registry)
 
@@ -48,7 +52,7 @@ func TestEngineDAGWithIfCondition(t *testing.T) {
 				TypeVersion: 1,
 				Position:    model.Position{X: 400, Y: -100},
 				Parameters: map[string]interface{}{
-					"url": "https://httpbin.org/json",
+					"url": server.URL,
 				},
 			},
 			{

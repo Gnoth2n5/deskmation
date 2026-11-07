@@ -158,6 +158,9 @@ export namespace model {
 	    required?: boolean;
 	    options?: PropertyOption[];
 	    displayOptions?: DisplayOptions;
+	    properties?: PropertyDefinition[];
+	    min?: number;
+	    max?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new PropertyDefinition(source);
@@ -174,6 +177,9 @@ export namespace model {
 	        this.required = source["required"];
 	        this.options = this.convertValues(source["options"], PropertyOption);
 	        this.displayOptions = this.convertValues(source["displayOptions"], DisplayOptions);
+	        this.properties = this.convertValues(source["properties"], PropertyDefinition);
+	        this.min = source["min"];
+	        this.max = source["max"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -231,6 +237,42 @@ export namespace model {
 		}
 	}
 	
+	export class InputSource {
+	    nodeId: string;
+	    outputIndex: number;
+	    inputIndex: number;
+	    data: Item[];
+	
+	    static createFrom(source: any = {}) {
+	        return new InputSource(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.nodeId = source["nodeId"];
+	        this.outputIndex = source["outputIndex"];
+	        this.inputIndex = source["inputIndex"];
+	        this.data = this.convertValues(source["data"], Item);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class Item {
 	    json: Record<string, any>;
 	    binary?: Record<string, BinaryData>;
@@ -271,6 +313,9 @@ export namespace model {
 	    data: Item[][];
 	    logs?: string[];
 	    error?: string;
+	    inputData: Item[];
+	    inputSources?: InputSource[];
+	    pinned?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new NodeExecutionResult(source);
@@ -285,6 +330,9 @@ export namespace model {
 	        this.data = this.convertValues(source["data"], Item);
 	        this.logs = source["logs"];
 	        this.error = source["error"];
+	        this.inputData = this.convertValues(source["inputData"], Item);
+	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
+	        this.pinned = source["pinned"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -396,6 +444,7 @@ export namespace model {
 		}
 	}
 	
+	
 	export class Position {
 	    x: number;
 	    y: number;
@@ -419,6 +468,11 @@ export namespace model {
 	    parameters: Record<string, any>;
 	    credentials?: Record<string, string>;
 	    disabled?: boolean;
+	    executeOnce?: boolean;
+	    retryOnFail?: boolean;
+	    maxTries?: number;
+	    waitBetweenTries?: number;
+	    onError?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Node(source);
@@ -434,6 +488,11 @@ export namespace model {
 	        this.parameters = source["parameters"];
 	        this.credentials = source["credentials"];
 	        this.disabled = source["disabled"];
+	        this.executeOnce = source["executeOnce"];
+	        this.retryOnFail = source["retryOnFail"];
+	        this.maxTries = source["maxTries"];
+	        this.waitBetweenTries = source["waitBetweenTries"];
+	        this.onError = source["onError"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -454,10 +513,6 @@ export namespace model {
 		    return a;
 		}
 	}
-	
-	
-	
-	
 	export class Workflow {
 	    id: string;
 	    name: string;
@@ -465,6 +520,7 @@ export namespace model {
 	    nodes: Node[];
 	    connections: Record<string, any>;
 	    settings?: Record<string, any>;
+	    pinData?: Record<string, Array<Array<Item>>>;
 	    // Go type: time
 	    createdAt: any;
 	    // Go type: time
@@ -482,6 +538,7 @@ export namespace model {
 	        this.nodes = this.convertValues(source["nodes"], Node);
 	        this.connections = source["connections"];
 	        this.settings = source["settings"];
+	        this.pinData = this.convertValues(source["pinData"], Array<Array<Item>>, true);
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
@@ -504,6 +561,48 @@ export namespace model {
 		    return a;
 		}
 	}
+	export class NodeExecutionRequest {
+	    workflow?: Workflow;
+	    nodeId: string;
+	    inputData: Item[];
+	    runPrevious: boolean;
+	    requestId: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NodeExecutionRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.workflow = this.convertValues(source["workflow"], Workflow);
+	        this.nodeId = source["nodeId"];
+	        this.inputData = this.convertValues(source["inputData"], Item);
+	        this.runPrevious = source["runPrevious"];
+	        this.requestId = source["requestId"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	
 
 }
 

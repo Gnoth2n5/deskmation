@@ -16,7 +16,7 @@ func (n *ExecuteCommandNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.executeCommand",
 		Name:        "Execute Command",
 		Category:    "action",
-		Description: "Thực thi câu lệnh hệ điều hành (Shell / Terminal / CLI)",
+		Description: "Run a command in the system shell",
 		Icon:        "Terminal",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

@@ -16,7 +16,7 @@ func (n *ManualTriggerNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.manualTrigger",
 		Name:        "Manual Trigger",
 		Category:    "trigger",
-		Description: "Bắt đầu workflow bằng thao tác bấm nút Chạy thủ công trên giao diện",
+		Description: "Start a workflow when you select Execute workflow",
 		Icon:        "Play",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

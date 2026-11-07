@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Combine Conditions",
 		Type:        "options",
 		Default:     "and",
-		Description: "Cách kết hợp khi có nhiều điều kiện (AND: tất cả đúng, OR: chỉ cần 1 điều kiện đúng)",
+		Description: "Require all conditions (AND) or at least one condition (OR)",
 		Options: []model.PropertyOption{
 			{Name: "AND (All Conditions Must Match)", Value: "and"},
 			{Name: "OR (Any Condition Matches)", Value: "or"},
@@ -20,8 +20,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Field Path",
 		Type:        "string",
 		Default:     "statusCode",
-		Placeholder: "data.status hoặc statusCode (hoặc dùng {{ $json.field }})",
-		Description: "Tên trường JSON cần kiểm tra từ input",
+		Placeholder: "data.status",
+		Description: "JSON field path to compare",
 		Required:    true,
 	},
 	{
@@ -52,8 +52,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Compare Value",
 		Type:        "string",
 		Default:     "200",
-		Placeholder: "Giá trị đối chiếu (hỗ trợ {{ $json }})",
-		Description: "Giá trị để so sánh với Field",
+		Placeholder: "{{ $json.value }}",
+		Description: "Value to compare or transform. Expressions are supported.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {
@@ -64,4 +64,9 @@ var Properties = []model.PropertyDefinition{
 			},
 		},
 	},
+}
+
+func init() {
+	children := append([]model.PropertyDefinition(nil), Properties[1:]...)
+	Properties = []model.PropertyDefinition{Properties[0], {Name: "conditions", DisplayName: "Conditions", Type: "collection", Properties: children}}
 }

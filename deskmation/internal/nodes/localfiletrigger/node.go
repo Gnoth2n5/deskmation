@@ -16,7 +16,7 @@ func (n *LocalFileTriggerNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.localFileTrigger",
 		Name:        "Local File Trigger",
 		Category:    "trigger",
-		Description: "Tự động kích hoạt khi có tệp tin được tạo, sửa, đổi tên hoặc xóa trong thư mục",
+		Description: "Start a workflow when a local file changes",
 		Icon:        "FolderSync",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

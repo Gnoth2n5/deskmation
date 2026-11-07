@@ -2,205 +2,402 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 
 	"deskmation/internal/model"
+	"deskmation/internal/node"
 	"deskmation/internal/nodes"
 )
 
-// CredentialResolver interface trừu tượng để Engine lấy dữ liệu credentials đã giải mã
 type CredentialResolver interface {
 	GetCredential(id string) (*model.Credential, error)
 }
 
-// Engine bộ máy thực thi workflow theo mô hình đồ thị DAG đa cổng ra với bảo vệ chống lặp và timeout
 type Engine struct {
 	registry     *nodes.Registry
 	credResolver CredentialResolver
 }
 
-func NewEngine(registry *nodes.Registry) *Engine {
-	return &Engine{
-		registry: registry,
-	}
+// RunOptions selects the graph and data for an execution.
+type RunOptions struct {
+	NodeID       string
+	InputData    []model.Item
+	PreviousOnly bool
+	TriggerID    string
+	TriggerData  []model.Item
+	Manual       bool
+	OnNode       func(model.NodeExecutionResult)
 }
 
-// SetCredentialResolver thiết lập bộ phân giải credentials
-func (e *Engine) SetCredentialResolver(resolver CredentialResolver) {
-	e.credResolver = resolver
+type inputLink struct {
+	source string
+	output int
+	target model.ConnectionTarget
 }
 
-// Execute chạy một workflow hoàn chỉnh với khả năng định tuyến đa cổng ra
+type executionGraph struct {
+	nodes    map[string]model.Node
+	parents  map[string][]inputLink
+	children map[string][]string
+	order    []string
+}
+
+func NewEngine(registry *nodes.Registry) *Engine                    { return &Engine{registry: registry} }
+func (e *Engine) SetCredentialResolver(resolver CredentialResolver) { e.credResolver = resolver }
+
 func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.ExecutionResult, error) {
-	return e.ExecuteWithTrigger(ctx, wf, nil)
+	return e.Run(ctx, wf, RunOptions{Manual: true})
 }
 
-// ExecuteWithTrigger chạy workflow với dữ liệu khởi đầu từ trigger (Webhook/Cron)
-func (e *Engine) ExecuteWithTrigger(ctx context.Context, wf *model.Workflow, triggerData []model.Item) (*model.ExecutionResult, error) {
-	startTime := time.Now()
-	result := &model.ExecutionResult{
-		ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()),
-		WorkflowID:  wf.ID,
-		Status:      "running",
-		StartedAt:   startTime,
-		NodeResults: make(map[string]model.NodeExecutionResult),
+// ExecuteWithTrigger keeps the existing entry point for callers without a trigger ID.
+func (e *Engine) ExecuteWithTrigger(ctx context.Context, wf *model.Workflow, data []model.Item) (*model.ExecutionResult, error) {
+	return e.Run(ctx, wf, RunOptions{TriggerData: data})
+}
+
+func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
+	if wf == nil {
+		return nil, fmt.Errorf("Workflow is required")
 	}
-
-	execCtx := model.NewExecutionContext(wf)
-	execCtx.TriggerData = triggerData
-
-	// 1. Tạo bản đồ tra cứu node theo ID
-	nodeMap := make(map[string]model.Node)
+	g := &executionGraph{nodes: map[string]model.Node{}, parents: map[string][]inputLink{}, children: map[string][]string{}}
 	for _, n := range wf.Nodes {
-		nodeMap[n.ID] = n
+		if n.ID == "" {
+			return nil, fmt.Errorf("A node ID is missing")
+		}
+		if _, exists := g.nodes[n.ID]; exists {
+			return nil, fmt.Errorf("Node ID %q is repeated", n.ID)
+		}
+		if _, err := e.registry.Get(n.Type); err != nil {
+			return nil, err
+		}
+		g.nodes[n.ID] = n
+		g.order = append(g.order, n.ID)
 	}
-
-	// 2. Tìm các kết nối đến (Inbound connections) để xác định node bắt đầu
-	inboundCount := make(map[string]int)
-	for _, targetsByType := range wf.Connections {
-		for _, targetLists := range targetsByType {
-			for _, targets := range targetLists {
-				for _, t := range targets {
-					inboundCount[t.Node]++
+	for _, source := range g.order {
+		types := make([]string, 0, len(wf.Connections[source]))
+		for kind := range wf.Connections[source] {
+			types = append(types, kind)
+		}
+		sort.Strings(types)
+		for _, kind := range types {
+			for output, targets := range wf.Connections[source][kind] {
+				for _, target := range targets {
+					if _, exists := g.nodes[target.Node]; !exists || target.Index < 0 {
+						return nil, fmt.Errorf("Connection from %q has an invalid target", source)
+					}
+					g.parents[target.Node] = append(g.parents[target.Node], inputLink{source: source, output: output, target: target})
+					g.children[source] = append(g.children[source], target.Node)
 				}
 			}
 		}
 	}
-
-	// 3. Hàng đợi thực thi (Queue) - bắt đầu từ các node không có kết nối đến (hoặc trigger)
-	var queue []string
-	for _, n := range wf.Nodes {
-		if inboundCount[n.ID] == 0 {
-			queue = append(queue, n.ID)
+	for source := range wf.Connections {
+		if _, exists := g.nodes[source]; !exists {
+			return nil, fmt.Errorf("Connection source %q does not exist", source)
 		}
 	}
-
-	// Nếu không có node nào hoặc có chu trình, fallback lấy node đầu tiên
-	if len(queue) == 0 && len(wf.Nodes) > 0 {
-		queue = append(queue, wf.Nodes[0].ID)
+	// Validate the complete graph before any handler can perform an action.
+	pending := map[string]int{}
+	queue := []string{}
+	for _, id := range g.order {
+		pending[id] = len(g.parents[id])
+		if pending[id] == 0 {
+			queue = append(queue, id)
+		}
 	}
-
-	visited := make(map[string]bool)
-	stepCount := 0
-	const maxSteps = 500 // Giới hạn số bước thực thi tối đa để chống vòng lặp vô tận (Loop Protection)
-
-	// 4. Vòng lặp duyệt đồ thị
+	seen := 0
 	for len(queue) > 0 {
-		// Kiểm tra context cancellation / timeout
-		select {
-		case <-ctx.Done():
-			result.Status = "cancelled"
-			result.Error = "Workflow đã dừng do người dùng hủy hoặc hết thời gian chờ (timeout)"
-			result.FinishedAt = time.Now()
-			return result, ctx.Err()
-		default:
-		}
-
-		stepCount++
-		if stepCount > maxSteps {
-			result.Status = "error"
-			result.Error = fmt.Sprintf("Phát hiện nguy cơ lặp vô tận: workflow đã vượt quá giới hạn %d bước thực thi", maxSteps)
-			break
-		}
-
-		currNodeID := queue[0]
+		id := queue[0]
 		queue = queue[1:]
-
-		if visited[currNodeID] {
-			continue
+		seen++
+		for _, child := range g.children[id] {
+			pending[child]--
+			if pending[child] == 0 {
+				queue = append(queue, child)
+			}
 		}
-		visited[currNodeID] = true
+	}
+	if seen != len(g.order) {
+		return nil, fmt.Errorf("This workflow contains a cycle. Remove the repeated connection before running it")
+	}
+	return g, nil
+}
 
-		currNode, exists := nodeMap[currNodeID]
-		if !exists || currNode.Disabled {
-			continue
+func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions) (*model.ExecutionResult, error) {
+	result := &model.ExecutionResult{ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()), Status: "running", StartedAt: time.Now(), NodeResults: map[string]model.NodeExecutionResult{}}
+	if wf != nil {
+		result.WorkflowID = wf.ID
+	}
+	defer func() { result.FinishedAt = time.Now() }()
+	fail := func(err error) (*model.ExecutionResult, error) {
+		result.Status = "error"
+		result.Error = err.Error()
+		return result, err
+	}
+	g, err := e.graph(wf)
+	if err != nil {
+		return fail(err)
+	}
+	execCtx := model.NewExecutionContext(wf)
+	execCtx.TriggerData = options.TriggerData
+	if options.NodeID != "" && !options.PreviousOnly {
+		current, exists := g.nodes[options.NodeID]
+		if !exists {
+			return fail(fmt.Errorf("The selected node does not exist"))
 		}
-
-		// Nạp credentials nếu node yêu cầu
-		if len(currNode.Credentials) > 0 && e.credResolver != nil {
-			for _, credID := range currNode.Credentials {
-				if credID != "" && execCtx.GetCredential(credID) == nil {
-					if cred, err := e.credResolver.GetCredential(credID); err == nil && cred != nil && cred.Data != nil {
-						execCtx.SetCredential(credID, cred.Data)
-					}
+		res := e.executeNode(ctx, execCtx, current, options.InputData, nil, options)
+		result.NodeResults[current.ID] = res
+		result.Status = res.Status
+		if res.Status == "skipped" {
+			result.Status = "success"
+		}
+		result.Error = res.Error
+		return result, nil
+	}
+	included := map[string]bool{}
+	roots := map[string]bool{}
+	var visitChildren func(string)
+	visitChildren = func(id string) {
+		if included[id] {
+			return
+		}
+		included[id] = true
+		for _, child := range g.children[id] {
+			visitChildren(child)
+		}
+	}
+	if options.NodeID != "" {
+		if _, exists := g.nodes[options.NodeID]; !exists {
+			return fail(fmt.Errorf("The selected node does not exist"))
+		}
+		var visitParents func(string)
+		visitParents = func(id string) {
+			for _, link := range g.parents[id] {
+				if !included[link.source] {
+					included[link.source] = true
+					visitParents(link.source)
 				}
 			}
 		}
-
-		handler, err := e.registry.Get(currNode.Type)
-		if err != nil {
-			result.Status = "error"
-			result.Error = fmt.Sprintf("Node '%s' (%s) lỗi: %v", currNode.Name, currNode.Type, err)
-			break
+		visitParents(options.NodeID)
+	} else if options.TriggerID != "" {
+		n, exists := g.nodes[options.TriggerID]
+		if !exists {
+			return fail(fmt.Errorf("The trigger does not exist"))
 		}
-
-		// Lấy dữ liệu từ đúng cổng ra của các node cha nối tới currNodeID
-		var inputData []model.Item
-		for srcID, targetsByType := range wf.Connections {
-			for _, targetLists := range targetsByType {
-				for outputIdx, targets := range targetLists {
-					for _, t := range targets {
-						if t.Node == currNodeID {
-							prevOutput := execCtx.GetNodeOutput(srcID, outputIdx)
-							inputData = append(inputData, prevOutput...)
-						}
-					}
-				}
+		handler, _ := e.registry.Get(n.Type)
+		if handler.Descriptor().Category != "trigger" {
+			return fail(fmt.Errorf("The selected node is not a trigger"))
+		}
+		roots[n.ID] = true
+		visitChildren(n.ID)
+	} else {
+		hasManual := false
+		for _, id := range g.order {
+			if g.nodes[id].Type == "deskmation.manualTrigger" && !g.nodes[id].Disabled {
+				hasManual = true
 			}
 		}
-
-		nodeStart := time.Now()
-		outputData, err := handler.Execute(ctx, execCtx, &currNode, inputData)
-		nodeDuration := time.Since(nodeStart)
-		nodeLogs := execCtx.GetNodeLogs(currNodeID)
-
-		if err != nil {
-			result.NodeResults[currNodeID] = model.NodeExecutionResult{
-				NodeID:        currNodeID,
-				NodeName:      currNode.Name,
-				Status:        "error",
-				ExecutionTime: nodeDuration,
-				Error:         err.Error(),
-				Logs:          nodeLogs,
+		for _, id := range g.order {
+			if len(g.parents[id]) == 0 && (!options.Manual || !hasManual || g.nodes[id].Type == "deskmation.manualTrigger") {
+				roots[id] = true
+				visitChildren(id)
 			}
-			result.Status = "error"
-			result.Error = fmt.Sprintf("Node '%s' thực thi lỗi: %v", currNode.Name, err)
-			break
 		}
-
-		// Lưu kết quả ra mảng 2 chiều theo từng output port
-		execCtx.SetNodeOutput(currNodeID, outputData)
-		result.NodeResults[currNodeID] = model.NodeExecutionResult{
-			NodeID:        currNodeID,
-			NodeName:      currNode.Name,
-			Status:        "success",
-			ExecutionTime: nodeDuration,
-			Data:          outputData,
-			Logs:          nodeLogs,
+	}
+	pending := map[string]int{}
+	queue := []string{}
+	for _, id := range g.order {
+		if !included[id] {
+			continue
 		}
-
-		// Kích hoạt các node tiếp theo DỰA TRÊN CỔNG RA CÓ DỮ LIỆU
-		if typeConnections, ok := wf.Connections[currNodeID]; ok {
-			for _, targetLists := range typeConnections {
-				for outputIdx, targets := range targetLists {
-					// Chỉ kích hoạt nhánh này nếu cổng ra đó có dữ liệu (theo chuẩn n8n)
-					if outputIdx < len(outputData) && len(outputData[outputIdx]) > 0 {
-						for _, t := range targets {
-							if !visited[t.Node] {
-								queue = append(queue, t.Node)
-							}
-						}
-					}
+		for _, link := range g.parents[id] {
+			if included[link.source] {
+				pending[id]++
+			}
+		}
+		if pending[id] == 0 {
+			queue = append(queue, id)
+			if options.NodeID != "" {
+				roots[id] = true
+			}
+		}
+	}
+	for len(queue) > 0 {
+		if err := ctx.Err(); err != nil {
+			result.Status = "cancelled"
+			result.Error = err.Error()
+			return result, err
+		}
+		id := queue[0]
+		queue = queue[1:]
+		input := []model.Item{}
+		sources := []model.InputSource{}
+		for _, link := range g.parents[id] {
+			items := execCtx.GetNodeOutput(link.source, link.output)
+			input = append(input, items...)
+			if included[link.source] {
+				sources = append(sources, model.InputSource{NodeID: link.source, OutputIndex: link.output, InputIndex: link.target.Index, Data: items})
+			}
+		}
+		current := g.nodes[id]
+		if roots[id] || len(input) > 0 {
+			res := e.executeNode(ctx, execCtx, current, input, sources, options)
+			result.NodeResults[id] = res
+			execCtx.SetNodeOutput(id, res.Data)
+			if res.Status == "cancelled" || (res.Status == "error" && current.OnError != "continue") {
+				result.Status = res.Status
+				result.Error = res.Error
+				return result, nil
+			}
+		} else if options.OnNode != nil {
+			options.OnNode(model.NodeExecutionResult{NodeID: id, Status: "skipped"})
+		}
+		for _, child := range g.children[id] {
+			if included[child] {
+				pending[child]--
+				if pending[child] == 0 {
+					queue = append(queue, child)
 				}
 			}
 		}
 	}
-
-	result.FinishedAt = time.Now()
-	if result.Status == "running" {
-		result.Status = "success"
+	if options.PreviousOnly {
+		input := []model.Item{}
+		sources := []model.InputSource{}
+		for _, link := range g.parents[options.NodeID] {
+			items := execCtx.GetNodeOutput(link.source, link.output)
+			input = append(input, items...)
+			sources = append(sources, model.InputSource{NodeID: link.source, OutputIndex: link.output, InputIndex: link.target.Index, Data: items})
+		}
+		result.NodeResults[options.NodeID] = model.NodeExecutionResult{NodeID: options.NodeID, NodeName: g.nodes[options.NodeID].Name, Status: "ready", InputData: input, InputSources: sources}
 	}
-
+	result.Status = "success"
 	return result, nil
+}
+
+func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions) model.NodeExecutionResult {
+	result := model.NodeExecutionResult{NodeID: current.ID, NodeName: current.Name, Status: "running", InputData: []model.Item{}, InputSources: sources}
+	notify := func() {
+		if options.OnNode != nil {
+			options.OnNode(result)
+		}
+	}
+	start := time.Now()
+	if current.ExecuteOnce && len(input) > 1 {
+		input = input[:1]
+	}
+	raw, err := json.Marshal(input)
+	if err == nil {
+		err = json.Unmarshal(raw, &result.InputData)
+	}
+	if err == nil {
+		err = json.Unmarshal(raw, &input)
+	}
+	if sourceJSON, sourceErr := json.Marshal(sources); sourceErr == nil {
+		_ = json.Unmarshal(sourceJSON, &result.InputSources)
+	}
+	if result.InputData == nil {
+		result.InputData = []model.Item{}
+	}
+	if err != nil {
+		result.Status = "error"
+		result.Error = "Input data is not valid JSON"
+		notify()
+		return result
+	}
+	if current.Disabled {
+		result.Status = "skipped"
+		handler, _ := e.registry.Get(current.Type)
+		if handler.Descriptor().Category != "trigger" {
+			result.Data = [][]model.Item{input}
+		}
+		notify()
+		return result
+	}
+	if options.Manual {
+		if pinned, exists := execCtx.Workflow.PinData[current.ID]; exists {
+			result.Status = "success"
+			result.Data = pinned
+			result.Pinned = true
+			notify()
+			return result
+		}
+	}
+	for _, credID := range current.Credentials {
+		if credID == "" {
+			continue
+		}
+		if e.credResolver == nil {
+			err = fmt.Errorf("The credential service is unavailable")
+			break
+		}
+		cred, credErr := e.credResolver.GetCredential(credID)
+		if credErr != nil || cred == nil {
+			err = fmt.Errorf("Credential %q could not be loaded. Select a valid credential", credID)
+			break
+		}
+		execCtx.SetCredential(credID, cred.Data)
+	}
+	if err == nil {
+		handler, lookupErr := e.registry.Get(current.Type)
+		err = lookupErr
+		if err == nil {
+			current.Parameters, err = node.PrepareParameters(handler.Descriptor().Properties, current.Parameters, len(current.Credentials) > 0)
+		}
+		if err == nil {
+			notify()
+			if current.Type == "deskmation.wait" {
+				result.Status = "waiting"
+				notify()
+			}
+			attempts := 1
+			if current.RetryOnFail {
+				attempts = current.MaxTries
+				if attempts < 1 {
+					attempts = 3
+				}
+				if attempts > 10 {
+					attempts = 10
+				}
+			}
+			for attempt := 0; attempt < attempts; attempt++ {
+				result.Data, err = handler.Execute(ctx, execCtx, &current, input)
+				if err == nil || ctx.Err() != nil {
+					break
+				}
+				if attempt+1 < attempts {
+					delay := current.WaitBetweenTries
+					if delay < 0 {
+						delay = 0
+					}
+					if delay > 60000 {
+						delay = 60000
+					}
+					select {
+					case <-time.After(time.Duration(delay) * time.Millisecond):
+					case <-ctx.Done():
+						err = ctx.Err()
+					}
+				}
+			}
+		}
+	}
+	result.ExecutionTime = time.Since(start)
+	result.Logs = execCtx.GetNodeLogs(current.ID)
+	result.Status = "success"
+	if err != nil {
+		result.Status = "error"
+		result.Error = err.Error()
+		if ctx.Err() != nil {
+			result.Status = "cancelled"
+		}
+		if current.OnError == "continue" && result.Status == "error" {
+			result.Data = [][]model.Item{{{JSON: map[string]interface{}{"error": result.Error}}}}
+		}
+	}
+	notify()
+	return result
 }

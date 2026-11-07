@@ -16,7 +16,7 @@ func (n *PostgresNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.postgres",
 		Name:        "PostgreSQL",
 		Category:    "action",
-		Description: "Truy vấn cơ sở dữ liệu PostgreSQL",
+		Description: "Query a PostgreSQL database",
 		Icon:        "Database",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

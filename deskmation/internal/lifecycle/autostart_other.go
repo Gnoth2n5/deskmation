@@ -38,7 +38,7 @@ func isAutoStartEnabled() bool {
 func setAutoStart(enable bool) error {
 	exePath, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("không xác định được file thực thi: %w", err)
+		return fmt.Errorf("Cannot locate the application executable: %w", err)
 	}
 	exePath, _ = filepath.Abs(exePath)
 
@@ -102,7 +102,7 @@ Terminal=false
 		return nil
 
 	default:
-		return fmt.Errorf("hệ điều hành không hỗ trợ tự khởi động: %s", runtime.GOOS)
+		return fmt.Errorf("Autostart is not supported on %s", runtime.GOOS)
 	}
 }
 

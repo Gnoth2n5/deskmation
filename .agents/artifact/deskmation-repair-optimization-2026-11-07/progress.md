@@ -20,3 +20,16 @@
 - Final checks passed: 28 registered types have one audit row each, 25 node packages have existing node tests, 94 local links resolve, and all three documents pass Markdown structure and whitespace checks.
 - All planning phases are complete. Future implementation stages remain unchecked.
 - No application code changed. No build, unit suite, native desktop test, or performance benchmark ran. The plan assigns these checks to the relevant implementation stages and CI.
+
+## Implementation started: November 7, 2026
+
+- The user authorized implementation of the plan.
+- Working tree was clean. Current branch is v2 at 0fa593a6.
+- Read the plan and current engine, models, trigger manager, callers, and tests.
+- Frontend dependencies are installed. The host Go is 1.23.12; the module requires Go 1.26.0. Check the module toolchain before backend tests.
+- The cached Go 1.26 toolchain works. Regression tests first reproduced join order, disabled forwarding, cycles, same-file copy, stable descending sort, fractional hours, native notification errors, and Code binary identity.
+- Implemented indexed DAG execution, explicit trigger targeting, input snapshots, node-only execution, ancestor preparation, manual pins, and per-node events. Core, Code, IF, Filter, and trigger tests passed after these changes.
+- Added credential schemas, collection property metadata, form defaults/visibility/validation, and regression tests for the form helpers.
+- Repaired file copying, sorting, date durations/timezones, native notification errors, binary forwarding, and spreadsheet write checks.
+- Started global English metadata and a generated registry catalog. Added a large node editor, paged data panes, square nodes, branch add controls, and typed desktop API declarations.
+- Integration work remains: locale lookup, stale data tracking, test listeners, HTTP pagination/upload handling, SMTP cancellation, node feature additions, generated bindings, and full focused verification.

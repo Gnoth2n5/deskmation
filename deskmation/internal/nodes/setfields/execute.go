@@ -55,7 +55,7 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 			var extraMap map[string]interface{}
 			if err := json.Unmarshal([]byte(evalRaw), &extraMap); err != nil {
-				return nil, fmt.Errorf("tham số 'fields' phải là JSON Object hợp lệ: %w", err)
+				return nil, fmt.Errorf("Fields must be a valid JSON object: %w", err)
 			}
 			for k, v := range extraMap {
 				merged[k] = v

@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Mode",
 		Type:        "options",
 		Default:     "append",
-		Description: "Cách xử lý các trường dữ liệu",
+		Description: "Select how to process the input",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Append / Update Existing Fields", Value: "append"},
@@ -21,7 +21,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Fields (Key - Value Builder)",
 		Type:        "fixedCollection",
 		Placeholder: "Field Name (vd: userId, status)",
-		Description: "Thêm các trường dữ liệu trực quan (hỗ trợ {{ $json }}, tự động nhận diện số, boolean, chuỗi)",
+		Description: "Fields to add or update. Values support expressions and JSON types.",
 	},
 	{
 		Name:        "fields",
@@ -29,6 +29,6 @@ var Properties = []model.PropertyDefinition{
 		Type:        "textarea",
 		Default:     "",
 		Placeholder: `{"status": "processed", "flag": true}`,
-		Description: "Hoặc nhập trực tiếp JSON Object bổ sung",
+		Description: "Additional fields as a JSON object",
 	},
 }

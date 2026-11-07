@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Trigger Rule",
 		Type:        "options",
 		Default:     "everyMinute",
-		Description: "Tần suất kích hoạt tự động",
+		Description: "Schedule frequency",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Every Minute", Value: "everyMinute"},
@@ -23,8 +23,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Cron Expression",
 		Type:        "string",
 		Default:     "*/5 * * * *",
-		Placeholder: "0 9 * * 1-5 (9:00 AM các ngày trong tuần)",
-		Description: "Biểu thức Cron định dạng 5 trường chuẩn Linux",
+		Placeholder: "0 9 * * 1-5",
+		Description: "Custom five-field cron expression",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"rule": {"customCron"},

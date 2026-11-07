@@ -16,7 +16,7 @@ func (n *HTTPRequestNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.httpRequest",
 		Name:        "HTTP Request",
 		Category:    "action",
-		Description: "Gửi yêu cầu REST API, Webhook hoặc gọi dịch vụ ngoài với retry và xác thực",
+		Description: "Call an HTTP API with authentication, retries, and pagination",
 		Icon:        "Globe",
 		Outputs:     []string{"main"},
 		SupportedCredentials: []string{

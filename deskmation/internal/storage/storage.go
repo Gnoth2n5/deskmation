@@ -25,19 +25,19 @@ func NewStorage(dbPath string) (*Storage, error) {
 	dir := filepath.Dir(dbPath)
 	if dir != "" && dir != "." {
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục lưu trữ: %w", err)
+			return nil, fmt.Errorf("Storage operation failed: %w", err)
 		}
 	}
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
-		return nil, fmt.Errorf("không thể mở cơ sở dữ liệu SQLite: %w", err)
+		return nil, fmt.Errorf("Storage operation failed: %w", err)
 	}
 
 	s := &Storage{db: db}
 	if err := s.initSchema(); err != nil {
 		db.Close()
-		return nil, fmt.Errorf("khởi tạo schema SQLite thất bại: %w", err)
+		return nil, fmt.Errorf("Storage operation failed: %w", err)
 	}
 
 	return s, nil
@@ -94,11 +94,11 @@ func (s *Storage) SaveCredential(c *model.Credential) error {
 	if s.vault != nil && c.Data != nil {
 		rawBytes, err := json.Marshal(c.Data)
 		if err != nil {
-			return fmt.Errorf("lỗi serialize credential data: %w", err)
+			return fmt.Errorf("Storage operation failed: %w", err)
 		}
 		encrypted, err := s.vault.Encrypt(rawBytes)
 		if err != nil {
-			return fmt.Errorf("lỗi mã hóa AES credential: %w", err)
+			return fmt.Errorf("Storage operation failed: %w", err)
 		}
 		c.DataEncrypted = encrypted
 	}
@@ -122,7 +122,7 @@ func (s *Storage) GetCredential(id string) (*model.Credential, error) {
 	var c model.Credential
 	if err := row.Scan(&c.ID, &c.Name, &c.Type, &c.DataEncrypted, &c.CreatedAt, &c.UpdatedAt); err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("credential '%s' không tồn tại", id)
+			return nil, fmt.Errorf("Credential '%s' does not exist", id)
 		}
 		return nil, err
 	}
@@ -169,7 +169,7 @@ func (s *Storage) DeleteCredential(id string) error {
 func (s *Storage) SaveWorkflow(wf *model.Workflow) error {
 	dataBytes, err := json.Marshal(wf)
 	if err != nil {
-		return fmt.Errorf("lỗi serialize workflow JSON: %w", err)
+		return fmt.Errorf("Storage operation failed: %w", err)
 	}
 
 	activeInt := 0
@@ -202,14 +202,14 @@ func (s *Storage) GetWorkflow(id string) (*model.Workflow, error) {
 	var dataJSON string
 	if err := row.Scan(&dataJSON); err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("workflow '%s' không tồn tại", id)
+			return nil, fmt.Errorf("Workflow '%s' does not exist", id)
 		}
 		return nil, err
 	}
 
 	var wf model.Workflow
 	if err := json.Unmarshal([]byte(dataJSON), &wf); err != nil {
-		return nil, fmt.Errorf("lỗi deserialize workflow: %w", err)
+		return nil, fmt.Errorf("Storage operation failed: %w", err)
 	}
 	return &wf, nil
 }
@@ -246,7 +246,7 @@ func (s *Storage) DeleteWorkflow(id string) error {
 func (s *Storage) SaveExecution(res *model.ExecutionResult) error {
 	dataBytes, err := json.Marshal(res)
 	if err != nil {
-		return fmt.Errorf("lỗi serialize execution JSON: %w", err)
+		return fmt.Errorf("Storage operation failed: %w", err)
 	}
 
 	query := `

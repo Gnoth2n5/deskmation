@@ -43,13 +43,13 @@ func NewApp() *App {
 
 	v, err := vault.NewVaultWithKeyFile(vaultKeyPath)
 	if err != nil {
-		fmt.Printf("[Warning] Không thể tạo vault key: %v. Dùng vault tạm trong RAM\n", err)
+		fmt.Printf("[Warning] Operation failed: %v\n", err)
 		v, _ = vault.NewVault([]byte("deskmation_in_memory_default_32b"))
 	}
 
 	store, err := storage.NewStorage(dbPath)
 	if err != nil {
-		fmt.Printf("[Warning] Không thể mở SQLite tại %s: %v. Fallback in-memory/temp\n", dbPath, err)
+		fmt.Printf("[Warning] Operation failed: at %s: %v\n", dbPath, err)
 		store, _ = storage.NewStorage(filepath.Join(os.TempDir(), "deskmation_fallback.db"))
 	}
 
@@ -141,63 +141,7 @@ func (a *App) GetAvailableNodes() []nodes.NodeDescriptor {
 
 // GetCredentialTypes trả về danh sách các loại Credentials được hỗ trợ
 func (a *App) GetCredentialTypes() []model.CredentialTypeDescriptor {
-	return []model.CredentialTypeDescriptor{
-		{
-			Type:        "httpBearerAuth",
-			DisplayName: "Bearer Token (JWT / API Token)",
-			Description: "Xác thực qua header Authorization: Bearer <token>",
-			Properties: []model.PropertyDefinition{
-				{
-					Name:        "token",
-					DisplayName: "Bearer Token",
-					Type:        "string",
-					Placeholder: "Bearer token hoặc API key bí mật...",
-					Required:    true,
-				},
-			},
-		},
-		{
-			Type:        "httpHeaderAuth",
-			DisplayName: "Header Auth (Custom API Key)",
-			Description: "Xác thực qua custom header, ví dụ: X-API-KEY: secret",
-			Properties: []model.PropertyDefinition{
-				{
-					Name:        "name",
-					DisplayName: "Header Name",
-					Type:        "string",
-					Default:     "X-API-KEY",
-					Placeholder: "X-API-KEY, Authorization, v.v.",
-					Required:    true,
-				},
-				{
-					Name:        "value",
-					DisplayName: "Header Value",
-					Type:        "string",
-					Placeholder: "Giá trị bí mật của token",
-					Required:    true,
-				},
-			},
-		},
-		{
-			Type:        "httpBasicAuth",
-			DisplayName: "Basic Auth",
-			Description: "Xác thực qua tài khoản và mật khẩu cơ bản",
-			Properties: []model.PropertyDefinition{
-				{
-					Name:        "user",
-					DisplayName: "Username",
-					Type:        "string",
-					Required:    true,
-				},
-				{
-					Name:        "password",
-					DisplayName: "Password",
-					Type:        "string",
-					Required:    true,
-				},
-			},
-		},
-	}
+	return model.CredentialTypes()
 }
 
 // ListCredentials lấy danh sách tóm tắt credentials cho UI
@@ -213,7 +157,7 @@ func (a *App) GetCredential(id string) (*model.Credential, error) {
 	if a.storage != nil {
 		return a.storage.GetCredential(id)
 	}
-	return nil, fmt.Errorf("storage chưa sẵn sàng")
+	return nil, fmt.Errorf("Storage is unavailable")
 }
 
 // SaveCredential lưu hoặc cập nhật credential
@@ -331,24 +275,42 @@ func (a *App) ClearExecutions() error {
 
 // RunWorkflow thực thi workflow với timeout 120s và hỗ trợ hủy luồng (cancellation)
 func (a *App) RunWorkflow(wf *model.Workflow) (*model.ExecutionResult, error) {
-	runCtx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	if wf == nil {
+		return nil, fmt.Errorf("Workflow is required")
+	}
+	return a.run(wf, core.RunOptions{Manual: true}, wf.ID)
+}
 
+func (a *App) RunNode(request model.NodeExecutionRequest) (*model.ExecutionResult, error) {
+	return a.run(request.Workflow, core.RunOptions{NodeID: request.NodeID, InputData: request.InputData, PreviousOnly: request.RunPrevious, Manual: true}, request.RequestID)
+}
+
+func (a *App) run(wf *model.Workflow, options core.RunOptions, requestID string) (*model.ExecutionResult, error) {
+	runCtx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	a.cancelMu.Lock()
+	if a.activeCancel != nil {
+		a.cancelMu.Unlock()
+		cancel()
+		return nil, fmt.Errorf("An execution is already running")
+	}
 	a.activeCancel = cancel
 	a.cancelMu.Unlock()
-
-	defer func() {
-		cancel()
-		a.cancelMu.Lock()
-		a.activeCancel = nil
-		a.cancelMu.Unlock()
-	}()
-
-	result, err := a.engine.Execute(runCtx, wf)
-	if err == nil && a.storage != nil && result != nil {
-		_ = a.storage.SaveExecution(result)
+	defer func() { cancel(); a.cancelMu.Lock(); a.activeCancel = nil; a.cancelMu.Unlock() }()
+	options.OnNode = func(result model.NodeExecutionResult) {
+		if a.ctx != nil {
+			runtime.EventsEmit(a.ctx, "execution:node", requestID, result.NodeID, result.Status)
+		}
 	}
-	return result, err
+	result, err := a.engine.Run(runCtx, wf, options)
+	if result == nil {
+		return nil, err
+	}
+	if a.storage != nil {
+		if saveErr := a.storage.SaveExecution(result); saveErr != nil {
+			result.Error += " Execution history could not be saved: " + saveErr.Error()
+		}
+	}
+	return result, nil
 }
 
 // CancelExecution dừng lượt chạy workflow đang diễn ra
@@ -359,5 +321,5 @@ func (a *App) CancelExecution() error {
 		a.activeCancel()
 		return nil
 	}
-	return fmt.Errorf("không có workflow nào đang chạy")
+	return fmt.Errorf("No workflow is running")
 }

@@ -143,7 +143,7 @@ func evalCode(code string, currentItem model.Item, allItems []model.Item, execCt
 
 	val, err := vm.RunString(code)
 	if err != nil {
-		return nil, fmt.Errorf("lỗi đánh giá biểu thức '{{ %s }}': %w", code, err)
+		return nil, fmt.Errorf("Expression '{{ %s }}' failed: %w", code, err)
 	}
 	return val.Export(), nil
 }

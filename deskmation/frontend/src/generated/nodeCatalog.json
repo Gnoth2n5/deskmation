@@ -1,0 +1,2465 @@
+[
+  {
+    "type": "deskmation.code",
+    "name": "Code (JavaScript)",
+    "category": "action",
+    "description": "Transform items with JavaScript",
+    "icon": "Code2",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "mode",
+        "displayName": "Mode",
+        "type": "options",
+        "default": "all",
+        "description": "Select how to process the input",
+        "options": [
+          {
+            "name": "Run Once for All Items",
+            "value": "all"
+          },
+          {
+            "name": "Run Once for Each Item",
+            "value": "eachItem"
+          }
+        ]
+      },
+      {
+        "name": "jsCode",
+        "displayName": "JavaScript Code",
+        "type": "textarea",
+        "default": "// Use $input.all() for a batch or $json for the current item.\n// Keep each item wrapper to preserve its binary data.\nif (typeof $itemIndex !== 'undefined') {\n  return { json: $json, binary: $binary };\n}\nreturn $input.all().map(item =\u003e ({\n  ...item,\n  json: { ...item.json, processedAt: $now.iso }\n}));",
+        "placeholder": "// Enter JavaScript here",
+        "description": "JavaScript to process items. No Node.js installation is needed.",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.compression",
+    "name": "Compression",
+    "category": "action",
+    "description": "Compress or extract ZIP and Gzip files",
+    "icon": "Archive",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "zip",
+        "description": "Operation to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Zip (Compress Folder / File)",
+            "value": "zip"
+          },
+          {
+            "name": "Unzip (Extract .zip Archive)",
+            "value": "unzip"
+          },
+          {
+            "name": "Gzip (Compress Single File)",
+            "value": "gzip"
+          },
+          {
+            "name": "Gunzip (Decompress .gz File)",
+            "value": "gunzip"
+          }
+        ]
+      },
+      {
+        "name": "sourcePath",
+        "displayName": "Source Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/source.txt",
+        "description": "Source file or folder path",
+        "required": true
+      },
+      {
+        "name": "destinationPath",
+        "displayName": "Destination Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/archive.zip",
+        "description": "Destination file or folder path",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.crypto",
+    "name": "Crypto",
+    "category": "action",
+    "description": "Hash data, create an HMAC, or convert Base64 text",
+    "icon": "Key",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "action",
+        "displayName": "Action",
+        "type": "options",
+        "default": "hash",
+        "description": "Action to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Hash (MD5, SHA)",
+            "value": "hash"
+          },
+          {
+            "name": "HMAC",
+            "value": "hmac"
+          },
+          {
+            "name": "Base64 Encode",
+            "value": "base64Encode"
+          },
+          {
+            "name": "Base64 Decode",
+            "value": "base64Decode"
+          }
+        ]
+      },
+      {
+        "name": "algorithm",
+        "displayName": "Algorithm",
+        "type": "options",
+        "default": "sha256",
+        "description": "Hash algorithm",
+        "options": [
+          {
+            "name": "SHA256",
+            "value": "sha256"
+          },
+          {
+            "name": "MD5",
+            "value": "md5"
+          },
+          {
+            "name": "SHA1",
+            "value": "sha1"
+          },
+          {
+            "name": "SHA512",
+            "value": "sha512"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "hash",
+              "hmac"
+            ]
+          }
+        }
+      },
+      {
+        "name": "value",
+        "displayName": "Value",
+        "type": "textarea",
+        "default": "",
+        "placeholder": "{{ $json.value }}",
+        "description": "Value to compare or transform. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "secretKey",
+        "displayName": "Secret Key",
+        "type": "string",
+        "default": "",
+        "placeholder": "HMAC secret key",
+        "description": "Secret key for the HMAC",
+        "displayOptions": {
+          "show": {
+            "action": [
+              "hmac"
+            ]
+          }
+        }
+      },
+      {
+        "name": "encoding",
+        "displayName": "Output Encoding",
+        "type": "options",
+        "default": "hex",
+        "description": "Output encoding",
+        "options": [
+          {
+            "name": "Hexadecimal (hex)",
+            "value": "hex"
+          },
+          {
+            "name": "Base64",
+            "value": "base64"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "hash",
+              "hmac"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "deskmation.dateTime",
+    "name": "Date \u0026 Time",
+    "category": "action",
+    "description": "Format dates, calculate dates, or compare two dates",
+    "icon": "Calendar",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "action",
+        "displayName": "Action",
+        "type": "options",
+        "default": "formatDate",
+        "description": "Action to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Format a Date",
+            "value": "formatDate"
+          },
+          {
+            "name": "Add / Subtract Time (Calculate)",
+            "value": "calculateDate"
+          },
+          {
+            "name": "Time Between Two Dates",
+            "value": "timeBetween"
+          }
+        ]
+      },
+      {
+        "name": "date",
+        "displayName": "Date",
+        "type": "string",
+        "default": "",
+        "placeholder": "2026-01-01T12:00:00Z",
+        "description": "Date to process. Use an ISO date, a timestamp, or now."
+      },
+      {
+        "name": "secondDate",
+        "displayName": "Second Date",
+        "type": "string",
+        "default": "",
+        "placeholder": "now",
+        "description": "Second date for the time difference",
+        "displayOptions": {
+          "show": {
+            "action": [
+              "timeBetween"
+            ]
+          }
+        }
+      },
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "add",
+        "description": "Operation to perform",
+        "options": [
+          {
+            "name": "Add Time",
+            "value": "add"
+          },
+          {
+            "name": "Subtract Time",
+            "value": "subtract"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "calculateDate"
+            ]
+          }
+        }
+      },
+      {
+        "name": "amount",
+        "displayName": "Amount",
+        "type": "number",
+        "default": 1,
+        "description": "Duration or amount to add or subtract",
+        "displayOptions": {
+          "show": {
+            "action": [
+              "calculateDate"
+            ]
+          }
+        }
+      },
+      {
+        "name": "unit",
+        "displayName": "Unit",
+        "type": "options",
+        "default": "days",
+        "description": "Time unit",
+        "options": [
+          {
+            "name": "Seconds",
+            "value": "seconds"
+          },
+          {
+            "name": "Minutes",
+            "value": "minutes"
+          },
+          {
+            "name": "Hours",
+            "value": "hours"
+          },
+          {
+            "name": "Days",
+            "value": "days"
+          },
+          {
+            "name": "Months",
+            "value": "months"
+          },
+          {
+            "name": "Years",
+            "value": "years"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "calculateDate",
+              "timeBetween"
+            ]
+          }
+        }
+      },
+      {
+        "name": "format",
+        "displayName": "Output Format",
+        "type": "options",
+        "default": "YYYY-MM-DD HH:mm:ss",
+        "description": "Date output format",
+        "options": [
+          {
+            "name": "YYYY-MM-DD HH:mm:ss",
+            "value": "YYYY-MM-DD HH:mm:ss"
+          },
+          {
+            "name": "YYYY-MM-DD",
+            "value": "YYYY-MM-DD"
+          },
+          {
+            "name": "DD/MM/YYYY",
+            "value": "DD/MM/YYYY"
+          },
+          {
+            "name": "RFC3339 (ISO 8601)",
+            "value": "RFC3339"
+          },
+          {
+            "name": "Custom",
+            "value": "custom"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "formatDate",
+              "calculateDate"
+            ]
+          }
+        }
+      },
+      {
+        "name": "customFormat",
+        "displayName": "Custom Format Pattern",
+        "type": "string",
+        "default": "2006-01-02 15:04:05",
+        "placeholder": "YYYY/MM/DD",
+        "description": "Custom date format",
+        "displayOptions": {
+          "show": {
+            "format": [
+              "custom"
+            ]
+          }
+        }
+      },
+      {
+        "name": "timezone",
+        "displayName": "Timezone",
+        "type": "string",
+        "default": "Local",
+        "placeholder": "Local, UTC, Asia/Ho_Chi_Minh",
+        "description": "IANA timezone, such as UTC or Asia/Bangkok"
+      },
+      {
+        "name": "outputField",
+        "displayName": "Output Field Name",
+        "type": "string",
+        "default": "date",
+        "placeholder": "date",
+        "description": "JSON field for the result"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.desktopNotification",
+    "name": "Desktop Notification",
+    "category": "action",
+    "description": "Send a desktop notification",
+    "icon": "Bell",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "title",
+        "displayName": "Notification Title",
+        "type": "string",
+        "default": "Deskmation",
+        "placeholder": "Backup completed",
+        "description": "Notification or message title",
+        "required": true
+      },
+      {
+        "name": "message",
+        "displayName": "Message",
+        "type": "textarea",
+        "default": "",
+        "placeholder": "Processed {{ $json.count }} items",
+        "description": "Notification text. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "sound",
+        "displayName": "Play Sound",
+        "type": "boolean",
+        "default": true,
+        "description": "Play a notification sound"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.discord",
+    "name": "Discord",
+    "category": "action",
+    "description": "Send messages through a Discord webhook",
+    "icon": "MessageCircle",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "webhookUrl",
+        "displayName": "Webhook URL",
+        "type": "string",
+        "default": "",
+        "placeholder": "https://discord.com/api/webhooks/...",
+        "description": "Incoming webhook URL. A saved credential is recommended.",
+        "required": true
+      },
+      {
+        "name": "content",
+        "displayName": "Message Content",
+        "type": "string",
+        "default": "",
+        "placeholder": "Text to write",
+        "description": "Text to write. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "username",
+        "displayName": "Bot Username (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "Deskmation Bot",
+        "description": "Display name for the webhook message"
+      },
+      {
+        "name": "avatarUrl",
+        "displayName": "Avatar URL (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "https://example.com/avatar.png",
+        "description": "Image URL for the webhook avatar"
+      },
+      {
+        "name": "tts",
+        "displayName": "Text to Speech (TTS)",
+        "type": "boolean",
+        "default": false,
+        "description": "Read the message aloud"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.emailSend",
+    "name": "Email Send",
+    "category": "action",
+    "description": "Send email through an SMTP server",
+    "icon": "Mail",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "host",
+        "displayName": "SMTP Host",
+        "type": "string",
+        "default": "smtp.gmail.com",
+        "placeholder": "smtp.gmail.com",
+        "description": "Database or SMTP host",
+        "required": true
+      },
+      {
+        "name": "port",
+        "displayName": "Port",
+        "type": "number",
+        "default": 587,
+        "placeholder": "587",
+        "description": "Service port"
+      },
+      {
+        "name": "user",
+        "displayName": "User / Email",
+        "type": "string",
+        "default": "",
+        "placeholder": "user@example.com",
+        "description": "Account username"
+      },
+      {
+        "name": "password",
+        "displayName": "Password",
+        "type": "password",
+        "default": "",
+        "placeholder": "••••••••",
+        "description": "Account password. A saved credential is recommended."
+      },
+      {
+        "name": "secure",
+        "displayName": "SSL / TLS (Port 465)",
+        "type": "boolean",
+        "default": false,
+        "description": "Use an implicit TLS connection, normally on port 465"
+      },
+      {
+        "name": "from",
+        "displayName": "From Email",
+        "type": "string",
+        "default": "",
+        "placeholder": "sender@example.com",
+        "description": "Sender email address. Leave empty to use the SMTP username."
+      },
+      {
+        "name": "to",
+        "displayName": "To",
+        "type": "string",
+        "default": "",
+        "placeholder": "recipient1@example.com, recipient2@example.com",
+        "description": "Recipient email addresses, separated by commas",
+        "required": true
+      },
+      {
+        "name": "cc",
+        "displayName": "CC (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "manager@example.com",
+        "description": "CC email addresses, separated by commas"
+      },
+      {
+        "name": "subject",
+        "displayName": "Subject",
+        "type": "string",
+        "default": "",
+        "placeholder": "Report from Deskmation",
+        "description": "Email subject",
+        "required": true
+      },
+      {
+        "name": "bodyType",
+        "displayName": "Body Format",
+        "type": "options",
+        "default": "html",
+        "description": "Email content format",
+        "options": [
+          {
+            "name": "HTML",
+            "value": "html"
+          },
+          {
+            "name": "Plain Text",
+            "value": "plain"
+          }
+        ]
+      },
+      {
+        "name": "body",
+        "displayName": "Message Body",
+        "type": "string",
+        "default": "",
+        "placeholder": "\u003ch1\u003eDaily report\u003c/h1\u003e\u003cp\u003eTasks completed\u003c/p\u003e",
+        "description": "Message or request content. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "attachmentPath",
+        "displayName": "Attachment File Path (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/report.pdf",
+        "description": "Local file to attach"
+      },
+      {
+        "name": "bcc",
+        "displayName": "BCC",
+        "type": "string",
+        "description": "Recipients that do not appear in the message headers"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.executeCommand",
+    "name": "Execute Command",
+    "category": "action",
+    "description": "Run a command in the system shell",
+    "icon": "Terminal",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "command",
+        "displayName": "Command",
+        "type": "textarea",
+        "default": "echo 'Hello from Deskmation'",
+        "placeholder": "python script.py",
+        "description": "Shell command to run. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "shell",
+        "displayName": "Shell",
+        "type": "options",
+        "default": "default",
+        "description": "Shell to use for this command",
+        "options": [
+          {
+            "name": "Default System Shell",
+            "value": "default"
+          },
+          {
+            "name": "Bash",
+            "value": "bash"
+          },
+          {
+            "name": "Sh",
+            "value": "sh"
+          },
+          {
+            "name": "Command Prompt (cmd.exe)",
+            "value": "cmd"
+          },
+          {
+            "name": "PowerShell",
+            "value": "powershell"
+          }
+        ]
+      },
+      {
+        "name": "cwd",
+        "displayName": "Working Directory",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/folder",
+        "description": "Working directory for the command"
+      },
+      {
+        "name": "timeout",
+        "displayName": "Timeout (Seconds)",
+        "type": "number",
+        "default": 60,
+        "description": "Maximum execution time in seconds"
+      },
+      {
+        "name": "continueOnError",
+        "displayName": "Continue On Error",
+        "type": "boolean",
+        "default": false,
+        "description": "Return the exit code and output when the command fails"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.fileSystem",
+    "name": "File System",
+    "category": "action",
+    "description": "Read, write, copy, list, or delete local files",
+    "icon": "HardDrive",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "read",
+        "description": "Operation to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Read Text / JSON File",
+            "value": "read"
+          },
+          {
+            "name": "Read Binary File (Image, PDF, Zip)",
+            "value": "readBinary"
+          },
+          {
+            "name": "Write Text File",
+            "value": "write"
+          },
+          {
+            "name": "Write Binary File (Save from Stream)",
+            "value": "writeBinary"
+          },
+          {
+            "name": "Append to Text File",
+            "value": "append"
+          },
+          {
+            "name": "List Directory Files",
+            "value": "list"
+          },
+          {
+            "name": "Copy File",
+            "value": "copy"
+          },
+          {
+            "name": "Delete File / Folder",
+            "value": "delete"
+          }
+        ]
+      },
+      {
+        "name": "filePath",
+        "displayName": "File / Folder Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "C:\\Users\\User\\Documents\\file.pdf",
+        "description": "Local file or folder path",
+        "required": true
+      },
+      {
+        "name": "destinationPath",
+        "displayName": "Destination Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "C:\\Users\\User\\Documents\\backup\\file.pdf",
+        "description": "Destination file or folder path",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "copy"
+            ]
+          }
+        }
+      },
+      {
+        "name": "content",
+        "displayName": "File Content",
+        "type": "textarea",
+        "default": "",
+        "placeholder": "Text to write",
+        "description": "Text to write. Expressions are supported.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "write",
+              "append"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "deskmation.filter",
+    "name": "Filter",
+    "category": "logic",
+    "description": "Keep items that match the conditions",
+    "icon": "Filter",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "combinator",
+        "displayName": "Combine Conditions",
+        "type": "options",
+        "default": "and",
+        "description": "Require all conditions (AND) or at least one condition (OR)",
+        "options": [
+          {
+            "name": "AND (All Conditions Must Match)",
+            "value": "and"
+          },
+          {
+            "name": "OR (Any Condition Matches)",
+            "value": "or"
+          }
+        ]
+      },
+      {
+        "name": "conditions",
+        "displayName": "Conditions",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "field",
+            "displayName": "Field Path",
+            "type": "string",
+            "default": "statusCode",
+            "placeholder": "data.status",
+            "description": "JSON field path to compare",
+            "required": true
+          },
+          {
+            "name": "operation",
+            "displayName": "Operation",
+            "type": "options",
+            "default": "equals",
+            "description": "Phép so sánh logic",
+            "required": true,
+            "options": [
+              {
+                "name": "Equals (==)",
+                "value": "equals"
+              },
+              {
+                "name": "Not Equals (!=)",
+                "value": "notEquals"
+              },
+              {
+                "name": "Contains",
+                "value": "contains"
+              },
+              {
+                "name": "Not Contains",
+                "value": "notContains"
+              },
+              {
+                "name": "Matches Regex",
+                "value": "regex"
+              },
+              {
+                "name": "Does Not Match Regex",
+                "value": "notRegex"
+              },
+              {
+                "name": "Greater Than (\u003e)",
+                "value": "greaterThan"
+              },
+              {
+                "name": "Less Than (\u003c)",
+                "value": "lessThan"
+              },
+              {
+                "name": "Date Is Before",
+                "value": "isBefore"
+              },
+              {
+                "name": "Date Is After",
+                "value": "isAfter"
+              },
+              {
+                "name": "Array Contains",
+                "value": "arrayContains"
+              },
+              {
+                "name": "Is Empty",
+                "value": "isEmpty"
+              },
+              {
+                "name": "Is Not Empty",
+                "value": "isNotEmpty"
+              }
+            ]
+          },
+          {
+            "name": "value",
+            "displayName": "Compare Value",
+            "type": "string",
+            "default": "200",
+            "placeholder": "{{ $json.value }}",
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "greaterThan",
+                  "lessThan",
+                  "isBefore",
+                  "isAfter",
+                  "arrayContains"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.htmlExtract",
+    "name": "HTML Extract",
+    "category": "action",
+    "description": "Extract text, HTML, or attributes with CSS selectors",
+    "icon": "CodeXml",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "source",
+        "displayName": "Source HTML",
+        "type": "textarea",
+        "default": "{{ $json.data }}",
+        "placeholder": "\u003chtml\u003e...\u003c/html\u003e",
+        "description": "HTML text or an expression that returns HTML",
+        "required": true
+      },
+      {
+        "name": "extractionValues",
+        "displayName": "Extraction rules",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "cssSelector",
+            "displayName": "CSS Selector",
+            "type": "string",
+            "default": "h1",
+            "placeholder": "h1.entry-title, a.link, table tr td",
+            "description": "CSS selector for the content to extract",
+            "required": true
+          },
+          {
+            "name": "attribute",
+            "displayName": "Attribute to Extract",
+            "type": "options",
+            "default": "text",
+            "description": "Text, HTML, or an attribute to extract",
+            "options": [
+              {
+                "name": "Text Content",
+                "value": "text"
+              },
+              {
+                "name": "HTML Content",
+                "value": "html"
+              },
+              {
+                "name": "Link Target (href)",
+                "value": "href"
+              },
+              {
+                "name": "Image Source (src)",
+                "value": "src"
+              },
+              {
+                "name": "Title (title)",
+                "value": "title"
+              },
+              {
+                "name": "Class (class)",
+                "value": "class"
+              }
+            ]
+          },
+          {
+            "name": "key",
+            "displayName": "Output Key Name",
+            "type": "string",
+            "default": "result",
+            "placeholder": "title",
+            "description": "Output field for extracted content"
+          },
+          {
+            "name": "returnAll",
+            "displayName": "Return All Matches",
+            "type": "boolean",
+            "default": false,
+            "description": "Return every matching element as an array"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.httpRequest",
+    "name": "HTTP Request",
+    "category": "action",
+    "description": "Call an HTTP API with authentication, retries, and pagination",
+    "icon": "Globe",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": [
+      "httpBearerAuth",
+      "httpHeaderAuth",
+      "httpBasicAuth"
+    ],
+    "properties": [
+      {
+        "name": "executeMode",
+        "displayName": "Execution Mode",
+        "type": "options",
+        "default": "all",
+        "description": "Run once or process each input item",
+        "options": [
+          {
+            "name": "Run Once for All Items (Batch)",
+            "value": "all"
+          },
+          {
+            "name": "Run for Each Item (Looping)",
+            "value": "eachItem"
+          }
+        ]
+      },
+      {
+        "name": "concurrency",
+        "displayName": "Concurrency (Parallel Workers)",
+        "type": "number",
+        "default": 5,
+        "description": "Number of requests to run at the same time. Use 1 to 10 workers.",
+        "displayOptions": {
+          "show": {
+            "executeMode": [
+              "eachItem"
+            ]
+          }
+        }
+      },
+      {
+        "name": "url",
+        "displayName": "URL",
+        "type": "string",
+        "default": "https://httpbin.org/json",
+        "placeholder": "https://api.example.com/data",
+        "description": "HTTP endpoint to request",
+        "required": true
+      },
+      {
+        "name": "method",
+        "displayName": "Method",
+        "type": "options",
+        "default": "GET",
+        "description": "HTTP method",
+        "required": true,
+        "options": [
+          {
+            "name": "GET",
+            "value": "GET"
+          },
+          {
+            "name": "POST",
+            "value": "POST"
+          },
+          {
+            "name": "PUT",
+            "value": "PUT"
+          },
+          {
+            "name": "DELETE",
+            "value": "DELETE"
+          },
+          {
+            "name": "PATCH",
+            "value": "PATCH"
+          }
+        ]
+      },
+      {
+        "name": "responseFormat",
+        "displayName": "Response Format",
+        "type": "options",
+        "default": "json",
+        "description": "Return JSON, text, or a downloaded file",
+        "options": [
+          {
+            "name": "JSON / Text Response",
+            "value": "json"
+          },
+          {
+            "name": "File / Binary (Download Stream)",
+            "value": "file"
+          }
+        ]
+      },
+      {
+        "name": "queryParameters",
+        "displayName": "Query Parameters (Key-Value Builder)",
+        "type": "fixedCollection",
+        "placeholder": "Parameter Name (vd: limit, page)",
+        "description": "URL query parameters. Values support expressions."
+      },
+      {
+        "name": "headerParameters",
+        "displayName": "Headers (Key-Value Builder)",
+        "type": "fixedCollection",
+        "placeholder": "Header Name (vd: Accept, X-API-KEY)",
+        "description": "HTTP headers. Values support expressions."
+      },
+      {
+        "name": "headers",
+        "displayName": "Custom Headers (JSON Text)",
+        "type": "textarea",
+        "default": "{}",
+        "placeholder": "{\"Accept\": \"application/json\", \"User-Agent\": \"Deskmation/1.0\"}",
+        "description": "HTTP headers as a JSON object"
+      },
+      {
+        "name": "sendBody",
+        "displayName": "Send Body",
+        "type": "boolean",
+        "default": false,
+        "description": "Include a body in the request",
+        "displayOptions": {
+          "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ]
+          }
+        }
+      },
+      {
+        "name": "body",
+        "displayName": "Request Body (JSON)",
+        "type": "textarea",
+        "default": "{}",
+        "placeholder": "{\"key\": \"value\"}",
+        "description": "Message or request content. Expressions are supported.",
+        "displayOptions": {
+          "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
+            "sendBody": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "sendBinary",
+        "displayName": "Upload Binary File (Multipart Form-Data)",
+        "type": "boolean",
+        "default": false,
+        "description": "Upload a file with multipart form data",
+        "displayOptions": {
+          "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ]
+          }
+        }
+      },
+      {
+        "name": "binaryUploadField",
+        "displayName": "Form-Data Field Name",
+        "type": "string",
+        "default": "file",
+        "placeholder": "file",
+        "description": "Multipart field name for the uploaded file",
+        "displayOptions": {
+          "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
+            "sendBinary": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "binaryFilePath",
+        "displayName": "File Path to Upload",
+        "type": "string",
+        "default": "",
+        "placeholder": "C:\\Users\\User\\photo.jpg",
+        "description": "File to upload. Leave empty to use binary.data from the input.",
+        "displayOptions": {
+          "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
+            "sendBinary": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "retryOnFail",
+        "displayName": "Retry on Failure",
+        "type": "boolean",
+        "default": false,
+        "description": "Retry failed requests or server errors"
+      },
+      {
+        "name": "maxRetries",
+        "displayName": "Max Retries",
+        "type": "number",
+        "default": 3,
+        "description": "Maximum number of retries",
+        "displayOptions": {
+          "show": {
+            "retryOnFail": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "retryDelayMs",
+        "displayName": "Retry Delay (ms)",
+        "type": "number",
+        "default": 1000,
+        "description": "Delay between retries in milliseconds",
+        "displayOptions": {
+          "show": {
+            "retryOnFail": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "paginate",
+        "displayName": "Auto-Pagination",
+        "type": "boolean",
+        "default": false,
+        "description": "Follow the next-page URL to collect all pages"
+      },
+      {
+        "name": "nextUrlPath",
+        "displayName": "Next Page URL Path",
+        "type": "string",
+        "default": "data.next_page_url",
+        "placeholder": "data.next_page",
+        "description": "JSON field that contains the next-page URL",
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "maxPages",
+        "displayName": "Max Pages to Fetch",
+        "type": "number",
+        "default": 5,
+        "description": "Maximum number of pages to request. Use at most 50.",
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "deskmation.if",
+    "name": "If Condition",
+    "category": "logic",
+    "description": "Route items to the true or false output",
+    "icon": "GitFork",
+    "outputs": [
+      "true",
+      "false"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "combinator",
+        "displayName": "Combine Conditions",
+        "type": "options",
+        "default": "and",
+        "description": "Require all conditions (AND) or at least one condition (OR)",
+        "options": [
+          {
+            "name": "AND (All Conditions Must Match)",
+            "value": "and"
+          },
+          {
+            "name": "OR (Any Condition Matches)",
+            "value": "or"
+          }
+        ]
+      },
+      {
+        "name": "conditions",
+        "displayName": "Conditions",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "field",
+            "displayName": "Field Path",
+            "type": "string",
+            "default": "statusCode",
+            "placeholder": "data.status",
+            "description": "JSON field path to compare",
+            "required": true
+          },
+          {
+            "name": "operation",
+            "displayName": "Operation",
+            "type": "options",
+            "default": "equals",
+            "description": "Phép so sánh logic",
+            "required": true,
+            "options": [
+              {
+                "name": "Equals (==)",
+                "value": "equals"
+              },
+              {
+                "name": "Not Equals (!=)",
+                "value": "notEquals"
+              },
+              {
+                "name": "Contains",
+                "value": "contains"
+              },
+              {
+                "name": "Not Contains",
+                "value": "notContains"
+              },
+              {
+                "name": "Matches Regex",
+                "value": "regex"
+              },
+              {
+                "name": "Does Not Match Regex",
+                "value": "notRegex"
+              },
+              {
+                "name": "Greater Than (\u003e)",
+                "value": "greaterThan"
+              },
+              {
+                "name": "Less Than (\u003c)",
+                "value": "lessThan"
+              },
+              {
+                "name": "Date Is Before",
+                "value": "isBefore"
+              },
+              {
+                "name": "Date Is After",
+                "value": "isAfter"
+              },
+              {
+                "name": "Array Contains",
+                "value": "arrayContains"
+              },
+              {
+                "name": "Is Empty",
+                "value": "isEmpty"
+              },
+              {
+                "name": "Is Not Empty",
+                "value": "isNotEmpty"
+              }
+            ]
+          },
+          {
+            "name": "value",
+            "displayName": "Compare Value",
+            "type": "string",
+            "default": "200",
+            "placeholder": "{{ $json.value }}",
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "greaterThan",
+                  "lessThan",
+                  "isBefore",
+                  "isAfter",
+                  "arrayContains"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.itemLists",
+    "name": "Item Lists",
+    "category": "logic",
+    "description": "Split, aggregate, sort, limit, or remove duplicate items",
+    "icon": "ListOrdered",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "splitOutItems",
+        "description": "Operation to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Split Out Items (Array -\u003e Items)",
+            "value": "splitOutItems"
+          },
+          {
+            "name": "Concatenate Items (Items -\u003e Single Array)",
+            "value": "concatenateItems"
+          },
+          {
+            "name": "Sort Items",
+            "value": "sort"
+          },
+          {
+            "name": "Limit Items",
+            "value": "limit"
+          },
+          {
+            "name": "Remove Duplicates",
+            "value": "removeDuplicates"
+          }
+        ]
+      },
+      {
+        "name": "fieldToSplitOut",
+        "displayName": "Field to Split Out",
+        "type": "string",
+        "default": "items",
+        "placeholder": "items",
+        "description": "Path of the array to split into items",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "splitOutItems"
+            ]
+          }
+        }
+      },
+      {
+        "name": "destinationField",
+        "displayName": "Destination Field",
+        "type": "string",
+        "default": "data",
+        "placeholder": "data",
+        "description": "Field for the aggregated list",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "concatenateItems"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sortField",
+        "displayName": "Sort Field",
+        "type": "string",
+        "default": "id",
+        "placeholder": "id",
+        "description": "Field to sort by",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "sort"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sortOrder",
+        "displayName": "Sort Order",
+        "type": "options",
+        "default": "asc",
+        "description": "Ascending or descending order",
+        "options": [
+          {
+            "name": "Ascending (A-Z, 0-9)",
+            "value": "asc"
+          },
+          {
+            "name": "Descending (Z-A, 9-0)",
+            "value": "desc"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "sort"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sortType",
+        "displayName": "Sort Type",
+        "type": "options",
+        "default": "auto",
+        "description": "Compare numbers, strings, or detect the type",
+        "options": [
+          {
+            "name": "Auto Detect",
+            "value": "auto"
+          },
+          {
+            "name": "Number",
+            "value": "number"
+          },
+          {
+            "name": "String",
+            "value": "string"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "sort"
+            ]
+          }
+        }
+      },
+      {
+        "name": "maxItems",
+        "displayName": "Max Items",
+        "type": "number",
+        "default": 10,
+        "description": "Maximum number of items to keep",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "limit"
+            ]
+          }
+        }
+      },
+      {
+        "name": "keep",
+        "displayName": "Keep",
+        "type": "options",
+        "default": "first",
+        "description": "Keep the first or last items",
+        "options": [
+          {
+            "name": "First Items",
+            "value": "first"
+          },
+          {
+            "name": "Last Items",
+            "value": "last"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "limit"
+            ]
+          }
+        }
+      },
+      {
+        "name": "compareField",
+        "displayName": "Compare Field",
+        "type": "string",
+        "default": "",
+        "placeholder": "id",
+        "description": "Field used to identify duplicate items. Leave empty to compare the whole JSON object.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "removeDuplicates"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "deskmation.localFileTrigger",
+    "name": "Local File Trigger",
+    "category": "trigger",
+    "description": "Start a workflow when a local file changes",
+    "icon": "FolderSync",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "folderPath",
+        "displayName": "Folder Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/watch",
+        "description": "Folder to watch",
+        "required": true
+      },
+      {
+        "name": "events",
+        "displayName": "Events to Watch",
+        "type": "string",
+        "default": "create,write",
+        "placeholder": "create, write, remove, rename",
+        "description": "Comma-separated events: create, write, remove, rename"
+      },
+      {
+        "name": "fileFilter",
+        "displayName": "File Filter (Glob Pattern)",
+        "type": "string",
+        "default": "",
+        "placeholder": "*.xlsx, *.pdf, *.csv",
+        "description": "Glob pattern to match files. Leave empty to watch all files."
+      },
+      {
+        "name": "debounceMs",
+        "displayName": "Debounce (ms)",
+        "type": "number",
+        "default": 500,
+        "description": "Wait for file changes to settle, in milliseconds"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.manualTrigger",
+    "name": "Manual Trigger",
+    "category": "trigger",
+    "description": "Start a workflow when you select Execute workflow",
+    "icon": "Play",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": []
+  },
+  {
+    "type": "deskmation.mysql",
+    "name": "MySQL",
+    "category": "action",
+    "description": "Query a MySQL or MariaDB database",
+    "icon": "Database",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "connectionString",
+        "displayName": "DSN / Connection String (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "root:secret@tcp(localhost:3306)/mydb?parseTime=true",
+        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below."
+      },
+      {
+        "name": "host",
+        "displayName": "Host",
+        "type": "string",
+        "default": "localhost",
+        "placeholder": "localhost",
+        "description": "Database or SMTP host"
+      },
+      {
+        "name": "port",
+        "displayName": "Port",
+        "type": "number",
+        "default": 3306,
+        "placeholder": "3306",
+        "description": "Service port"
+      },
+      {
+        "name": "database",
+        "displayName": "Database",
+        "type": "string",
+        "default": "",
+        "placeholder": "my_database",
+        "description": "Database name"
+      },
+      {
+        "name": "user",
+        "displayName": "User",
+        "type": "string",
+        "default": "root",
+        "placeholder": "root",
+        "description": "Account username"
+      },
+      {
+        "name": "password",
+        "displayName": "Password",
+        "type": "string",
+        "default": "",
+        "placeholder": "••••••••",
+        "description": "Account password. A saved credential is recommended."
+      },
+      {
+        "name": "query",
+        "displayName": "SQL Query",
+        "type": "string",
+        "default": "SELECT 1;",
+        "placeholder": "SELECT * FROM orders WHERE status = 'pending';",
+        "description": "SQL statement to execute",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.postgres",
+    "name": "PostgreSQL",
+    "category": "action",
+    "description": "Query a PostgreSQL database",
+    "icon": "Database",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "connectionString",
+        "displayName": "Connection URL (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "postgres://user:password@localhost:5432/mydb?sslmode=disable",
+        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below."
+      },
+      {
+        "name": "host",
+        "displayName": "Host",
+        "type": "string",
+        "default": "localhost",
+        "placeholder": "localhost",
+        "description": "Database or SMTP host"
+      },
+      {
+        "name": "port",
+        "displayName": "Port",
+        "type": "number",
+        "default": 5432,
+        "placeholder": "5432",
+        "description": "Service port"
+      },
+      {
+        "name": "database",
+        "displayName": "Database",
+        "type": "string",
+        "default": "postgres",
+        "placeholder": "postgres",
+        "description": "Database name"
+      },
+      {
+        "name": "user",
+        "displayName": "User",
+        "type": "string",
+        "default": "postgres",
+        "placeholder": "postgres",
+        "description": "Account username"
+      },
+      {
+        "name": "password",
+        "displayName": "Password",
+        "type": "string",
+        "default": "",
+        "placeholder": "••••••••",
+        "description": "Account password. A saved credential is recommended."
+      },
+      {
+        "name": "sslMode",
+        "displayName": "SSL Mode",
+        "type": "options",
+        "default": "disable",
+        "description": "SSL connection mode",
+        "options": [
+          {
+            "name": "Disable",
+            "value": "disable"
+          },
+          {
+            "name": "Require",
+            "value": "require"
+          },
+          {
+            "name": "Verify CA",
+            "value": "verify-ca"
+          },
+          {
+            "name": "Verify Full",
+            "value": "verify-full"
+          }
+        ]
+      },
+      {
+        "name": "query",
+        "displayName": "SQL Query",
+        "type": "string",
+        "default": "SELECT 1;",
+        "placeholder": "SELECT * FROM users WHERE active = true;",
+        "description": "SQL statement to execute",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.scheduleTrigger",
+    "name": "Schedule Trigger",
+    "category": "trigger",
+    "description": "Start a workflow on a schedule",
+    "icon": "Clock",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "rule",
+        "displayName": "Trigger Rule",
+        "type": "options",
+        "default": "everyMinute",
+        "description": "Schedule frequency",
+        "required": true,
+        "options": [
+          {
+            "name": "Every Minute",
+            "value": "everyMinute"
+          },
+          {
+            "name": "Every 5 Minutes",
+            "value": "every5Minutes"
+          },
+          {
+            "name": "Every Hour",
+            "value": "everyHour"
+          },
+          {
+            "name": "Custom Cron Expression",
+            "value": "customCron"
+          }
+        ]
+      },
+      {
+        "name": "cronExpression",
+        "displayName": "Cron Expression",
+        "type": "string",
+        "default": "*/5 * * * *",
+        "placeholder": "0 9 * * 1-5",
+        "description": "Custom five-field cron expression",
+        "displayOptions": {
+          "show": {
+            "rule": [
+              "customCron"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "type": "deskmation.set",
+    "name": "Set Fields",
+    "category": "action",
+    "description": "Add, update, or replace JSON fields",
+    "icon": "Layers",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "mode",
+        "displayName": "Mode",
+        "type": "options",
+        "default": "append",
+        "description": "Select how to process the input",
+        "required": true,
+        "options": [
+          {
+            "name": "Append / Update Existing Fields",
+            "value": "append"
+          },
+          {
+            "name": "Replace Entire JSON Object",
+            "value": "replace"
+          }
+        ]
+      },
+      {
+        "name": "fieldsList",
+        "displayName": "Fields (Key - Value Builder)",
+        "type": "fixedCollection",
+        "placeholder": "Field Name (vd: userId, status)",
+        "description": "Fields to add or update. Values support expressions and JSON types."
+      },
+      {
+        "name": "fields",
+        "displayName": "Raw JSON Fields (Optional)",
+        "type": "textarea",
+        "default": "",
+        "placeholder": "{\"status\": \"processed\", \"flag\": true}",
+        "description": "Additional fields as a JSON object"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.slack",
+    "name": "Slack",
+    "category": "action",
+    "description": "Send messages through a Slack incoming webhook",
+    "icon": "Hash",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "webhookUrl",
+        "displayName": "Webhook URL",
+        "type": "string",
+        "default": "",
+        "placeholder": "https://hooks.slack.com/services/...",
+        "description": "Incoming webhook URL. A saved credential is recommended.",
+        "required": true
+      },
+      {
+        "name": "text",
+        "displayName": "Message Text",
+        "type": "string",
+        "default": "",
+        "placeholder": "Message text with Slack formatting or expressions",
+        "description": "Message text. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "channel",
+        "displayName": "Channel Override (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "#alerts",
+        "description": "Channel override, if the webhook supports it"
+      },
+      {
+        "name": "username",
+        "displayName": "Bot Username (Optional)",
+        "type": "string",
+        "default": "",
+        "placeholder": "Deskmation Bot",
+        "description": "Display name for the webhook message"
+      },
+      {
+        "name": "iconEmoji",
+        "displayName": "Icon Emoji (Optional)",
+        "type": "string",
+        "default": ":robot_face:",
+        "placeholder": ":rocket:",
+        "description": "Emoji for the webhook message"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.spreadsheet",
+    "name": "Spreadsheet File",
+    "category": "action",
+    "description": "Read or write CSV and Excel files",
+    "icon": "FileSpreadsheet",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "readFromFile",
+        "description": "Operation to perform",
+        "required": true,
+        "options": [
+          {
+            "name": "Read from File (Excel / CSV -\u003e Items)",
+            "value": "readFromFile"
+          },
+          {
+            "name": "Write to File (Items -\u003e Excel / CSV)",
+            "value": "writeToFile"
+          }
+        ]
+      },
+      {
+        "name": "filePath",
+        "displayName": "File Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/data.xlsx",
+        "description": "Local file or folder path",
+        "required": true
+      },
+      {
+        "name": "fileFormat",
+        "displayName": "Format",
+        "type": "options",
+        "default": "auto",
+        "description": "File format. Auto detects CSV or XLSX from the extension.",
+        "options": [
+          {
+            "name": "Auto Detect (.xlsx / .csv)",
+            "value": "auto"
+          },
+          {
+            "name": "Excel (.xlsx)",
+            "value": "xlsx"
+          },
+          {
+            "name": "CSV (.csv)",
+            "value": "csv"
+          }
+        ]
+      },
+      {
+        "name": "sheetName",
+        "displayName": "Sheet Name",
+        "type": "string",
+        "default": "Sheet1",
+        "placeholder": "Sheet1",
+        "description": "Excel sheet to read or write",
+        "displayOptions": {
+          "show": {
+            "fileFormat": [
+              "auto",
+              "xlsx"
+            ]
+          }
+        }
+      },
+      {
+        "name": "headerRow",
+        "displayName": "Header Row",
+        "type": "number",
+        "default": 1,
+        "description": "Row containing column names. The first row is 1."
+      }
+    ]
+  },
+  {
+    "type": "deskmation.sqlite",
+    "name": "SQLite",
+    "category": "action",
+    "description": "Query a local SQLite database",
+    "icon": "Database",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "databasePath",
+        "displayName": "Database File Path",
+        "type": "string",
+        "default": "",
+        "placeholder": "/path/to/database.db",
+        "description": "Path to the local SQLite database",
+        "required": true
+      },
+      {
+        "name": "query",
+        "displayName": "SQL Query",
+        "type": "string",
+        "default": "SELECT 1;",
+        "placeholder": "SELECT * FROM users WHERE active = 1;",
+        "description": "SQL statement to execute",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.stopAndError",
+    "name": "Stop and Error",
+    "category": "logic",
+    "description": "Stop execution with a custom error",
+    "icon": "AlertOctagon",
+    "outputs": [],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "errorMessage",
+        "displayName": "Error Message",
+        "type": "textarea",
+        "default": "Workflow stopped with an error",
+        "placeholder": "Order #{{ $json.orderId }} is not valid",
+        "description": "Error message that stops this execution. Expressions are supported.",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.switch",
+    "name": "Switch",
+    "category": "logic",
+    "description": "Route items to outputs with matching rules",
+    "icon": "Shuffle",
+    "outputs": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "fallback"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "mode",
+        "displayName": "Mode",
+        "type": "options",
+        "default": "rules",
+        "description": "Select how to process the input",
+        "options": [
+          {
+            "name": "Rules",
+            "value": "rules"
+          }
+        ]
+      },
+      {
+        "name": "rules",
+        "displayName": "Routing rules",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "field",
+            "displayName": "Field Path",
+            "type": "string",
+            "default": "statusCode",
+            "placeholder": "data.status",
+            "description": "JSON field path to compare",
+            "required": true
+          },
+          {
+            "name": "operation",
+            "displayName": "Operation",
+            "type": "options",
+            "default": "equals",
+            "description": "Phép so sánh logic",
+            "required": true,
+            "options": [
+              {
+                "name": "Equals (==)",
+                "value": "equals"
+              },
+              {
+                "name": "Not Equals (!=)",
+                "value": "notEquals"
+              },
+              {
+                "name": "Contains",
+                "value": "contains"
+              },
+              {
+                "name": "Not Contains",
+                "value": "notContains"
+              },
+              {
+                "name": "Matches Regex",
+                "value": "regex"
+              },
+              {
+                "name": "Does Not Match Regex",
+                "value": "notRegex"
+              },
+              {
+                "name": "Greater Than (\u003e)",
+                "value": "greaterThan"
+              },
+              {
+                "name": "Less Than (\u003c)",
+                "value": "lessThan"
+              },
+              {
+                "name": "Date Is Before",
+                "value": "isBefore"
+              },
+              {
+                "name": "Date Is After",
+                "value": "isAfter"
+              },
+              {
+                "name": "Array Contains",
+                "value": "arrayContains"
+              },
+              {
+                "name": "Is Empty",
+                "value": "isEmpty"
+              },
+              {
+                "name": "Is Not Empty",
+                "value": "isNotEmpty"
+              }
+            ]
+          },
+          {
+            "name": "value",
+            "displayName": "Compare Value",
+            "type": "string",
+            "default": "200",
+            "placeholder": "{{ $json.value }}",
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "greaterThan",
+                  "lessThan",
+                  "isBefore",
+                  "isAfter",
+                  "arrayContains"
+                ]
+              }
+            }
+          },
+          {
+            "name": "output",
+            "displayName": "Output",
+            "type": "number",
+            "default": 0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.telegram",
+    "name": "Telegram",
+    "category": "action",
+    "description": "Send messages with a Telegram bot",
+    "icon": "Send",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "botToken",
+        "displayName": "Bot Token",
+        "type": "string",
+        "default": "",
+        "placeholder": "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ",
+        "description": "Telegram bot token from BotFather. A saved credential is recommended."
+      },
+      {
+        "name": "chatId",
+        "displayName": "Chat ID",
+        "type": "string",
+        "default": "",
+        "placeholder": "123456789",
+        "description": "User, group, or channel ID",
+        "required": true
+      },
+      {
+        "name": "text",
+        "displayName": "Message Text",
+        "type": "string",
+        "default": "",
+        "placeholder": "Message text with HTML, Markdown, or expressions",
+        "description": "Message text. Expressions are supported.",
+        "required": true
+      },
+      {
+        "name": "parseMode",
+        "displayName": "Parse Mode",
+        "type": "options",
+        "default": "HTML",
+        "description": "Message formatting mode",
+        "options": [
+          {
+            "name": "HTML",
+            "value": "HTML"
+          },
+          {
+            "name": "Markdown",
+            "value": "Markdown"
+          },
+          {
+            "name": "MarkdownV2",
+            "value": "MarkdownV2"
+          },
+          {
+            "name": "Plain Text (None)",
+            "value": "None"
+          }
+        ]
+      },
+      {
+        "name": "disableNotification",
+        "displayName": "Silent Message",
+        "type": "boolean",
+        "default": false,
+        "description": "Send the message without a notification sound"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.wait",
+    "name": "Wait",
+    "category": "logic",
+    "description": "Pause execution for a specified duration",
+    "icon": "Hourglass",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "amount",
+        "displayName": "Wait Amount",
+        "type": "number",
+        "default": 5,
+        "description": "Duration or amount to add or subtract",
+        "required": true
+      },
+      {
+        "name": "unit",
+        "displayName": "Unit",
+        "type": "options",
+        "default": "seconds",
+        "description": "Time unit",
+        "options": [
+          {
+            "name": "Seconds",
+            "value": "seconds"
+          },
+          {
+            "name": "Milliseconds",
+            "value": "milliseconds"
+          },
+          {
+            "name": "Minutes",
+            "value": "minutes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.webhookTrigger",
+    "name": "Webhook Trigger",
+    "category": "trigger",
+    "description": "Receive an HTTP request to start a workflow",
+    "icon": "Radio",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "path",
+        "displayName": "Webhook Path",
+        "type": "string",
+        "default": "my-webhook",
+        "placeholder": "webhook-endpoint",
+        "description": "Webhook path. Test URL uses /webhook-test/ and production uses /webhook/.",
+        "required": true
+      },
+      {
+        "name": "httpMethod",
+        "displayName": "HTTP Method",
+        "type": "options",
+        "default": "POST",
+        "description": "Accepted HTTP method",
+        "required": true,
+        "options": [
+          {
+            "name": "POST",
+            "value": "POST"
+          },
+          {
+            "name": "GET",
+            "value": "GET"
+          },
+          {
+            "name": "PUT",
+            "value": "PUT"
+          },
+          {
+            "name": "ANY",
+            "value": "ANY"
+          }
+        ]
+      },
+      {
+        "name": "responseCode",
+        "displayName": "Response Status Code",
+        "type": "number",
+        "default": 200,
+        "description": "HTTP status code returned after execution"
+      }
+    ]
+  }
+]

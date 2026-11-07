@@ -16,7 +16,7 @@ func (n *FileSystemNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.fileSystem",
 		Name:        "File System",
 		Category:    "action",
-		Description: "Thao tác trực tiếp với file trên ổ đĩa máy tính (Đọc, Ghi, Thêm)",
+		Description: "Read, write, copy, list, or delete local files",
 		Icon:        "HardDrive",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

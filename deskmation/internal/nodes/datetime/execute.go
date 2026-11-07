@@ -58,7 +58,7 @@ func parseDate(str string) (time.Time, error) {
 		}
 	}
 
-	return time.Time{}, fmt.Errorf("không thể nhận diện định dạng ngày tháng từ '%s'", str)
+	return time.Time{}, fmt.Errorf("Date '%s' has an unsupported format", str)
 }
 
 var patternReplacer = strings.NewReplacer(
@@ -115,7 +115,11 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 	if tzStr != "" && !strings.EqualFold(tzStr, "Local") {
 		if strings.EqualFold(tzStr, "UTC") {
 			loc = time.UTC
-		} else if l, err := time.LoadLocation(tzStr); err == nil {
+		} else {
+			l, err := time.LoadLocation(tzStr)
+			if err != nil {
+				return nil, fmt.Errorf("Timezone %q is not valid", tzStr)
+			}
 			loc = l
 		}
 	}
@@ -167,11 +171,11 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			case "days":
 				targetTime = t.AddDate(0, 0, amtInt)
 			case "hours":
-				targetTime = t.Add(time.Duration(amount*float64(factor)) * time.Hour)
+				targetTime = t.Add(time.Duration(amount * float64(factor) * float64(time.Hour)))
 			case "minutes":
-				targetTime = t.Add(time.Duration(amount*float64(factor)) * time.Minute)
+				targetTime = t.Add(time.Duration(amount * float64(factor) * float64(time.Minute)))
 			default: // seconds
-				targetTime = t.Add(time.Duration(amount*float64(factor)) * time.Second)
+				targetTime = t.Add(time.Duration(amount * float64(factor) * float64(time.Second)))
 			}
 
 			formatted := targetTime.In(loc).Format(layout)
@@ -210,12 +214,11 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			resItem["unit"] = unit
 
 		default:
-			return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ", action)
+			return nil, fmt.Errorf("Operation '%s' is not supported", action)
 		}
 
-		outputItems = append(outputItems, model.Item{JSON: resItem})
+		outputItems = append(outputItems, model.Item{JSON: resItem, Binary: item.Binary})
 	}
 
 	return [][]model.Item{outputItems}, nil
 }
-

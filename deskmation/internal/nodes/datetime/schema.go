@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Action",
 		Type:        "options",
 		Default:     "formatDate",
-		Description: "Thao tác xử lý ngày tháng",
+		Description: "Action to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Format a Date", Value: "formatDate"},
@@ -22,16 +22,16 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Date",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "now hoặc {{ $json.date }} hoặc 2026-11-02",
-		Description: "Thời điểm cần xử lý (để trống hoặc 'now' để lấy thời gian hiện tại)",
+		Placeholder: "2026-01-01T12:00:00Z",
+		Description: "Date to process. Use an ISO date, a timestamp, or now.",
 	},
 	{
 		Name:        "secondDate",
 		DisplayName: "Second Date",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "now hoặc 2026-12-01",
-		Description: "Thời điểm thứ hai để tính khoảng cách thời gian",
+		Placeholder: "now",
+		Description: "Second date for the time difference",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"action": {"timeBetween"},
@@ -43,7 +43,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "add",
-		Description: "Phép toán cộng hoặc trừ thời gian",
+		Description: "Operation to perform",
 		Options: []model.PropertyOption{
 			{Name: "Add Time", Value: "add"},
 			{Name: "Subtract Time", Value: "subtract"},
@@ -59,7 +59,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Amount",
 		Type:        "number",
 		Default:     1,
-		Description: "Số lượng thời gian cần cộng hoặc trừ",
+		Description: "Duration or amount to add or subtract",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"action": {"calculateDate"},
@@ -71,7 +71,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Unit",
 		Type:        "options",
 		Default:     "days",
-		Description: "Đơn vị thời gian",
+		Description: "Time unit",
 		Options: []model.PropertyOption{
 			{Name: "Seconds", Value: "seconds"},
 			{Name: "Minutes", Value: "minutes"},
@@ -91,7 +91,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Output Format",
 		Type:        "options",
 		Default:     "YYYY-MM-DD HH:mm:ss",
-		Description: "Định dạng chuỗi ngày tháng xuất ra",
+		Description: "Date output format",
 		Options: []model.PropertyOption{
 			{Name: "YYYY-MM-DD HH:mm:ss", Value: "YYYY-MM-DD HH:mm:ss"},
 			{Name: "YYYY-MM-DD", Value: "YYYY-MM-DD"},
@@ -110,8 +110,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Custom Format Pattern",
 		Type:        "string",
 		Default:     "2006-01-02 15:04:05",
-		Placeholder: "YYYY/MM/DD hoặc standard Go format",
-		Description: "Mẫu định dạng ngày tháng tùy biến",
+		Placeholder: "YYYY/MM/DD",
+		Description: "Custom date format",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"format": {"custom"},
@@ -124,15 +124,15 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "Local",
 		Placeholder: "Local, UTC, Asia/Ho_Chi_Minh",
-		Description: "Múi giờ áp dụng khi xuất chuỗi thời gian",
+		Description: "IANA timezone, such as UTC or Asia/Bangkok",
 	},
 	{
 		Name:        "outputField",
 		DisplayName: "Output Field Name",
 		Type:        "string",
 		Default:     "date",
-		Placeholder: "date hoặc formattedDate",
-		Description: "Tên trường JSON lưu kết quả đầu ra",
+		Placeholder: "date",
+		Description: "JSON field for the result",
 	},
 }
 

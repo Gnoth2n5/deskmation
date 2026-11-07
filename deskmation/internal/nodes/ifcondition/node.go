@@ -16,7 +16,7 @@ func (n *IfConditionNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.if",
 		Name:        "If Condition",
 		Category:    "logic",
-		Description: "Rẽ nhánh workflow theo điều kiện (True/False) dựa trên dữ liệu đầu vào",
+		Description: "Route items to the true or false output",
 		Icon:        "GitFork",
 		Outputs:     []string{"true", "false"},
 		Properties:  Properties,

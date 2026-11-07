@@ -16,7 +16,7 @@ func (n *WebhookTriggerNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.webhookTrigger",
 		Name:        "Webhook Trigger",
 		Category:    "trigger",
-		Description: "Lắng nghe HTTP request cục bộ để kích hoạt tự động hóa",
+		Description: "Receive an HTTP request to start a workflow",
 		Icon:        "Radio",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

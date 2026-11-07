@@ -1,3 +1,9 @@
+import { EventsOn } from '../wailsjs/runtime/runtime';
+import { NodeEditor } from './components/editor/NodeEditor';
+import { getDefaultParameters } from './editor/formUtils';
+import { getNodeInputSignature } from './editor/executionData';
+import nodeCatalog from './generated/nodeCatalog.json';
+import { isNodeDescriptor } from './editor/nodePorts';
 import { Button } from './components/ui/Button';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
@@ -73,16 +79,25 @@ export default function App() {
   const [isPersisting, setIsPersisting] = useState(false);
   useEffect(() => { workflowsRef.current = workflows; }, [workflows]);
   const [workflow, setWorkflow] = useState<Workflow>(defaultWorkflow);
-  const [descriptors, setDescriptors] = useState<NodeDescriptor[]>([]);
+  const candidates: unknown[] = nodeCatalog;
+  const [descriptors, setDescriptors] = useState<NodeDescriptor[]>(() => candidates.filter(isNodeDescriptor));
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const workflowRevision = useMemo(() => ({}), [workflow.name, workflow.active, nodes, edges]);
+  const revisionKey = JSON.stringify([workflow.id, workflow.name, workflow.active, workflow.pinData, nodes.map((node) => [node.data.nodeData, node.position]), edges.map((edge) => [edge.source, edge.sourceHandle, edge.target, edge.data])]);
+  const workflowRevision = useMemo(() => ({}), [revisionKey]);
   const workflowRevisionRef = useRef(workflowRevision);
   workflowRevisionRef.current = workflowRevision;
   const [isRunning, setIsRunning] = useState(false);
   const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [rightDockMode, setRightDockMode] = useState<RightDockMode>('catalog');
+  const [nodeEditorOpen, setNodeEditorOpen] = useState(false);
+  const [executionRevision, setExecutionRevision] = useState<unknown>(null);
+  const executionSnapshot = useRef<Workflow | null>(null);
+  const activeRequest = useRef<string | null>(null);
+  const nodesRef = useRef(nodes);
+  nodesRef.current = nodes;
+  const stepAction = useRef<(id: string) => void>(() => {});
   const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const flowRef = useRef<ReactFlowInstance | null>(null);
@@ -190,6 +205,7 @@ export default function App() {
     setNodes(flowNodes);
     setEdges(flowEdges);
     setSelectedNode(null);
+    setNodeEditorOpen(false);
     setExecutionResult(null);
   }, [descriptors]);
 
@@ -465,7 +481,7 @@ export default function App() {
     if (isWorkflowNode(nodeData)) {
       setPendingConnection(null);
       setSelectedNode(nodeData);
-      setRightDockMode('details');
+      setRightDockMode('collapsed');
     }
   }, []);
 
@@ -479,9 +495,14 @@ export default function App() {
   }, [selectedNode, rightDockMode]);
 
   const handleCloseDetails = useCallback(() => {
-    setSelectedNode(null);
-    setRightDockMode('catalog');
+    setNodeEditorOpen(false);
   }, []);
+
+  const handleOpenNode = useCallback((id: string) => {
+    const current = nodesRef.current.find((node) => node.id === id);
+    if (current && isWorkflowNode(current.data.nodeData)) { setSelectedNode(current.data.nodeData); setPendingConnection(null); setNodeEditorOpen(true); }
+  }, []);
+  const handleExecuteNode = useCallback((id: string) => stepAction.current(id), []);
 
   const handleConnectToCreate = useCallback((params: ConnectToCreateParams) => {
     setPendingConnection(params);
@@ -538,7 +559,7 @@ export default function App() {
         type: nodeType,
         typeVersion: 1,
         position: finalPos,
-        parameters: {},
+        parameters: getDefaultParameters(desc?.properties ?? []),
       };
 
       const newFlowNode: Node = {
@@ -598,12 +619,9 @@ export default function App() {
 
     const currentWf = getSerializedWorkflow();
 
-    setNodes((nds) =>
-      nds.map((n) => ({
-        ...n,
-        data: { ...n.data, status: 'running' },
-      }))
-    );
+    activeRequest.current = currentWf.id;
+    executionSnapshot.current = currentWf;
+    const revision = workflowRevisionRef.current;
 
     try {
       // @ts-ignore
@@ -612,6 +630,8 @@ export default function App() {
       }
       // @ts-ignore
       const result: ExecutionResult = await window.go.main.App.RunWorkflow(currentWf);
+      if (workflowRevisionRef.current !== revision) return;
+      setExecutionRevision(revision);
       setExecutionResult(result);
 
       setNodes((nds) =>
@@ -622,6 +642,7 @@ export default function App() {
             data: {
               ...n.data,
               status: nodeRes ? nodeRes.status : undefined,
+              outputCounts: nodeRes?.data?.map((items) => items.length),
             },
           };
         })
@@ -631,8 +652,45 @@ export default function App() {
       throw err;
     } finally {
       setIsRunning(false);
+      activeRequest.current = null;
     }
   };
+
+  const handleRunNode = async (selected: WorkflowNode, previous: boolean, listen = false) => {
+    if (isRunning) return;
+    const currentWf = getSerializedWorkflow();
+    const result = executionResult?.nodeResults[selected.id];
+    const hasParents = Object.values(currentWf.connections).some((types) => Object.values(types).some((ports) => ports.some((targets) => targets.some((target) => target.node === selected.id))));
+    const validInput = executionSnapshot.current && getNodeInputSignature(executionSnapshot.current, selected.id) === getNodeInputSignature(currentWf, selected.id);
+    if (!previous && !listen && hasParents && (!validInput || !result?.inputData)) throw new Error('Run previous nodes to load current input before executing this step.');
+    const requestId = crypto.randomUUID();
+    activeRequest.current = requestId;
+    const revision = workflowRevisionRef.current;
+    setIsRunning(true);
+    try {
+      if (!window.go?.main?.App) throw new Error('The execution service is unavailable.');
+      const request = { workflow: currentWf, nodeId: selected.id, inputData: result?.inputData ?? [], runPrevious: previous, requestId };
+      const next = listen ? await window.go.main.App.ListenForTrigger(request) : await window.go.main.App.RunNode(request);
+      if (workflowRevisionRef.current !== revision) return;
+      executionSnapshot.current = currentWf;
+      setExecutionRevision(revision);
+      setExecutionResult((prior) => ({ ...next, nodeResults: { ...prior?.nodeResults, ...next.nodeResults } }));
+      setNodes((prior) => prior.map((node) => next.nodeResults[node.id] ? { ...node, data: { ...node.data, status: next.nodeResults[node.id].status, outputCounts: next.nodeResults[node.id].data?.map((items) => items.length) } } : node));
+    } finally { setIsRunning(false); activeRequest.current = null; }
+  };
+  stepAction.current = (id) => {
+    handleOpenNode(id);
+    const node = nodesRef.current.find((item) => item.id === id);
+    if (node && isWorkflowNode(node.data.nodeData)) void handleRunNode(node.data.nodeData, false).catch(() => {});
+  };
+
+  useEffect(() => {
+    if (!window.go?.main?.App) return;
+    return EventsOn('execution:node', (requestId: string, id: string, status: string) => {
+      if (requestId !== activeRequest.current) return;
+      setNodes((prior) => prior.map((node) => node.id === id ? { ...node, data: { ...node.data, status } } : node));
+    });
+  }, []);
 
   const handleToggleActiveInEditor = async () => {
     const updated = { ...getSerializedWorkflow(), active: !workflow.active };
@@ -692,6 +750,8 @@ export default function App() {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onNodeClick={onNodeClick}
+            onOpenNode={handleOpenNode}
+            onExecuteNode={handleExecuteNode}
             onPaneClick={handlePaneClick}
             onAddNode={handleAddNode}
             onConnectToCreate={handleConnectToCreate}
@@ -746,6 +806,7 @@ export default function App() {
           onUpdateNode={handleUpdateNode}
         />
       </div>
+      {nodeEditorOpen && selectedNode && <NodeEditor key={selectedNode.id} node={selectedNode} descriptor={descriptors.find((item) => item.type === selectedNode.type)} result={executionResult?.nodeResults[selectedNode.id]} running={isRunning} stale={!!executionResult && executionRevision !== workflowRevision} pinned={!!workflow.pinData?.[selectedNode.id]} onClose={handleCloseDetails} onUpdate={handleUpdateNode} onRun={handleRunNode} onCancel={handleCancelWorkflow} onPin={(data) => { const pins = { ...workflow.pinData }; if (data) pins[selectedNode.id] = data; else delete pins[selectedNode.id]; setWorkflow((prior) => ({ ...prior, pinData: pins })); }} />}
     </div>
   );
 }

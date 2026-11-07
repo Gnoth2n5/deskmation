@@ -60,6 +60,12 @@ func setupVM(vm *goja.Runtime, execCtx *model.ExecutionContext, nodeID string) {
 
 func normalizeItem(val interface{}, bin map[string]model.BinaryData) model.Item {
 	if m, ok := val.(map[string]interface{}); ok {
+		if rawBinary, exists := m["binary"]; exists {
+			data, err := json.Marshal(rawBinary)
+			if err == nil {
+				_ = json.Unmarshal(data, &bin)
+			}
+		}
 		if innerJSON, ok := m["json"].(map[string]interface{}); ok {
 			return model.Item{JSON: innerJSON, Binary: bin}
 		}
@@ -85,7 +91,7 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 
 	// Bảo vệ ngắt timeout 10s hoặc khi context bị hủy
 	stopTimer := time.AfterFunc(10*time.Second, func() {
-		vm.Interrupt("thời gian thực thi JavaScript vượt quá giới hạn 10s (timeout)")
+		vm.Interrupt("JavaScript exceeded the 10-second time limit")
 	})
 	defer stopTimer.Stop()
 
@@ -95,45 +101,6 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 	defer stopCtxWatch()
 
 	wrappedScript := fmt.Sprintf("(function() {\n%s\n})()", jsCode)
-
-	// Mode 1: Run Once for Each Item
-	if mode == "eachItem" {
-		if len(inputItems) == 0 {
-			return [][]model.Item{{}}, nil
-		}
-
-		var outputItems []model.Item
-		for i, it := range inputItems {
-			_ = vm.Set("$json", it.JSON)
-			_ = vm.Set("$itemIndex", i)
-
-			val, err := vm.RunString(wrappedScript)
-			if err != nil {
-				return nil, fmt.Errorf("lỗi thực thi JavaScript (item %d): %w", i, err)
-			}
-
-			exported := val.Export()
-			if exported == nil {
-				if v := vm.Get("$json"); v != nil {
-					if m, ok := v.Export().(map[string]interface{}); ok && len(m) > 0 {
-						outputItems = append(outputItems, model.Item{JSON: m, Binary: it.Binary})
-					}
-				}
-				continue
-			}
-
-			switch v := exported.(type) {
-			case []interface{}:
-				for _, raw := range v {
-					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
-				}
-			default:
-				outputItems = append(outputItems, normalizeItem(v, it.Binary))
-			}
-		}
-
-		return [][]model.Item{outputItems}, nil
-	}
 
 	// Mode 2: Run Once for All Items (Mặc định)
 	var rawInputList []map[string]interface{}
@@ -164,22 +131,67 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 	})
 	_ = vm.Set("$input", inputObj)
 
+	// Mode 1: Run Once for Each Item
+	if mode == "eachItem" {
+		if len(inputItems) == 0 {
+			return [][]model.Item{{}}, nil
+		}
+
+		var outputItems []model.Item
+		for i, it := range inputItems {
+			_ = vm.Set("$json", it.JSON)
+			_ = vm.Set("$binary", it.Binary)
+			_ = vm.Set("$itemIndex", i)
+
+			val, err := vm.RunString(wrappedScript)
+			if err != nil {
+				return nil, fmt.Errorf("JavaScript failed for item %d: %w", i, err)
+			}
+
+			exported := val.Export()
+			if exported == nil {
+				if v := vm.Get("$json"); v != nil {
+					if m, ok := v.Export().(map[string]interface{}); ok && len(m) > 0 {
+						outputItems = append(outputItems, model.Item{JSON: m, Binary: it.Binary})
+					}
+				}
+				continue
+			}
+
+			switch v := exported.(type) {
+			case []map[string]interface{}:
+				for _, raw := range v {
+					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
+				}
+			case []interface{}:
+				for _, raw := range v {
+					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
+				}
+			default:
+				outputItems = append(outputItems, normalizeItem(v, it.Binary))
+			}
+		}
+
+		return [][]model.Item{outputItems}, nil
+	}
+
 	val, err := vm.RunString(wrappedScript)
 	if err != nil {
-		return nil, fmt.Errorf("lỗi thực thi JavaScript: %w", err)
+		return nil, fmt.Errorf("JavaScript execution failed: %w", err)
 	}
 
 	exported := val.Export()
 	var outputItems []model.Item
 
 	switch v := exported.(type) {
+	case []map[string]interface{}:
+		for _, raw := range v {
+			outputItems = append(outputItems, normalizeItem(raw, nil))
+		}
 	case []interface{}:
-		for i, raw := range v {
-			var bin map[string]model.BinaryData
-			if i < len(inputItems) {
-				bin = inputItems[i].Binary
-			}
-			outputItems = append(outputItems, normalizeItem(raw, bin))
+		for _, raw := range v {
+			// Output positions do not identify source files after a reorder.
+			outputItems = append(outputItems, normalizeItem(raw, nil))
 		}
 	case nil:
 		outputItems = []model.Item{}

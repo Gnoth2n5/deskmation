@@ -10,15 +10,15 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "root:secret@tcp(localhost:3306)/mydb?parseTime=true",
-		Description: "Chuỗi DSN kết nối trực tiếp. Nếu để trống, sẽ dùng các trường host, port, database bên dưới.",
+		Description: "Connection URL or DSN. Leave empty to use a saved credential or the fields below.",
 	},
 	{
 		Name:        "host",
 		DisplayName: "Host",
 		Type:        "string",
 		Default:     "localhost",
-		Placeholder: "localhost hoặc 127.0.0.1",
-		Description: "Địa chỉ máy chủ MySQL / MariaDB",
+		Placeholder: "localhost",
+		Description: "Database or SMTP host",
 	},
 	{
 		Name:        "port",
@@ -26,7 +26,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "number",
 		Default:     3306,
 		Placeholder: "3306",
-		Description: "Cổng kết nối MySQL (mặc định 3306)",
+		Description: "Service port",
 	},
 	{
 		Name:        "database",
@@ -34,7 +34,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "my_database",
-		Description: "Tên cơ sở dữ liệu",
+		Description: "Database name",
 	},
 	{
 		Name:        "user",
@@ -42,7 +42,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "root",
 		Placeholder: "root",
-		Description: "Tên người dùng đăng nhập",
+		Description: "Account username",
 	},
 	{
 		Name:        "password",
@@ -50,7 +50,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "••••••••",
-		Description: "Mật khẩu đăng nhập (khuyến khích dùng Credential Vault)",
+		Description: "Account password. A saved credential is recommended.",
 	},
 	{
 		Name:        "query",
@@ -58,7 +58,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "SELECT 1;",
 		Placeholder: "SELECT * FROM orders WHERE status = 'pending';",
-		Description: "Câu lệnh SQL cần thực thi (SELECT, INSERT, UPDATE, DELETE, v.v.)",
+		Description: "SQL statement to execute",
 		Required:    true,
 	},
 }

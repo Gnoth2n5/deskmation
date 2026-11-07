@@ -16,7 +16,7 @@ func (n *TelegramNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.telegram",
 		Name:        "Telegram",
 		Category:    "action",
-		Description: "Gửi tin nhắn hoặc thông báo qua Telegram Bot",
+		Description: "Send messages with a Telegram bot",
 		Icon:        "Send",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

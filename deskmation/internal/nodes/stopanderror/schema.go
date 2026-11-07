@@ -9,8 +9,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Error Message",
 		Type:        "textarea",
 		Default:     "Workflow stopped with an error",
-		Placeholder: "Dừng tiến trình do đơn hàng #{{ $json.orderId }} không hợp lệ",
-		Description: "Thông báo lỗi gây dừng toàn bộ quy trình (hỗ trợ biểu thức {{ $json }})",
+		Placeholder: "Order #{{ $json.orderId }} is not valid",
+		Description: "Error message that stops this execution. Expressions are supported.",
 		Required:    true,
 	},
 }

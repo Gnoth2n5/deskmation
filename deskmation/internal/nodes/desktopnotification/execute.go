@@ -46,11 +46,14 @@ func (n *DesktopNotificationNode) Execute(ctx context.Context, execCtx *model.Ex
 		msg = strings.TrimSpace(msg)
 
 		if msg == "" {
-			return nil, fmt.Errorf("nội dung thông báo (message) không được để trống")
+			return nil, fmt.Errorf("Notification message is required")
 		}
 
 		err := notifyFn(title, msg, sound)
-		sent := err == nil
+		if err != nil {
+			return nil, fmt.Errorf("Notification could not be sent: %w", err)
+		}
+		sent := true
 
 		outputItems = append(outputItems, model.Item{
 			JSON: map[string]interface{}{
@@ -66,4 +69,3 @@ func (n *DesktopNotificationNode) Execute(ctx context.Context, execCtx *model.Ex
 
 	return [][]model.Item{outputItems}, nil
 }
-

@@ -16,7 +16,7 @@ func (n *MySQLNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.mysql",
 		Name:        "MySQL",
 		Category:    "action",
-		Description: "Truy vấn cơ sở dữ liệu MySQL hoặc MariaDB",
+		Description: "Query a MySQL or MariaDB database",
 		Icon:        "Database",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

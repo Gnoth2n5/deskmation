@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Action",
 		Type:        "options",
 		Default:     "hash",
-		Description: "Thao tác mã hóa hoặc băm dữ liệu",
+		Description: "Action to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Hash (MD5, SHA)", Value: "hash"},
@@ -23,7 +23,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Algorithm",
 		Type:        "options",
 		Default:     "sha256",
-		Description: "Thuật toán băm dữ liệu",
+		Description: "Hash algorithm",
 		Options: []model.PropertyOption{
 			{Name: "SHA256", Value: "sha256"},
 			{Name: "MD5", Value: "md5"},
@@ -41,8 +41,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Value",
 		Type:        "textarea",
 		Default:     "",
-		Placeholder: "Chuỗi ký tự cần xử lý hoặc {{ $json.data }}",
-		Description: "Nội dung cần mã hóa, giải mã hoặc băm",
+		Placeholder: "{{ $json.value }}",
+		Description: "Value to compare or transform. Expressions are supported.",
 		Required:    true,
 	},
 	{
@@ -50,8 +50,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Secret Key",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "Khóa bí mật dùng cho HMAC",
-		Description: "Khóa bí mật để tạo chữ ký số HMAC",
+		Placeholder: "HMAC secret key",
+		Description: "Secret key for the HMAC",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"action": {"hmac"},
@@ -63,7 +63,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Output Encoding",
 		Type:        "options",
 		Default:     "hex",
-		Description: "Định dạng kết quả đầu ra (Hexadecimal hoặc Base64)",
+		Description: "Output encoding",
 		Options: []model.PropertyOption{
 			{Name: "Hexadecimal (hex)", Value: "hex"},
 			{Name: "Base64", Value: "base64"},

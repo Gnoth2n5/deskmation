@@ -19,8 +19,9 @@ import {
   ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { CustomNode } from '../nodes/CustomNode';
+import { CustomNode, NodeActionsContext } from '../nodes/CustomNode';
 import { NodeDescriptor } from '../types/workflow';
+import { HORIZONTAL_OFFSET } from '../editor/nodePlacement';
 import {
   DEFAULT_FIT_VIEW_OPTIONS,
   getWorkflowViewport,
@@ -51,6 +52,8 @@ export interface CanvasProps {
   onEdgesChange: OnEdgesChange;
   onConnect: OnConnect;
   onNodeClick: NodeMouseHandler;
+  onOpenNode?: (id: string) => void;
+  onExecuteNode?: (id: string) => void;
   onPaneClick?: () => void;
   onAddNode?: (type: string, position?: { x: number; y: number }) => void;
   onConnectToCreate?: (params: ConnectToCreateParams) => void;
@@ -71,13 +74,15 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
   onEdgesChange,
   onConnect,
   onNodeClick,
+  onOpenNode,
+  onExecuteNode,
   onPaneClick,
   onAddNode,
   onConnectToCreate,
   onInit,
   className = '',
 }) => {
-  const { screenToFlowPosition, getViewport } = useReactFlow();
+  const { screenToFlowPosition, getViewport, getNode } = useReactFlow();
   const viewportInitialized = useRef(false);
   const savedViewport = useMemo(
     () => (workflowId ? getWorkflowViewport(workflowId) : null),
@@ -216,8 +221,17 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
     [nodes, screenToFlowPosition, onConnectToCreate]
   );
 
+  const actions = useMemo(() => ({
+    open: onOpenNode,
+    execute: onExecuteNode,
+    connected: new Set(edges.map((edge) => `${edge.source}:${edge.sourceHandle ?? 'output-0'}`)),
+    add: (id: string, handle: string) => {
+      const current = getNode(id);
+      if (current) onConnectToCreate?.({ sourceNodeId: id, sourceHandleId: handle, position: { x: current.position.x + HORIZONTAL_OFFSET, y: current.position.y } });
+    },
+  }), [onOpenNode, onExecuteNode, edges, getNode, onConnectToCreate]);
   return (
-    <div
+    <NodeActionsContext.Provider value={actions}><div
       className={`flex-1 w-full h-full bg-slate-950 relative overflow-hidden ${className}`}
       onDragOver={onDragOver}
       onDrop={onDrop}
@@ -231,6 +245,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
         onConnectStart={onConnectStart}
         onConnectEnd={onConnectEnd}
         onNodeClick={onNodeClick}
+        onNodeDoubleClick={(_event, node) => onOpenNode?.(node.id)}
         onPaneClick={onPaneClick}
         nodeTypes={nodeTypes}
         defaultViewport={savedViewport ?? undefined}
@@ -265,7 +280,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
           maskColor="rgba(15, 23, 42, 0.7)"
         />
       </ReactFlow>
-    </div>
+    </div></NodeActionsContext.Provider>
   );
 };
 

@@ -16,7 +16,7 @@ func (n *DesktopNotificationNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.desktopNotification",
 		Name:        "Desktop Notification",
 		Category:    "action",
-		Description: "Hiển thị thông báo popup native trên máy tính người dùng",
+		Description: "Send a desktop notification",
 		Icon:        "Bell",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

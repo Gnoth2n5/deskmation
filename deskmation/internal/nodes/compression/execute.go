@@ -34,10 +34,10 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		destPath = strings.TrimSpace(destPath)
 
 		if sourcePath == "" {
-			return nil, fmt.Errorf("đường dẫn nguồn (sourcePath) không được để trống")
+			return nil, fmt.Errorf("sourcePath is required")
 		}
 		if destPath == "" {
-			return nil, fmt.Errorf("đường dẫn đích (destinationPath) không được để trống")
+			return nil, fmt.Errorf("destinationPath is required")
 		}
 
 		var filesCount int
@@ -56,7 +56,7 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 			totalSize, err = gunzipFile(sourcePath, destPath)
 			filesCount = 1
 		default:
-			return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ (chỉ hỗ trợ: zip, unzip, gzip, gunzip)", operation)
+			return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 		}
 
 		if err != nil {
@@ -114,16 +114,16 @@ func addZipEntry(w *zip.Writer, path string, info os.FileInfo, entryName string)
 func zipPath(source, dest string) (int, int64, error) {
 	srcInfo, err := os.Stat(source)
 	if err != nil {
-		return 0, 0, fmt.Errorf("không thể truy cập nguồn '%s': %w", source, err)
+		return 0, 0, fmt.Errorf("Compression operation failed: %s %w", source, err)
 	}
 
 	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-		return 0, 0, fmt.Errorf("không thể tạo thư mục đích: %w", err)
+		return 0, 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 
 	zipFile, err := os.Create(dest)
 	if err != nil {
-		return 0, 0, fmt.Errorf("không thể tạo file zip '%s': %w", dest, err)
+		return 0, 0, fmt.Errorf("Compression operation failed: %s %w", dest, err)
 	}
 	defer zipFile.Close()
 
@@ -160,7 +160,7 @@ func zipPath(source, dest string) (int, int64, error) {
 			return nil
 		})
 		if err != nil {
-			return 0, 0, fmt.Errorf("lỗi khi nén thư mục: %w", err)
+			return 0, 0, fmt.Errorf("Compression operation failed: %w", err)
 		}
 	}
 
@@ -178,13 +178,13 @@ func zipPath(source, dest string) (int, int64, error) {
 func unzipArchive(source, dest string) (int, int64, error) {
 	r, err := zip.OpenReader(source)
 	if err != nil {
-		return 0, 0, fmt.Errorf("không thể mở file zip '%s': %w", source, err)
+		return 0, 0, fmt.Errorf("Compression operation failed: %s %w", source, err)
 	}
 	defer r.Close()
 
 	cleanDest := filepath.Clean(dest)
 	if err := os.MkdirAll(cleanDest, 0755); err != nil {
-		return 0, 0, fmt.Errorf("không thể tạo thư mục giải nén: %w", err)
+		return 0, 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 
 	count := 0
@@ -193,7 +193,7 @@ func unzipArchive(source, dest string) (int, int64, error) {
 	for _, f := range r.File {
 		targetPath := filepath.Join(cleanDest, f.Name)
 		if !strings.HasPrefix(filepath.Clean(targetPath), cleanDest+string(os.PathSeparator)) && filepath.Clean(targetPath) != cleanDest {
-			return 0, 0, fmt.Errorf("đường dẫn file zip không an toàn (Zip Slip): %s", f.Name)
+			return 0, 0, fmt.Errorf("Archive entry has an invalid path: %s", f.Name)
 		}
 
 		if f.FileInfo().IsDir() {
@@ -207,7 +207,7 @@ func unzipArchive(source, dest string) (int, int64, error) {
 
 		outFile, err := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, f.Mode())
 		if err != nil {
-			return 0, 0, fmt.Errorf("không thể tạo file '%s': %w", targetPath, err)
+			return 0, 0, fmt.Errorf("Compression operation failed: %s %w", targetPath, err)
 		}
 
 		rc, err := f.Open()
@@ -220,7 +220,7 @@ func unzipArchive(source, dest string) (int, int64, error) {
 		rc.Close()
 		outFile.Close()
 		if err != nil {
-			return 0, 0, fmt.Errorf("không thể ghi file '%s': %w", targetPath, err)
+			return 0, 0, fmt.Errorf("Compression operation failed: %s %w", targetPath, err)
 		}
 
 		count++
@@ -233,17 +233,17 @@ func unzipArchive(source, dest string) (int, int64, error) {
 func gzipFile(source, dest string) (int64, error) {
 	srcFile, err := os.Open(source)
 	if err != nil {
-		return 0, fmt.Errorf("không thể mở nguồn '%s': %w", source, err)
+		return 0, fmt.Errorf("Compression operation failed: %s %w", source, err)
 	}
 	defer srcFile.Close()
 
 	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-		return 0, fmt.Errorf("không thể tạo thư mục đích: %w", err)
+		return 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 
 	dstFile, err := os.Create(dest)
 	if err != nil {
-		return 0, fmt.Errorf("không thể tạo đích '%s': %w", dest, err)
+		return 0, fmt.Errorf("Compression operation failed: %s %w", dest, err)
 	}
 	defer dstFile.Close()
 
@@ -251,7 +251,7 @@ func gzipFile(source, dest string) (int64, error) {
 	defer gw.Close()
 
 	if _, err := io.Copy(gw, srcFile); err != nil {
-		return 0, fmt.Errorf("lỗi gzip: %w", err)
+		return 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 
 	if err := gw.Close(); err != nil {
@@ -268,29 +268,29 @@ func gzipFile(source, dest string) (int64, error) {
 func gunzipFile(source, dest string) (int64, error) {
 	srcFile, err := os.Open(source)
 	if err != nil {
-		return 0, fmt.Errorf("không thể mở nguồn '%s': %w", source, err)
+		return 0, fmt.Errorf("Compression operation failed: %s %w", source, err)
 	}
 	defer srcFile.Close()
 
 	gr, err := gzip.NewReader(srcFile)
 	if err != nil {
-		return 0, fmt.Errorf("không thể đọc định dạng gzip từ '%s': %w", source, err)
+		return 0, fmt.Errorf("Compression operation failed: %s %w", source, err)
 	}
 	defer gr.Close()
 
 	if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
-		return 0, fmt.Errorf("không thể tạo thư mục đích: %w", err)
+		return 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 
 	dstFile, err := os.Create(dest)
 	if err != nil {
-		return 0, fmt.Errorf("không thể tạo đích '%s': %w", dest, err)
+		return 0, fmt.Errorf("Compression operation failed: %s %w", dest, err)
 	}
 	defer dstFile.Close()
 
 	written, err := io.Copy(dstFile, gr)
 	if err != nil {
-		return 0, fmt.Errorf("lỗi gunzip: %w", err)
+		return 0, fmt.Errorf("Compression operation failed: %w", err)
 	}
 	return written, nil
 }

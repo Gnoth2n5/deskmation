@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "zip",
-		Description: "Thao tác nén hoặc giải nén tệp tin",
+		Description: "Operation to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Zip (Compress Folder / File)", Value: "zip"},
@@ -23,8 +23,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Source Path",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "/path/to/source.txt hoặc /path/to/folder",
-		Description: "Đường dẫn nguồn tới tệp tin hoặc thư mục cần xử lý",
+		Placeholder: "/path/to/source.txt",
+		Description: "Source file or folder path",
 		Required:    true,
 	},
 	{
@@ -32,8 +32,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Destination Path",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "/path/to/archive.zip hoặc /path/to/extracted_dir",
-		Description: "Đường dẫn đích (tệp .zip/.gz đầu ra hoặc thư mục giải nén)",
+		Placeholder: "/path/to/archive.zip",
+		Description: "Destination file or folder path",
 		Required:    true,
 	},
 }

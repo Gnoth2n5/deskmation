@@ -6,7 +6,7 @@ export interface BinaryData {
 }
 
 export interface Item {
-  json: Record<string, any>;
+  json: Record<string, unknown>;
   binary?: Record<string, BinaryData>;
 }
 
@@ -21,9 +21,14 @@ export interface WorkflowNode {
   type: string;
   typeVersion: number;
   position: NodePosition;
-  parameters: Record<string, any>;
+  parameters: Record<string, unknown>;
   credentials?: Record<string, string>;
   disabled?: boolean;
+  executeOnce?: boolean;
+  retryOnFail?: boolean;
+  maxTries?: number;
+  waitBetweenTries?: number;
+  onError?: string;
 }
 
 export interface ConnectionTarget {
@@ -42,7 +47,8 @@ export interface Workflow {
   active: boolean;
   nodes: WorkflowNode[];
   connections: Connections;
-  settings?: Record<string, any>;
+  settings?: Record<string, unknown>;
+  pinData?: Record<string, Item[][]>;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -50,11 +56,14 @@ export interface Workflow {
 export interface NodeExecutionResult {
   nodeId: string;
   nodeName: string;
-  status: 'success' | 'error' | 'running';
+  status: 'success' | 'error' | 'running' | 'waiting' | 'skipped' | 'ready' | 'cancelled';
   executionTime: number; // in nanoseconds
   data?: Item[][]; // Mảng 2 chiều theo từng output port
   logs?: string[];
   error?: string;
+  inputData?: Item[] | null;
+  inputSources?: { nodeId: string; outputIndex: number; inputIndex: number; data: Item[] | null }[];
+  pinned?: boolean;
 }
 
 export interface ExecutionResult {
@@ -84,25 +93,28 @@ export type AppView = 'dashboard' | 'editor';
 
 export interface PropertyOption {
   name: string;
-  value: any;
+  value: unknown;
   description?: string;
 }
 
 export interface DisplayOptions {
-  show?: Record<string, any[]>;
-  hide?: Record<string, any[]>;
+  show?: Record<string, unknown[]>;
+  hide?: Record<string, unknown[]>;
 }
 
 export interface PropertyDefinition {
   name: string;
   displayName: string;
   type: string;
-  default?: any;
+  default?: unknown;
   placeholder?: string;
   description?: string;
   required?: boolean;
   options?: PropertyOption[];
   displayOptions?: DisplayOptions;
+  properties?: PropertyDefinition[];
+  min?: number;
+  max?: number;
 }
 
 export interface NodeDescriptor {
@@ -135,7 +147,7 @@ export interface Credential {
   id: string;
   name: string;
   type: string;
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   createdAt?: string;
   updatedAt?: string;
 }

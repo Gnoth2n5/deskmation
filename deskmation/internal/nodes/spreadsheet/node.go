@@ -16,7 +16,7 @@ func (n *SpreadsheetNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.spreadsheet",
 		Name:        "Spreadsheet File",
 		Category:    "action",
-		Description: "Đọc và ghi tệp bảng tính Excel (.xlsx) và CSV siêu tốc",
+		Description: "Read or write CSV and Excel files",
 		Icon:        "FileSpreadsheet",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

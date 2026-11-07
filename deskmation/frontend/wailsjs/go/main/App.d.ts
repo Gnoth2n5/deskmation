@@ -37,6 +37,8 @@ export function Notify(arg1:string,arg2:string):Promise<void>;
 
 export function QuitApp():Promise<void>;
 
+export function RunNode(arg1:model.NodeExecutionRequest):Promise<model.ExecutionResult>;
+
 export function RunWorkflow(arg1:model.Workflow):Promise<model.ExecutionResult>;
 
 export function SaveCredential(arg1:model.Credential):Promise<void>;

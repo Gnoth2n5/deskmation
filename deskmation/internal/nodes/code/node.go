@@ -16,7 +16,7 @@ func (n *CodeNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.code",
 		Name:        "Code (JavaScript)",
 		Category:    "action",
-		Description: "Chạy JavaScript để chuyển đổi, lọc, tính toán dữ liệu bằng engine nhúng Goja",
+		Description: "Transform items with JavaScript",
 		Icon:        "Code2",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

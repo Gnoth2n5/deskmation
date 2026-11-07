@@ -10,7 +10,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "https://discord.com/api/webhooks/...",
-		Description: "URL Webhook của kênh Discord cần gửi thông báo",
+		Description: "Incoming webhook URL. A saved credential is recommended.",
 		Required:    true,
 	},
 	{
@@ -18,8 +18,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Message Content",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "Nội dung tin nhắn thông báo (hỗ trợ Markdown Discord và biểu thức)",
-		Description: "Nội dung văn bản cần gửi (tối đa 2000 ký tự)",
+		Placeholder: "Text to write",
+		Description: "Text to write. Expressions are supported.",
 		Required:    true,
 	},
 	{
@@ -28,7 +28,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "Deskmation Bot",
-		Description: "Tên hiển thị ghi đè cho bot gửi tin nhắn",
+		Description: "Display name for the webhook message",
 	},
 	{
 		Name:        "avatarUrl",
@@ -36,14 +36,14 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "https://example.com/avatar.png",
-		Description: "URL hình ảnh đại diện ghi đè cho bot",
+		Description: "Image URL for the webhook avatar",
 	},
 	{
 		Name:        "tts",
 		DisplayName: "Text to Speech (TTS)",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Phát âm thanh đọc tin nhắn qua Text-to-Speech trong kênh thoại",
+		Description: "Read the message aloud",
 	},
 }
 

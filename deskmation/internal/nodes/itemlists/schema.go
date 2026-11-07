@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "splitOutItems",
-		Description: "Thao tác xử lý danh sách phần tử",
+		Description: "Operation to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Split Out Items (Array -> Items)", Value: "splitOutItems"},
@@ -24,8 +24,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Field to Split Out",
 		Type:        "string",
 		Default:     "items",
-		Placeholder: "items hoặc data.orders",
-		Description: "Tên trường chứa mảng cần tách thành từng Item riêng biệt",
+		Placeholder: "items",
+		Description: "Path of the array to split into items",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"splitOutItems"},
@@ -37,8 +37,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Destination Field",
 		Type:        "string",
 		Default:     "data",
-		Placeholder: "data hoặc allItems",
-		Description: "Tên trường chứa mảng gộp của tất cả các Items",
+		Placeholder: "data",
+		Description: "Field for the aggregated list",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"concatenateItems"},
@@ -50,8 +50,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Sort Field",
 		Type:        "string",
 		Default:     "id",
-		Placeholder: "id hoặc createdAt hoặc name",
-		Description: "Trường dữ liệu dùng để sắp xếp",
+		Placeholder: "id",
+		Description: "Field to sort by",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"sort"},
@@ -63,7 +63,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Sort Order",
 		Type:        "options",
 		Default:     "asc",
-		Description: "Thứ tự sắp xếp: Tăng dần (Ascending) hoặc Giảm dần (Descending)",
+		Description: "Ascending or descending order",
 		Options: []model.PropertyOption{
 			{Name: "Ascending (A-Z, 0-9)", Value: "asc"},
 			{Name: "Descending (Z-A, 9-0)", Value: "desc"},
@@ -79,7 +79,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Sort Type",
 		Type:        "options",
 		Default:     "auto",
-		Description: "Kiểu dữ liệu so sánh",
+		Description: "Compare numbers, strings, or detect the type",
 		Options: []model.PropertyOption{
 			{Name: "Auto Detect", Value: "auto"},
 			{Name: "Number", Value: "number"},
@@ -96,7 +96,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Max Items",
 		Type:        "number",
 		Default:     10,
-		Description: "Số lượng phần tử tối đa cần giữ lại",
+		Description: "Maximum number of items to keep",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"limit"},
@@ -108,7 +108,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Keep",
 		Type:        "options",
 		Default:     "first",
-		Description: "Lấy N phần tử đầu tiên hay cuối cùng",
+		Description: "Keep the first or last items",
 		Options: []model.PropertyOption{
 			{Name: "First Items", Value: "first"},
 			{Name: "Last Items", Value: "last"},
@@ -124,8 +124,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Compare Field",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "id hoặc email (để trống để so sánh toàn bộ đối tượng)",
-		Description: "Trường dùng làm khóa khử trùng lặp",
+		Placeholder: "id",
+		Description: "Field used to identify duplicate items. Leave empty to compare the whole JSON object.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"removeDuplicates"},

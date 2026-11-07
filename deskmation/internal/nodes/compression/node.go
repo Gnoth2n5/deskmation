@@ -16,7 +16,7 @@ func (n *CompressionNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.compression",
 		Name:        "Compression",
 		Category:    "action",
-		Description: "Nén và giải nén tệp tin/thư mục (Zip, Gzip) hoàn toàn bằng Go native",
+		Description: "Compress or extract ZIP and Gzip files",
 		Icon:        "Archive",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

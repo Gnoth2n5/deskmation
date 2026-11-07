@@ -10,7 +10,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "my-webhook",
 		Placeholder: "webhook-endpoint",
-		Description: "Đường dẫn endpoint (vd: http://localhost:5679/webhook/my-webhook hoặc /webhook-test/my-webhook)",
+		Description: "Webhook path. Test URL uses /webhook-test/ and production uses /webhook/.",
 		Required:    true,
 	},
 	{
@@ -18,7 +18,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "HTTP Method",
 		Type:        "options",
 		Default:     "POST",
-		Description: "Phương thức HTTP chấp nhận",
+		Description: "Accepted HTTP method",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "POST", Value: "POST"},
@@ -32,6 +32,6 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Response Status Code",
 		Type:        "number",
 		Default:     200,
-		Description: "Mã HTTP phản hồi về cho caller khi nhận được webhook",
+		Description: "HTTP status code returned after execution",
 	},
 }

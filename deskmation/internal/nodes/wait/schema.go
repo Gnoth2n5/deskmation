@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Wait Amount",
 		Type:        "number",
 		Default:     5,
-		Description: "Thời gian tạm dừng quy trình",
+		Description: "Duration or amount to add or subtract",
 		Required:    true,
 	},
 	{
@@ -17,7 +17,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Unit",
 		Type:        "options",
 		Default:     "seconds",
-		Description: "Đơn vị thời gian",
+		Description: "Time unit",
 		Options: []model.PropertyOption{
 			{Name: "Seconds", Value: "seconds"},
 			{Name: "Milliseconds", Value: "milliseconds"},

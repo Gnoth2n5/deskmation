@@ -16,7 +16,7 @@ func (n *DateTimeNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.dateTime",
 		Name:        "Date & Time",
 		Category:    "action",
-		Description: "Định dạng chuỗi ngày tháng, cộng trừ thời gian và chuyển đổi múi giờ",
+		Description: "Format dates, calculate dates, or compare two dates",
 		Icon:        "Calendar",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

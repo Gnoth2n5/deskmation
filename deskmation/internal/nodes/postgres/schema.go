@@ -10,15 +10,15 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "postgres://user:password@localhost:5432/mydb?sslmode=disable",
-		Description: "Chuỗi kết nối trực tiếp URL. Nếu để trống, sẽ dùng các trường host, port, database bên dưới.",
+		Description: "Connection URL or DSN. Leave empty to use a saved credential or the fields below.",
 	},
 	{
 		Name:        "host",
 		DisplayName: "Host",
 		Type:        "string",
 		Default:     "localhost",
-		Placeholder: "localhost hoặc 192.168.1.100",
-		Description: "Địa chỉ máy chủ PostgreSQL",
+		Placeholder: "localhost",
+		Description: "Database or SMTP host",
 	},
 	{
 		Name:        "port",
@@ -26,7 +26,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "number",
 		Default:     5432,
 		Placeholder: "5432",
-		Description: "Cổng kết nối PostgreSQL (mặc định 5432)",
+		Description: "Service port",
 	},
 	{
 		Name:        "database",
@@ -34,7 +34,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "postgres",
 		Placeholder: "postgres",
-		Description: "Tên cơ sở dữ liệu",
+		Description: "Database name",
 	},
 	{
 		Name:        "user",
@@ -42,7 +42,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "postgres",
 		Placeholder: "postgres",
-		Description: "Tên người dùng đăng nhập",
+		Description: "Account username",
 	},
 	{
 		Name:        "password",
@@ -50,14 +50,14 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "••••••••",
-		Description: "Mật khẩu đăng nhập (khuyến khích dùng Credential Vault)",
+		Description: "Account password. A saved credential is recommended.",
 	},
 	{
 		Name:        "sslMode",
 		DisplayName: "SSL Mode",
 		Type:        "options",
 		Default:     "disable",
-		Description: "Chế độ bảo mật kết nối SSL",
+		Description: "SSL connection mode",
 		Options: []model.PropertyOption{
 			{Name: "Disable", Value: "disable"},
 			{Name: "Require", Value: "require"},
@@ -71,7 +71,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "SELECT 1;",
 		Placeholder: "SELECT * FROM users WHERE active = true;",
-		Description: "Câu lệnh SQL cần thực thi (SELECT, INSERT, UPDATE, DELETE, v.v.)",
+		Description: "SQL statement to execute",
 		Required:    true,
 	},
 }

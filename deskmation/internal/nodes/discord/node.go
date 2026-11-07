@@ -16,7 +16,7 @@ func (n *DiscordNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.discord",
 		Name:        "Discord",
 		Category:    "action",
-		Description: "Gửi tin nhắn hoặc thông báo vào kênh Discord qua Webhook",
+		Description: "Send messages through a Discord webhook",
 		Icon:        "MessageCircle",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

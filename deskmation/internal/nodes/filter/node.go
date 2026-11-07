@@ -16,7 +16,7 @@ func (n *FilterNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.filter",
 		Name:        "Filter",
 		Category:    "logic",
-		Description: "Lọc các phần tử dữ liệu thỏa mãn điều kiện logic",
+		Description: "Keep items that match the conditions",
 		Icon:        "Filter",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

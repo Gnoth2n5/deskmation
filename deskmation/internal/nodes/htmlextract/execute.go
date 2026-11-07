@@ -56,7 +56,7 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	}
 
 	if len(rules) == 0 {
-		return nil, fmt.Errorf("cần chỉ định ít nhất một bộ chọn CSS (cssSelector)")
+		return nil, fmt.Errorf("Add at least one CSS selector")
 	}
 
 	itemsToProcess := inputItems
@@ -81,12 +81,12 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		}
 
 		if sourceHTML == "" {
-			return nil, fmt.Errorf("nguồn HTML (source) không được để trống")
+			return nil, fmt.Errorf("source is required")
 		}
 
 		doc, err := goquery.NewDocumentFromReader(strings.NewReader(sourceHTML))
 		if err != nil {
-			return nil, fmt.Errorf("lỗi phân tích cú pháp HTML: %w", err)
+			return nil, fmt.Errorf("Htmlextract operation failed: %w", err)
 		}
 
 		extractedMap := make(map[string]interface{})
@@ -113,7 +113,8 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		}
 
 		outputItems = append(outputItems, model.Item{
-			JSON: extractedMap,
+			JSON:   extractedMap,
+			Binary: item.Binary,
 		})
 	}
 
@@ -132,4 +133,3 @@ func extractSelectionValue(s *goquery.Selection, attr string) string {
 		return strings.TrimSpace(val)
 	}
 }
-

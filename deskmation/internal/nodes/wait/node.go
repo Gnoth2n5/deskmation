@@ -16,7 +16,7 @@ func (n *WaitNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.wait",
 		Name:        "Wait",
 		Category:    "logic",
-		Description: "Tạm dừng luồng công việc trong khoảng thời gian chỉ định (hỗ trợ hủy an toàn)",
+		Description: "Pause execution for a specified duration",
 		Icon:        "Hourglass",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

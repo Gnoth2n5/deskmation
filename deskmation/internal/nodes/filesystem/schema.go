@@ -9,7 +9,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "read",
-		Description: "Thao tác với tệp tin và thư mục trên máy tính",
+		Description: "Operation to perform",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Read Text / JSON File", Value: "read"},
@@ -27,8 +27,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "File / Folder Path",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "C:\\Users\\User\\Documents\\file.pdf hoặc /tmp/data",
-		Description: "Đường dẫn nguồn tới tệp tin hoặc thư mục",
+		Placeholder: "C:\\Users\\User\\Documents\\file.pdf",
+		Description: "Local file or folder path",
 		Required:    true,
 	},
 	{
@@ -37,7 +37,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "C:\\Users\\User\\Documents\\backup\\file.pdf",
-		Description: "Đường dẫn đích (sử dụng khi Copy tệp)",
+		Description: "Destination file or folder path",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"copy"},
@@ -49,8 +49,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "File Content",
 		Type:        "textarea",
 		Default:     "",
-		Placeholder: "Nội dung văn bản ghi vào tệp...",
-		Description: "Nội dung văn bản ghi vào tệp (hỗ trợ biểu thức {{ $json }})",
+		Placeholder: "Text to write",
+		Description: "Text to write. Expressions are supported.",
 		DisplayOptions: &model.DisplayOptions{
 			Show: map[string][]interface{}{
 				"operation": {"write", "append"},

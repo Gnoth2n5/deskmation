@@ -16,13 +16,16 @@ type DisplayOptions struct {
 
 // PropertyDefinition đặc tả tham số cấu hình của một Node để Frontend tự render form động
 type PropertyDefinition struct {
-	Name           string           `json:"name"`                     // Tên định danh (vd: "url", "method")
-	DisplayName    string           `json:"displayName"`              // Tên hiển thị người dùng (vd: "Request URL")
-	Type           string           `json:"type"`                     // "string", "number", "boolean", "options", "textarea", "json"
-	Default        interface{}      `json:"default,omitempty"`        // Giá trị mặc định
-	Placeholder    string           `json:"placeholder,omitempty"`    // Placeholder text
-	Description    string           `json:"description,omitempty"`    // Chú thích chi tiết
-	Required       bool             `json:"required,omitempty"`       // Bắt buộc nhập hay không
-	Options        []PropertyOption `json:"options,omitempty"`        // Danh sách lựa chọn (dành cho type "options")
-	DisplayOptions *DisplayOptions  `json:"displayOptions,omitempty"` // Điều kiện ẩn/hiện động
+	Name           string               `json:"name"`                     // Tên định danh (vd: "url", "method")
+	DisplayName    string               `json:"displayName"`              // Tên hiển thị người dùng (vd: "Request URL")
+	Type           string               `json:"type"`                     // "string", "number", "boolean", "options", "textarea", "json"
+	Default        interface{}          `json:"default,omitempty"`        // Giá trị mặc định
+	Placeholder    string               `json:"placeholder,omitempty"`    // Placeholder text
+	Description    string               `json:"description,omitempty"`    // Chú thích chi tiết
+	Required       bool                 `json:"required,omitempty"`       // Bắt buộc nhập hay không
+	Options        []PropertyOption     `json:"options,omitempty"`        // Danh sách lựa chọn (dành cho type "options")
+	DisplayOptions *DisplayOptions      `json:"displayOptions,omitempty"` // Điều kiện ẩn/hiện động
+	Properties     []PropertyDefinition `json:"properties,omitempty"`
+	Min            *float64             `json:"min,omitempty"`
+	Max            *float64             `json:"max,omitempty"`
 }

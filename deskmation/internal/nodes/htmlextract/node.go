@@ -16,7 +16,7 @@ func (n *HTMLExtractNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.htmlExtract",
 		Name:        "HTML Extract",
 		Category:    "action",
-		Description: "Bóc tách dữ liệu từ HTML bằng CSS Selector (Web Scraping)",
+		Description: "Extract text, HTML, or attributes with CSS selectors",
 		Icon:        "CodeXml",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

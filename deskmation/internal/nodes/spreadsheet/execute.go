@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -54,7 +55,7 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	filePath, _ := expr.EvaluateString(rawPath, currentItem, inputItems, execCtx)
 	filePath = strings.TrimSpace(filePath)
 	if filePath == "" {
-		return nil, fmt.Errorf("đường dẫn tệp tin (filePath) không được để trống")
+		return nil, fmt.Errorf("filePath is required")
 	}
 
 	isCSV := format == "csv" || (format != "xlsx" && strings.ToLower(filepath.Ext(filePath)) == ".csv")
@@ -76,7 +77,7 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 	case "writeToFile":
 		if err := os.MkdirAll(filepath.Dir(filePath), 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục chứa: %w", err)
+			return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
 		}
 		if isCSV {
 			if err := writeCSV(filePath, inputItems); err != nil {
@@ -96,14 +97,14 @@ func (n *SpreadsheetNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		}}}, nil
 
 	default:
-		return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ", operation)
+		return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 	}
 }
 
 func readCSV(filePath string, headerRow int) ([]model.Item, error) {
 	f, err := os.Open(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("không thể mở file CSV: %w", err)
+		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
 	}
 	defer f.Close()
 
@@ -111,7 +112,7 @@ func readCSV(filePath string, headerRow int) ([]model.Item, error) {
 	r.FieldsPerRecord = -1 // Allow variable columns
 	records, err := r.ReadAll()
 	if err != nil {
-		return nil, fmt.Errorf("lỗi đọc dữ liệu CSV: %w", err)
+		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
 	}
 
 	return rowsToItems(records, headerRow)
@@ -120,13 +121,13 @@ func readCSV(filePath string, headerRow int) ([]model.Item, error) {
 func readExcel(filePath string, sheetName string, headerRow int) ([]model.Item, error) {
 	f, err := excelize.OpenFile(filePath)
 	if err != nil {
-		return nil, fmt.Errorf("không thể mở file Excel: %w", err)
+		return nil, fmt.Errorf("Spreadsheet operation failed: %w", err)
 	}
 	defer f.Close()
 
 	sheets := f.GetSheetList()
 	if len(sheets) == 0 {
-		return nil, fmt.Errorf("tệp Excel không chứa sheet nào")
+		return nil, fmt.Errorf("Spreadsheet operation failed")
 	}
 
 	targetSheet := sheetName
@@ -143,7 +144,7 @@ func readExcel(filePath string, sheetName string, headerRow int) ([]model.Item, 
 
 	rows, err := f.GetRows(targetSheet)
 	if err != nil {
-		return nil, fmt.Errorf("không thể đọc dữ liệu từ sheet '%s': %w", targetSheet, err)
+		return nil, fmt.Errorf("Spreadsheet operation failed: %s %w", targetSheet, err)
 	}
 
 	return rowsToItems(rows, headerRow)
@@ -202,18 +203,18 @@ func collectHeaders(items []model.Item) []string {
 			}
 		}
 	}
+	sort.Strings(headers)
 	return headers
 }
 
 func writeCSV(filePath string, items []model.Item) error {
 	f, err := os.Create(filePath)
 	if err != nil {
-		return fmt.Errorf("không thể tạo file CSV: %w", err)
+		return fmt.Errorf("Spreadsheet operation failed: %w", err)
 	}
 	defer f.Close()
 
 	w := csv.NewWriter(f)
-	defer w.Flush()
 
 	headers := collectHeaders(items)
 	if err := w.Write(headers); err != nil {
@@ -234,7 +235,8 @@ func writeCSV(filePath string, items []model.Item) error {
 		}
 	}
 
-	return nil
+	w.Flush()
+	return w.Error()
 }
 
 func writeExcel(filePath string, sheetName string, items []model.Item) error {
@@ -268,11 +270,12 @@ func writeExcel(filePath string, sheetName string, items []model.Item) error {
 				return err
 			}
 			if v, ok := item.JSON[h]; ok && v != nil {
-				_ = f.SetCellValue(sheet, cell, v)
+				if err := f.SetCellValue(sheet, cell, v); err != nil {
+					return err
+				}
 			}
 		}
 	}
 
 	return f.SaveAs(filePath)
 }
-

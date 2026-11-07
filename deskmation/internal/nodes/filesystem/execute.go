@@ -16,21 +16,31 @@ import (
 func copyFile(src, dst string) (int64, error) {
 	srcFile, err := os.Open(src)
 	if err != nil {
-		return 0, fmt.Errorf("không thể mở file nguồn '%s': %w", src, err)
+		return 0, fmt.Errorf("Filesystem operation failed: %s %w", src, err)
 	}
 	defer srcFile.Close()
+	sourceInfo, err := srcFile.Stat()
+	if err != nil {
+		return 0, err
+	}
+	if destinationInfo, err := os.Stat(dst); err == nil && os.SameFile(sourceInfo, destinationInfo) {
+		return sourceInfo.Size(), nil
+	}
 
 	if err := os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
-		return 0, fmt.Errorf("không thể tạo thư mục đích: %w", err)
+		return 0, fmt.Errorf("Filesystem operation failed: %w", err)
 	}
 
 	dstFile, err := os.Create(dst)
 	if err != nil {
-		return 0, fmt.Errorf("không thể tạo file đích '%s': %w", dst, err)
+		return 0, fmt.Errorf("Filesystem operation failed: %s %w", dst, err)
 	}
-	defer dstFile.Close()
-
-	return io.Copy(dstFile, srcFile)
+	written, copyErr := io.Copy(dstFile, srcFile)
+	closeErr := dstFile.Close()
+	if copyErr != nil {
+		return written, copyErr
+	}
+	return written, closeErr
 }
 
 // Execute thực hiện các thao tác tệp tin Text, Binary và Thư mục
@@ -50,7 +60,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	content, _ = expr.EvaluateString(content, currentItem, inputItems, execCtx)
 
 	if filePath == "" {
-		return nil, fmt.Errorf("đường dẫn tệp/thư mục (filePath) không được để trống")
+		return nil, fmt.Errorf("filePath is required")
 	}
 
 	var outputItems []model.Item
@@ -59,7 +69,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "read":
 		data, err := os.ReadFile(filePath)
 		if err != nil {
-			return nil, fmt.Errorf("không thể đọc file '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 
 		var parsedJSON interface{}
@@ -84,10 +94,10 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "readBinary":
 		fi, err := os.Stat(filePath)
 		if err != nil {
-			return nil, fmt.Errorf("không thể truy cập tệp nhị phân '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 		if fi.IsDir() {
-			return nil, fmt.Errorf("đường dẫn '%s' là thư mục, không phải tệp", filePath)
+			return nil, fmt.Errorf("Path '%s' is a folder, not a file", filePath)
 		}
 
 		mimeType := mime.TypeByExtension(filepath.Ext(filePath))
@@ -116,11 +126,11 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "write":
 		dir := filepath.Dir(filePath)
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục '%s': %w", dir, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", dir, err)
 		}
 
 		if err := os.WriteFile(filePath, []byte(content), 0644); err != nil {
-			return nil, fmt.Errorf("không thể ghi file '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 
 		outputItems = append(outputItems, model.Item{
@@ -135,12 +145,12 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "writeBinary":
 		binData, ok := currentItem.Binary["data"]
 		if !ok || binData.FilePath == "" {
-			return nil, fmt.Errorf("không tìm thấy dữ liệu nhị phân (binary.data) từ node trước để ghi ra đĩa")
+			return nil, fmt.Errorf("Input has no binary.data file to write")
 		}
 
 		written, err := copyFile(binData.FilePath, filePath)
 		if err != nil {
-			return nil, fmt.Errorf("lỗi sao chép dữ liệu nhị phân: %w", err)
+			return nil, fmt.Errorf("Filesystem operation failed: %w", err)
 		}
 
 		outputItems = append(outputItems, model.Item{
@@ -156,17 +166,17 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "append":
 		dir := filepath.Dir(filePath)
 		if err := os.MkdirAll(dir, 0755); err != nil {
-			return nil, fmt.Errorf("không thể tạo thư mục '%s': %w", dir, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", dir, err)
 		}
 
 		f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 		if err != nil {
-			return nil, fmt.Errorf("không thể mở file để nối '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 		defer f.Close()
 
 		if _, err := f.WriteString(content); err != nil {
-			return nil, fmt.Errorf("lỗi ghi thêm vào file '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 
 		outputItems = append(outputItems, model.Item{
@@ -180,7 +190,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	case "list":
 		entries, err := os.ReadDir(filePath)
 		if err != nil {
-			return nil, fmt.Errorf("không thể đọc thư mục '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 
 		for _, entry := range entries {
@@ -201,12 +211,12 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 
 	case "copy":
 		if destPath == "" {
-			return nil, fmt.Errorf("đường dẫn đích (destinationPath) không được để trống khi sao chép")
+			return nil, fmt.Errorf("destinationPath is required")
 		}
 
 		written, err := copyFile(filePath, destPath)
 		if err != nil {
-			return nil, fmt.Errorf("lỗi sao chép file: %w", err)
+			return nil, fmt.Errorf("Filesystem operation failed: %w", err)
 		}
 
 		outputItems = append(outputItems, model.Item{
@@ -220,7 +230,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 
 	case "delete":
 		if err := os.RemoveAll(filePath); err != nil {
-			return nil, fmt.Errorf("không thể xóa '%s': %w", filePath, err)
+			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 		outputItems = append(outputItems, model.Item{
 			JSON: map[string]interface{}{
@@ -231,7 +241,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 		})
 
 	default:
-		return nil, fmt.Errorf("thao tác '%s' không được hỗ trợ", operation)
+		return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 	}
 
 	return [][]model.Item{outputItems}, nil

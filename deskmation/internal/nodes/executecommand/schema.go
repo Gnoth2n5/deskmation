@@ -9,8 +9,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Command",
 		Type:        "textarea",
 		Default:     "echo 'Hello from Deskmation'",
-		Placeholder: "python script.py hoặc git status hoặc ls -la",
-		Description: "Câu lệnh hệ điều hành cần thực thi (hỗ trợ biểu thức {{ $json.field }})",
+		Placeholder: "python script.py",
+		Description: "Shell command to run. Expressions are supported.",
 		Required:    true,
 	},
 	{
@@ -18,7 +18,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Shell",
 		Type:        "options",
 		Default:     "default",
-		Description: "Trình bao thực thi lệnh",
+		Description: "Shell to use for this command",
 		Options: []model.PropertyOption{
 			{Name: "Default System Shell", Value: "default"},
 			{Name: "Bash", Value: "bash"},
@@ -32,22 +32,22 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Working Directory",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "/path/to/folder hoặc C:\\Projects",
-		Description: "Thư mục làm việc khi chạy lệnh (để trống để dùng thư mục hiện tại)",
+		Placeholder: "/path/to/folder",
+		Description: "Working directory for the command",
 	},
 	{
 		Name:        "timeout",
 		DisplayName: "Timeout (Seconds)",
 		Type:        "number",
 		Default:     60,
-		Description: "Thời gian tối đa cho phép chạy (giây, mặc định 60s)",
+		Description: "Maximum execution time in seconds",
 	},
 	{
 		Name:        "continueOnError",
 		DisplayName: "Continue On Error",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Tiếp tục luồng dữ liệu ngay cả khi câu lệnh trả về exit code khác 0",
+		Description: "Return the exit code and output when the command fails",
 	},
 }
 

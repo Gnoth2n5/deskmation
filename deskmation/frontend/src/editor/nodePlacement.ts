@@ -8,19 +8,21 @@
 
 import { Node } from '@xyflow/react';
 import { WorkflowNode } from '../types/workflow';
+import { NODE_FOOTPRINT_WIDTH, NODE_NAME_HEIGHT, NODE_SIZE, NODE_PORT_ROW_HEIGHT, getNodeOutputs, isNodeDescriptor } from './nodePorts';
+import { isWorkflowNode } from './workflowImport';
 
 export type PositionableNode = Node | WorkflowNode | { position?: { x: number; y: number } };
 
 export const HORIZONTAL_OFFSET = 250;
-export const VERTICAL_BRANCH_OFFSET = 80;
+export const VERTICAL_BRANCH_OFFSET = 144;
 export const CASCADE_STEP = 40;
 export const COLLISION_THRESHOLD = 20;
-const DEFAULT_NODE_WIDTH = 220;
-const DEFAULT_NODE_HEIGHT = 66;
+const DEFAULT_NODE_WIDTH = NODE_FOOTPRINT_WIDTH;
+const DEFAULT_NODE_HEIGHT = NODE_SIZE + NODE_NAME_HEIGHT;
 
 function nodeSize(node: Node) {
   const width = node.measured?.width ?? node.width ?? DEFAULT_NODE_WIDTH;
-  const height = node.measured?.height ?? node.height ?? DEFAULT_NODE_HEIGHT;
+  const height = node.measured?.height ?? node.height ?? (isWorkflowNode(node.data.nodeData) ? Math.max(NODE_SIZE, getNodeOutputs(node.data.nodeData, isNodeDescriptor(node.data.descriptor) ? node.data.descriptor : undefined).length * NODE_PORT_ROW_HEIGHT) + NODE_NAME_HEIGHT : DEFAULT_NODE_HEIGHT);
   return {
     width: width > 0 && width <= Number.MAX_SAFE_INTEGER ? width : DEFAULT_NODE_WIDTH,
     height: height > 0 && height <= Number.MAX_SAFE_INTEGER ? height : DEFAULT_NODE_HEIGHT,

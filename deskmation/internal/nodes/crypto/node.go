@@ -16,7 +16,7 @@ func (n *CryptoNode) Descriptor() node.NodeDescriptor {
 		Type:        "deskmation.crypto",
 		Name:        "Crypto",
 		Category:    "action",
-		Description: "Băm dữ liệu (MD5, SHA), tạo chữ ký HMAC và mã hóa/giải mã Base64",
+		Description: "Hash data, create an HMAC, or convert Base64 text",
 		Icon:        "Key",
 		Outputs:     []string{"main"},
 		Properties:  Properties,

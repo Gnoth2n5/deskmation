@@ -9,8 +9,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Source HTML",
 		Type:        "textarea",
 		Default:     "{{ $json.data }}",
-		Placeholder: "<html>...</html> hoặc {{ $json.data }}",
-		Description: "Chuỗi mã nguồn HTML cần bóc tách dữ liệu",
+		Placeholder: "<html>...</html>",
+		Description: "HTML text or an expression that returns HTML",
 		Required:    true,
 	},
 	{
@@ -19,7 +19,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "h1",
 		Placeholder: "h1.entry-title, a.link, table tr td",
-		Description: "Bộ chọn CSS (CSS Selector) của phần tử cần trích xuất",
+		Description: "CSS selector for the content to extract",
 		Required:    true,
 	},
 	{
@@ -27,7 +27,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Attribute to Extract",
 		Type:        "options",
 		Default:     "text",
-		Description: "Thuộc tính cần lấy: Văn bản bên trong (text), Mã HTML (html), hoặc thuộc tính thẻ (href, src...)",
+		Description: "Text, HTML, or an attribute to extract",
 		Options: []model.PropertyOption{
 			{Name: "Text Content", Value: "text"},
 			{Name: "HTML Content", Value: "html"},
@@ -42,15 +42,19 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Output Key Name",
 		Type:        "string",
 		Default:     "result",
-		Placeholder: "title hoặc link",
-		Description: "Tên trường JSON đầu ra chứa kết quả trích xuất",
+		Placeholder: "title",
+		Description: "Output field for extracted content",
 	},
 	{
 		Name:        "returnAll",
 		DisplayName: "Return All Matches",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Lấy tất cả các phần tử khớp dưới dạng mảng (Array) hay chỉ lấy phần tử đầu tiên",
+		Description: "Return every matching element as an array",
 	},
 }
 
+func init() {
+	children := append([]model.PropertyDefinition(nil), Properties[1:]...)
+	Properties = []model.PropertyDefinition{Properties[0], {Name: "extractionValues", DisplayName: "Extraction rules", Type: "collection", Properties: children}}
+}

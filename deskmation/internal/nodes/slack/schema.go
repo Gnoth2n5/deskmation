@@ -10,7 +10,7 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "https://hooks.slack.com/services/...",
-		Description: "URL Incoming Webhook của Slack Workspace",
+		Description: "Incoming webhook URL. A saved credential is recommended.",
 		Required:    true,
 	},
 	{
@@ -18,8 +18,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Message Text",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "Nội dung tin nhắn thông báo (hỗ trợ mrkdwn Slack và biểu thức)",
-		Description: "Nội dung tin nhắn cần gửi vào kênh Slack",
+		Placeholder: "Message text with Slack formatting or expressions",
+		Description: "Message text. Expressions are supported.",
 		Required:    true,
 	},
 	{
@@ -27,8 +27,8 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Channel Override (Optional)",
 		Type:        "string",
 		Default:     "",
-		Placeholder: "#alerts hoặc @username",
-		Description: "Kênh hoặc người nhận chỉ định (ghi đè kênh mặc định của webhook)",
+		Placeholder: "#alerts",
+		Description: "Channel override, if the webhook supports it",
 	},
 	{
 		Name:        "username",
@@ -36,15 +36,15 @@ var Properties = []model.PropertyDefinition{
 		Type:        "string",
 		Default:     "",
 		Placeholder: "Deskmation Bot",
-		Description: "Tên hiển thị bot gửi tin nhắn",
+		Description: "Display name for the webhook message",
 	},
 	{
 		Name:        "iconEmoji",
 		DisplayName: "Icon Emoji (Optional)",
 		Type:        "string",
 		Default:     ":robot_face:",
-		Placeholder: ":rocket: hoặc :warning:",
-		Description: "Mã emoji đại diện cho bot",
+		Placeholder: ":rocket:",
+		Description: "Emoji for the webhook message",
 	},
 }
 

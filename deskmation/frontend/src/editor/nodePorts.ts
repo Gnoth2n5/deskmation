@@ -1,0 +1,20 @@
+import { isRecord } from '../../../../packages/@n8n/utils/src/is-record';
+import type { NodeDescriptor, WorkflowNode } from '../types/workflow';
+
+export const NODE_SIZE = 80;
+export const NODE_PORT_ROW_HEIGHT = 28;
+export const NODE_NAME_HEIGHT = 40;
+export const NODE_FOOTPRINT_WIDTH = 200;
+
+export function getNodeOutputs(node: WorkflowNode, descriptor?: NodeDescriptor): string[] {
+ if (node.type === 'deskmation.stopAndError') return [];
+ if (node.type === 'deskmation.switch' && node.typeVersion >= 2) {
+  const rules = Array.isArray(node.parameters.rules) ? node.parameters.rules.filter(isRecord) : [];
+  return [...rules.map((rule, index) => typeof rule.label === 'string' && rule.label ? rule.label : `Output ${index}`), 'fallback'];
+ }
+ return descriptor?.outputs ?? ['main'];
+}
+
+export function isNodeDescriptor(value: unknown): value is NodeDescriptor {
+ return isRecord(value) && typeof value.type === 'string' && typeof value.name === 'string' && typeof value.description === 'string' && typeof value.icon === 'string' && ['trigger', 'action', 'logic'].includes(String(value.category));
+}
