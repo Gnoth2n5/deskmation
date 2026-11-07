@@ -83,7 +83,7 @@ Every feature identified in the specification survey is enumerated here and assi
 | M3 | Phase 3: Header & Functional Scope Boundary | F3.1, F3.2, F3.3, F3.4, F3.5 (Header cleanup, workflow dropdown menu, global settings segregation, non-destructive import, live export) | M2 | DONE (Gate PASS) |
 | M4 | Phase 4: Button & Scrollbar Standardization | F4.1, F4.2, F4.3 (Shared Button.tsx, aria-labels, scoped custom scrollbar classes) | M3 | DONE (Gate PASS) |
 | M_E2E | E2E Testing Track | F5.1 (Test infra, test runner, Tiers 1-4 test cases covering all features, publish TEST_READY.md) | None (runs in parallel) | DONE |
-| M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | IN_PROGRESS |
+| M5 | Final Milestone: E2E Test Pass & Coverage Hardening | F5.2 (Phase 1: pass 100% E2E tests Tiers 1-4, Phase 2: Tier 5 adversarial coverage hardening) | M4, M_E2E | DONE (Gate PASS) |
 
 ---
 
@@ -247,14 +247,6 @@ Full monorepo lint, typechecks, and tests remain for CI. Phase 4 remains planned
 Keep only final reports and reusable checks in teamwork.
 Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
 
-## M5 final verification work (2026-11-07)
-
-Scope: F5.2. Run the existing suites, add meaningful Tier 5 cross-feature checks, and verify the complete accepted matrix.
-Use production browser assets for final UI regression checks where possible.
-Check backend storage and execution with test-owned data. Probe native Windows only with an isolated data profile.
-Do not run lifecycle tests against the user's real home or autostart settings.
-Keep final reports concise. Correct any reproduced defects before the final independent gate.
-
 ## Phase 4 verification checkpoint (2026-11-06)
 
 F4.1 through F4.3 are complete. The Phase 4 gate passed.
@@ -285,4 +277,40 @@ The Application settings scroll region was reviewed in source. Its scroll moveme
 Native Windows WebView2, real database and execution integration, and OS-specific scrollbar rendering were not checked.
 Existing formatter differences and the lack of effective lint configuration remain disclosed.
 Full monorepo checks remain for CI. M5 final project verification remains planned.
+Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).
+
+## M5 final verification checkpoint (2026-11-07)
+
+All verification runs passed on the frozen `index-DC4U8pIO.js` asset.
+The final independent review and challenge returned APPROVE. The integrity audit returned CLEAN and M5 APPROVE.
+Phase 0 through Phase 4 and M5 are complete for the accepted UI/UX scope.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit tests | 150 passed |
+| Historical contract Tiers 1 through 4 | 285 passed |
+| Tier 5 production helper tests | 18 passed |
+| Production Chromium matrix | 34 passed, no page errors |
+| Separate development Button DOM fixture | 1 passed |
+| Real Go backend cases | 40 passed |
+| Frontend and unmodified Wails Windows builds | Passed |
+| Native Windows verification initial and restart phases | Passed |
+
+The final review covers the complete accepted UI matrix.
+Historical contract cases include fixture-local assertions. They are not a code or E2E coverage percentage.
+[TEST_INFRA.md](TEST_INFRA.md) maps the accepted feature groups to meaningful evidence.
+[TEST_READY.md](TEST_READY.md) records exact results, artifact identity, and limits.
+
+M5 closed reproduced viewport placement, rendered overlap, large ID, dense placement, stale selection, pending connection, and invalid drop defects.
+The fixes stay in App, Canvas, and nodePlacement. They do not change the execution engine or backend schema.
+Native verification uses the real Wails bridge, SQLite, vault, and local execution in a private profile.
+Its temporary launch options isolate data and enable debugging. Background startup is excluded.
+It is distinct from the unmodified release executable. Both binaries contain the same frozen frontend asset.
+All owned native processes and debugging listeners stopped.
+
+The release binary is `/tmp/deskmation-m5-build/deskmation.exe`.
+Its SHA-256 is `dd127700577795386ba0be1ee950ae8d547b8350b38358b30e4244cac07dc8d1`.
+External integrations, default-profile release launch, background services, full concurrency stress, and OS-specific validation were not run.
+Concurrent read probes during writes returned `SQLITE_BUSY`; completed UI flows passed.
+Legacy formatting and absent lint configuration remain disclosed. Comprehensive monorepo checks remain for CI.
 Final evidence is in [.agents/teamwork/orchestrator/GATE_STATUS.md](.agents/teamwork/orchestrator/GATE_STATUS.md).

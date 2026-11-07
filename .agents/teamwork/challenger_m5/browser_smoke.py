@@ -21,6 +21,52 @@ phase4.SHOTS = phase3.SHOTS = SHOTS
 MOCK = phase4.MOCK
 
 
+def settled_scroll_region(page, name, checks, locator=None, horizontal=False):
+    region = locator or page.get_by_role("region", name=name, exact=True)
+    region.scroll_into_view_if_needed()
+    region.evaluate("el=>el.scrollTo({top:0,left:0,behavior:'instant'})")
+    before = phase4.geometry(page)
+    info = region.evaluate("el=>{const s=getComputedStyle(el);return {height:el.clientHeight,total:el.scrollHeight,width:el.clientWidth,totalWidth:el.scrollWidth,tabIndex:el.tabIndex,classes:el.className,overflowY:s.overflowY,scrollbarWidth:s.scrollbarWidth};}")
+    assert "custom-scrollbar" in info["classes"] and info["tabIndex"] == 0
+    assert info["total"] > info["height"] + 20 and info["overflowY"] in ("auto", "scroll")
+    assert info["scrollbarWidth"] == "thin"
+    movement = {}
+    region.hover(position={"x": 4, "y": 4})
+    page.mouse.wheel(0, 400)
+    page.wait_for_function("el=>el.scrollTop>0", arg=region.element_handle(), timeout=2000)
+    page.wait_for_timeout(250)
+    movement["wheel"] = region.evaluate("el=>el.scrollTop")
+    for key, count in (("PageDown", 1), ("ArrowDown", 18 if name == "Node catalog list" else 1)):
+        region.evaluate("el=>el.scrollTo({top:0,left:0,behavior:'instant'})")
+        region.focus()
+        assert region.evaluate("el=>el===document.activeElement")
+        for _ in range(count):
+            page.keyboard.press(key)
+        page.wait_for_function("el=>el.scrollTop>0", arg=region.element_handle(), timeout=2000)
+        page.wait_for_timeout(250)
+        movement[key] = region.evaluate("el=>el.scrollTop")
+    if horizontal:
+        assert info["totalWidth"] > info["width"]
+        region.evaluate("el=>el.scrollTo({top:el.scrollTop,left:0,behavior:'instant'})")
+        region.focus()
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function("el=>el.scrollLeft>0", arg=region.element_handle(), timeout=2000)
+        page.wait_for_timeout(250)
+        movement["ArrowRight"] = region.evaluate("el=>el.scrollLeft")
+    assert phase4.geometry(page) == before, (name, "Scrolling changed canvas/dock")
+    if name in ("Workflow list", "Node catalog list", "Execution list"):
+        text = {"Workflow list": "Dense Workflow 69", "Node catalog list": "Dense Action 79", "Execution list": "Dense Execution 29"}[name]
+        region.evaluate("el=>el.scrollTo({top:el.scrollHeight,left:0,behavior:'instant'})")
+        reach = page.get_by_text(text, exact=True).evaluate("el=>{const p=el.closest('[role=region]').getBoundingClientRect();const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,parentTop:p.top,parentBottom:p.bottom};}")
+        assert reach["top"] >= reach["parentTop"] and reach["bottom"] <= reach["parentBottom"]
+        checks.append({"last_row_reachable": name, "geometry": reach})
+        region.evaluate("el=>el.scrollTo({top:0,left:0,behavior:'instant'})")
+    checks.append({"scroll": name, **info, **movement})
+
+
+phase4.scroll_region = settled_scroll_region
+
+
 def snapshot(page):
     value = phase3.export(page)
     return {key: value.get(key) for key in ("id", "name", "active", "nodes", "connections", "settings")}
@@ -472,9 +518,25 @@ def phase2_regression(page, checks):
     checks.append("Phase 2 fit, pan/restore, dock collapse, Delete cleanup to catalog, and connect-to-create remain functional.")
 
 
+def native_catalog_drag(page, checks):
+    phase3.open_workflow(page)
+    before = snapshot(page)
+    canvas = page.locator('.react-flow').bounding_box()
+    viewport = phase3.viewport(page)
+    target = {"x": canvas["width"] * 0.72, "y": canvas["height"] * 0.72}
+    card(page).drag_to(page.locator('.react-flow__pane'), target_position=target)
+    current = snapshot(page)
+    added = [node for node in current["nodes"] if node["id"] not in {node["id"] for node in before["nodes"]}]
+    assert len(added) == 1 and added[0]["type"] == "deskmation.httpRequest"
+    expected = {"x": (int(canvas["x"] + target["x"]) - canvas["x"] - viewport["x"]) / viewport["zoom"], "y": (int(canvas["y"] + target["y"]) - canvas["y"] - viewport["y"]) / viewport["zoom"]}
+    assert all(abs(added[0]["position"][key] - expected[key]) < 0.01 for key in expected), (added[0], expected)
+    assert current["connections"] == before["connections"]
+    checks.append("A real mouse drag from the catalog invokes its native DataTransfer handler and creates the selected node at the projected drop point.")
+
+
 NEW_CASES = (click_after_pan, delete_selected_details, pending_source_deleted, pending_cancelled_dock,
              pending_save_edits, diverse_roundtrips, placement_drop_and_keyboard, multi_selection_cleanup,
-             storage_failures, settings_scroll_and_actions, empty_catalog_drop, edge_connect_delete, catalog_handles_and_arrows, denied_viewport_reopen, pending_file_second_actions, numeric_ids_and_repeated_add, input_handle_does_not_create, non_overlapping_click_add)
+             storage_failures, settings_scroll_and_actions, empty_catalog_drop, edge_connect_delete, catalog_handles_and_arrows, denied_viewport_reopen, pending_file_second_actions, numeric_ids_and_repeated_add, input_handle_does_not_create, non_overlapping_click_add, native_catalog_drag)
 LEGACY_CASES = (phase3.header_menu_dashboard, phase3.live_export_duplicate_save, phase3.invalid_imports,
                 phase3.valid_imports, phase3.failure_feedback, phase3.execution_toggle, phase3.file_boundaries,
                 phase3.special_id_roundtrip, phase3.delayed_file_read, phase2_regression,
@@ -522,9 +584,13 @@ def main():
     assert results, "Unknown browser case"
     path = OUTPUT / "browser_results.json"
     combined = results
-    if (selected or component_fixture) and path.exists():
-        names = {r["case"] for r in results}
-        combined = [r for r in json.loads(path.read_text()) if r["case"] not in names] + results
+    if path.exists():
+        previous = json.loads(path.read_text())
+        if selected or component_fixture:
+            names = {r["case"] for r in results}
+            combined = [r for r in previous if r["case"] not in names] + results
+        else:
+            combined += [r for r in previous if r["evidence_type"] == "Button DOM fixture on Vite development"]
     path.write_text(json.dumps(combined, indent=2, ensure_ascii=False) + "\n")
     raise SystemExit(0 if all(r["status"] == "PASS" for r in results) else 1)
 

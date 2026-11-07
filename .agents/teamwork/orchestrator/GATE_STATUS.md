@@ -7,6 +7,7 @@
 | 2 | F2.1 through F2.4: viewport and Canvas interactions | PASS | 2026-11-06 |
 | 3 | Header and functional scope | PASS | 2026-11-06 |
 | 4 | Buttons and scrollbars | PASS | 2026-11-06 |
+| M5 | Final verification and Tier 5 coverage | PASS | 2026-11-07 |
 
 ## Phase 0 and Phase 1 history
 Each gate received two review approvals, two challenge approvals, and a CLEAN integrity audit.
@@ -78,3 +79,25 @@ Twelve distinct regions have browser wheel and keyboard movement evidence. The A
 Native Windows, real backend integration, OS-specific scrollbars, and full monorepo checks were not run.
 Legacy formatting differences and the lack of effective lint configuration remain disclosed.
 M5 final verification and adversarial hardening remain planned. This record completes Phase 4 only.
+
+## M5 final verification evidence
+
+Gate result: **PASS for M5 and the accepted Phase 0 through Phase 4 UI/UX scope**. Integrity: **CLEAN**.
+
+| Role | Agent | Verdict | Report |
+| --- | --- | --- | --- |
+| Verification | worker_m5 | DONE | [Verification](../worker_m5/handoff.md) |
+| Review | reviewer_m5_final | APPROVE | [Final review](../reviewer_m5/review_report.md) |
+| Tier 5 challenge | challenger_m5 | APPROVE | [Challenge](../challenger_m5/challenge_report.md) |
+| Integrity audit | auditor_m5 | CLEAN, APPROVE | [Final audit](../auditor_m5/audit_report.md) |
+
+The frozen source passed 150 unit tests, 285 historical contract cases, and 18 Tier 5 helper checks.
+Thirty-four production browser cases passed with no page errors. The separate development Button fixture passed.
+Forty isolated real Go cases passed. Frontend and release Wails Windows builds passed.
+Both native verification phases loaded the exact frozen DC4 asset and passed real Wails, SQLite, vault, and local execution checks.
+Native verification uses test-only profile, lock, and debugging options. It skips background startup and is separate from the release binary.
+All owned native processes and debugging listeners stopped. No user profile was used.
+
+The accepted matrix and test-layer meanings are in [TEST_INFRA.md](../../../TEST_INFRA.md).
+Exact results and limits are in [TEST_READY.md](../../../TEST_READY.md).
+No code coverage percentage or universal production-readiness claim is made.

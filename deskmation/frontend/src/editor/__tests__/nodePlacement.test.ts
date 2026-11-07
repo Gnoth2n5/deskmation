@@ -85,9 +85,16 @@ describe('nodePlacement Unit Test Suite (F1.4)', () => {
       expect(isPositionOccupied(100, 100, nodes, COLLISION_THRESHOLD)).toBe(true);
     });
 
-    it('returns false if node is further away than threshold', () => {
-      const nodes = [createNode('n1', 130, 100)];
+    it('returns false outside the card bounds and gap', () => {
+      const nodes = [createNode('n1', 350, 100)];
       expect(isPositionOccupied(100, 100, nodes, COLLISION_THRESHOLD)).toBe(false);
+    });
+
+    it('uses measured card dimensions when selecting a free grid position', () => {
+      const node = createNode('wide', 100, 100);
+      node.measured = { width: 420, height: 140 };
+      expect(isPositionOccupied(300, 160, [node])).toBe(true);
+      expect(calculateClickPosition([node], null, { x: 300, y: 160 })).toEqual({ x: 420, y: 280 });
     });
 
     it('safely handles nodes with malformed positions', () => {
@@ -116,11 +123,11 @@ describe('nodePlacement Unit Test Suite (F1.4)', () => {
       expect(pos).toEqual({ x: 100 + HORIZONTAL_OFFSET, y: 200 });
     });
 
-    it('branches down (y + 80) if right offset position is already occupied', () => {
+    it('uses vertical grid steps to clear an occupied card', () => {
       const selected = createNode('n1', 100, 200);
       const occupied = createNode('n2', 350, 200);
       const pos = calculateClickPosition([selected, occupied], selected);
-      expect(pos).toEqual({ x: 350, y: 200 + VERTICAL_BRANCH_OFFSET });
+      expect(pos).toEqual({ x: 350, y: 200 + 2 * VERTICAL_BRANCH_OFFSET });
     });
 
     it('cascades diagonally (x + 40, y + 40) on repeated center additions', () => {
@@ -133,10 +140,10 @@ describe('nodePlacement Unit Test Suite (F1.4)', () => {
       }
 
       expect(positions[0]).toEqual({ x: 300, y: 200 });
-      expect(positions[1]).toEqual({ x: 300 + CASCADE_STEP, y: 200 + CASCADE_STEP });
-      expect(positions[2]).toEqual({ x: 300 + 2 * CASCADE_STEP, y: 200 + 2 * CASCADE_STEP });
-      expect(positions[3]).toEqual({ x: 300 + 3 * CASCADE_STEP, y: 200 + 3 * CASCADE_STEP });
-      expect(positions[4]).toEqual({ x: 300 + 4 * CASCADE_STEP, y: 200 + 4 * CASCADE_STEP });
+      expect(positions[1]).toEqual({ x: 300 + 3 * CASCADE_STEP, y: 200 + 3 * CASCADE_STEP });
+      expect(positions[2]).toEqual({ x: 300 + 6 * CASCADE_STEP, y: 200 + 6 * CASCADE_STEP });
+      expect(positions[3]).toEqual({ x: 300 + 9 * CASCADE_STEP, y: 200 + 9 * CASCADE_STEP });
+      expect(positions[4]).toEqual({ x: 300 + 12 * CASCADE_STEP, y: 200 + 12 * CASCADE_STEP });
     });
 
     it('handles negative coordinates correctly', () => {

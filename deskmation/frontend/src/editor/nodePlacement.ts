@@ -15,9 +15,37 @@ export const HORIZONTAL_OFFSET = 250;
 export const VERTICAL_BRANCH_OFFSET = 80;
 export const CASCADE_STEP = 40;
 export const COLLISION_THRESHOLD = 20;
+const DEFAULT_NODE_WIDTH = 220;
+const DEFAULT_NODE_HEIGHT = 66;
+
+function nodeSize(node: Node) {
+  const width = node.measured?.width ?? node.width ?? DEFAULT_NODE_WIDTH;
+  const height = node.measured?.height ?? node.height ?? DEFAULT_NODE_HEIGHT;
+  return {
+    width: width > 0 && width <= Number.MAX_SAFE_INTEGER ? width : DEFAULT_NODE_WIDTH,
+    height: height > 0 && height <= Number.MAX_SAFE_INTEGER ? height : DEFAULT_NODE_HEIGHT,
+  };
+}
+
+function overlappingNode(x: number, y: number, nodes: Node[], padding: number) {
+  if (!Array.isArray(nodes)) return undefined;
+  return nodes.find((node) => {
+    if (!node?.position || !Number.isFinite(node.position.x) || !Number.isFinite(node.position.y)) return false;
+    const size = nodeSize(node);
+    return x < node.position.x + size.width + padding &&
+      x + DEFAULT_NODE_WIDTH + padding > node.position.x &&
+      y < node.position.y + size.height + padding &&
+      y + DEFAULT_NODE_HEIGHT + padding > node.position.y;
+  });
+}
+
+function usablePosition(x: number, y: number) {
+  return Number.isFinite(x) && Number.isFinite(y) &&
+    x + DEFAULT_NODE_WIDTH > x && y + DEFAULT_NODE_HEIGHT > y;
+}
 
 /**
- * Kiểm tra xem tọa độ (x, y) có bị chiếm dụng bởi node nào trong danh sách hay không.
+ * Check the proposed card against measured node bounds and the required gap.
  */
 export function isPositionOccupied(
   x: number,
@@ -25,18 +53,7 @@ export function isPositionOccupied(
   nodes: Node[],
   threshold: number = COLLISION_THRESHOLD
 ): boolean {
-  if (!Array.isArray(nodes) || nodes.length === 0) return false;
-  return nodes.some((n) => {
-    if (!n || !n.position) return false;
-    const nx = n.position.x;
-    const ny = n.position.y;
-    return (
-      Number.isFinite(nx) &&
-      Number.isFinite(ny) &&
-      Math.abs(nx - x) < threshold &&
-      Math.abs(ny - y) < threshold
-    );
-  });
+  return Boolean(overlappingNode(x, y, nodes, threshold));
 }
 
 /**
@@ -87,66 +104,33 @@ export function calculateClickPosition(
   viewportCenter?: { x: number; y: number }
 ): { x: number; y: number } {
   const safeNodes = Array.isArray(existingNodes) ? existingNodes : [];
-
-  // Trường hợp 1: Có selectedNode hợp lệ -> Đặt lệch phải có cấu trúc
-  if (
-    selectedNode &&
-    selectedNode.position &&
-    Number.isFinite(selectedNode.position.x) &&
-    Number.isFinite(selectedNode.position.y)
-  ) {
-    const baseX = selectedNode.position.x + HORIZONTAL_OFFSET;
-    const baseY = selectedNode.position.y;
-
-    if (!isPositionOccupied(baseX, baseY, safeNodes)) {
-      return { x: baseX, y: baseY };
-    }
-
-    // Nếu đã có node tại (baseX, baseY), tạo nhánh lệch dọc theo trục Y
-    let branchStep = 1;
-    let candidateY = baseY + branchStep * VERTICAL_BRANCH_OFFSET;
-    while (isPositionOccupied(baseX, candidateY, safeNodes) && branchStep <= safeNodes.length) {
-      branchStep++;
-      candidateY = baseY + branchStep * VERTICAL_BRANCH_OFFSET;
-    }
-
-    if (isPositionOccupied(baseX, candidateY, safeNodes)) {
-      return calculateClickPosition(safeNodes, null, viewportCenter);
-    }
-    return { x: baseX, y: candidateY };
+  let baseX = viewportCenter?.x ?? 300;
+  let baseY = viewportCenter?.y ?? 200;
+  if (!usablePosition(baseX, baseY)) {
+    baseX = 300;
+    baseY = 200;
+  }
+  let stepX = CASCADE_STEP;
+  let stepY = CASCADE_STEP;
+  if (selectedNode?.position && usablePosition(selectedNode.position.x + HORIZONTAL_OFFSET, selectedNode.position.y)) {
+    baseX = selectedNode.position.x + HORIZONTAL_OFFSET;
+    baseY = selectedNode.position.y;
+    stepX = 0;
+    stepY = VERTICAL_BRANCH_OFFSET;
   }
 
-  // Trường hợp 2: Không có selectedNode -> Đặt tại viewportCenter hoặc tọa độ mặc định
-  const defaultCenterX = 300;
-  const defaultCenterY = 200;
-
-  const centerX =
-    viewportCenter && Number.isFinite(viewportCenter.x)
-      ? viewportCenter.x
-      : defaultCenterX;
-  const centerY =
-    viewportCenter && Number.isFinite(viewportCenter.y)
-      ? viewportCenter.y
-      : defaultCenterY;
-
-  if (!isPositionOccupied(centerX, centerY, safeNodes)) {
-    return { x: centerX, y: centerY };
+  let step = 0;
+  for (let attempt = 0; attempt <= safeNodes.length; attempt++) {
+    const x = baseX + step * stepX;
+    const y = baseY + step * stepY;
+    if (!usablePosition(x, y)) return calculateClickPosition(safeNodes, null);
+    const occupied = overlappingNode(x, y, safeNodes, COLLISION_THRESHOLD);
+    if (!occupied) return { x, y };
+    const size = nodeSize(occupied);
+    const xSteps = stepX ? (occupied.position.x + size.width + COLLISION_THRESHOLD - baseX) / stepX : Infinity;
+    const ySteps = (occupied.position.y + size.height + COLLISION_THRESHOLD - baseY) / stepY;
+    // Jump beyond the intersecting card instead of scanning its occupied grid cells.
+    step = Math.max(step + 1, Math.ceil(Math.min(xSteps, ySteps)));
   }
-
-  // Nếu vị trí tâm đã có node, xếp tầng chéo xuống dưới bên phải
-  let cascadeStep = 1;
-  let candidateX = centerX + cascadeStep * CASCADE_STEP;
-  let candidateY = centerY + cascadeStep * CASCADE_STEP;
-
-  while (isPositionOccupied(candidateX, candidateY, safeNodes) && cascadeStep <= safeNodes.length) {
-    cascadeStep++;
-    candidateX = centerX + cascadeStep * CASCADE_STEP;
-    candidateY = centerY + cascadeStep * CASCADE_STEP;
-  }
-
-  // Fall back if large coordinates prevent a distinct floating-point step.
-  if (isPositionOccupied(candidateX, candidateY, safeNodes)) {
-    return calculateClickPosition(safeNodes, null);
-  }
-  return { x: candidateX, y: candidateY };
+  return calculateClickPosition(safeNodes, null);
 }
