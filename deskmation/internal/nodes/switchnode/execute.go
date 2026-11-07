@@ -2,77 +2,63 @@ package switchnode
 
 import (
 	"context"
-
-	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	"deskmation/internal/node"
 	"deskmation/internal/nodes/ifcondition"
+	"fmt"
 )
 
-type switchRule struct {
-	output    int
-	field     string
-	operation string
-	value     string
-}
-
-// Execute phân nhánh từng item vào cổng tương ứng
-func (n *SwitchNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
-	// 5 output ports: 0, 1, 2, 3, fallback (index 4)
-	outputs := [][]model.Item{{}, {}, {}, {}, {}}
-
-	var rules []switchRule
-	if rawRules, ok := node.Parameters["rules"].([]interface{}); ok {
-		for i, rRaw := range rawRules {
-			if rMap, ok := rRaw.(map[string]interface{}); ok {
-				outIdx := i
-				if oVal, ok := rMap["output"].(float64); ok {
-					outIdx = int(oVal)
-				} else if oVal, ok := rMap["output"].(int); ok {
-					outIdx = oVal
-				}
-				if outIdx < 0 || outIdx > 3 {
-					outIdx = 3
-				}
-
-				f, _ := rMap["field"].(string)
-				op, _ := rMap["operation"].(string)
-				v, _ := rMap["value"].(string)
-				if op == "" {
-					op = "equals"
-				}
-
-				rules = append(rules, switchRule{
-					output:    outIdx,
-					field:     f,
-					operation: op,
-					value:     v,
-				})
-			}
-		}
+func (n *SwitchNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, current *model.Node, input []model.Item) ([][]model.Item, error) {
+	rawRules, _ := current.Parameters["rules"].([]interface{})
+	count := 5
+	if current.TypeVersion >= 2 {
+		count = len(rawRules) + 1
 	}
-
-	for _, item := range inputItems {
+	output := make([][]model.Item, count)
+	for i := range output {
+		output[i] = []model.Item{}
+	}
+	allMatches, _ := current.Parameters["allMatchingOutputs"].(bool)
+	for _, item := range input {
 		matched := false
-
-		for _, rule := range rules {
-			expectedVal := rule.value
-			if evalV, err := expr.EvaluateString(expectedVal, item, inputItems, execCtx); err == nil {
-				expectedVal = evalV
+		for i, raw := range rawRules {
+			if err := ctx.Err(); err != nil {
+				return nil, err
 			}
-
-			if ifcondition.EvaluateSingle(item.JSON, rule.field, rule.operation, expectedVal) {
-				outputs[rule.output] = append(outputs[rule.output], item)
-				matched = true
+			row, ok := raw.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("Routing rules must contain objects")
+			}
+			field, _ := row["field"].(string)
+			operation, _ := row["operation"].(string)
+			if operation == "" {
+				operation = "equals"
+			}
+			kind, _ := row["type"].(string)
+			ignoreCase, _ := row["ignoreCase"].(bool)
+			match, err := ifcondition.EvaluateCondition(item, input, execCtx, ifcondition.ConditionRule{Field: field, Operation: operation, Value: row["value"], DataType: kind, IgnoreCase: ignoreCase})
+			if err != nil {
+				return nil, err
+			}
+			if !match {
+				continue
+			}
+			index := i
+			if current.TypeVersion < 2 {
+				index = node.ToInt(row["output"], i)
+				if index < 0 || index > 3 {
+					index = 3
+				}
+			}
+			output[index] = append(output[index], item)
+			matched = true
+			if current.TypeVersion < 2 || !allMatches {
 				break
 			}
 		}
-
 		if !matched {
-			// Cổng fallback là index 4
-			outputs[4] = append(outputs[4], item)
+			output[count-1] = append(output[count-1], item)
 		}
 	}
-
-	return outputs, nil
+	return output, nil
 }
-

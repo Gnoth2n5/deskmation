@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Button } from '../ui/Button';
 /**
  * deskmation/frontend/src/components/editor/RightDock.tsx
@@ -78,15 +79,15 @@ export const RightDock: React.FC<RightDockProps> = ({
     return (
       <aside
         className="w-12 flex-shrink-0 h-full border-l border-slate-800 bg-slate-950/80 backdrop-blur-md flex flex-col items-center py-4 gap-3 z-20 select-none transition-all duration-300"
-        aria-label="Right Dock (Collapsed)"
+        aria-label={t("rightDock.rightDockCollapsed")}
       >
         <Button
           variant="ghost"
           size="icon"
           type="button"
           onClick={() => onModeChange('catalog')}
-          title="Expand Right Dock"
-          aria-label="Expand Right Dock"
+          title={t("rightDock.expandRightDock")}
+          aria-label={t("rightDock.expandRightDock")}
         >
           <ChevronLeft className="w-5 h-5" />
         </Button>
@@ -95,8 +96,8 @@ export const RightDock: React.FC<RightDockProps> = ({
           size="icon"
           type="button"
           onClick={() => onModeChange('catalog')}
-          title="Add Node"
-          aria-label="Add Node"
+          title={t("rightDock.addNode")}
+          aria-label={t("rightDock.addNode")}
         >
           <Plus className="w-5 h-5" />
         </Button>
@@ -110,7 +111,7 @@ export const RightDock: React.FC<RightDockProps> = ({
     return (
       <aside
         className="w-80 sm:w-96 flex-shrink-0 h-full border-l border-slate-800 bg-slate-900/95 shadow-2xl backdrop-blur-md flex flex-col z-20 select-none transition-all duration-300"
-        aria-label="Right Dock (Node Details)"
+        aria-label={t("rightDock.rightDockNodeDetails")}
       >
         <PropertyPanel
           node={workflowNode}
@@ -127,7 +128,7 @@ export const RightDock: React.FC<RightDockProps> = ({
   return (
     <aside
       className="w-80 flex-shrink-0 h-full border-l border-slate-800 bg-slate-950/80 backdrop-blur-md flex flex-col z-20 select-none transition-all duration-300"
-      aria-label="Right Dock (Node Catalog)"
+      aria-label={t("rightDock.rightDockNodeCatalog")}
     >
       <Sidebar
         descriptors={descriptors}

@@ -7,7 +7,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "webhookUrl",
 		DisplayName: "Webhook URL",
-		Type:        "string",
+		Type:        "password",
 		Default:     "",
 		Placeholder: "https://discord.com/api/webhooks/...",
 		Description: "Incoming webhook URL. A saved credential is recommended.",

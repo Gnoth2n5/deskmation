@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Button } from '../ui/Button';
 import React, { useState, useMemo, useRef } from 'react';
 import {
@@ -60,7 +61,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
     if (!file) return;
 
     void file.text().then((content) => importRef.current(content)).catch(() => {
-      alert("The file couldn't be read. Check that you can read it and choose a workflow JSON file.");
+      alert(t("workflowsTab.theFileCouldnTBeReadCheckThatYou"));
     });
     e.target.value = '';
   };
@@ -82,7 +83,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
   };
 
   return (
-    <div role="region" aria-label="Workflow list" tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6">
+    <div role="region" aria-label={t("workflowsTab.workflowList")} tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6">
       {/* Hidden file input for import */}
       <input
         type="file"
@@ -97,22 +98,20 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
             <WorkflowIcon className="w-6 h-6 text-indigo-400" />
-            <span>Workflows</span>
+            <span>{t("workflowsTab.workflows")}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Manage, schedule, and automate tasks with visual flow workflows
-          </p>
+          <p className="text-xs text-slate-400 mt-1">{t("workflowsTab.manageScheduleAndAutomateTasksWithVisualFlowWorkflows")}</p>
         </div>
 
         <div className="flex items-center gap-3">
           <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
             <Upload className="w-3.5 h-3.5 text-sky-400" />
-            <span>Import</span>
+            <span>{t("workflowsTab.import")}</span>
           </Button>
 
           <Button variant="primary" size="sm" onClick={onCreateWorkflow}>
             <Plus className="w-4 h-4" />
-            <span>Add workflow</span>
+            <span>{t("workflowsTab.addWorkflow")}</span>
           </Button>
         </div>
       </div>
@@ -121,7 +120,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs font-medium text-slate-400">Total Workflows</span>
+            <span className="text-xs font-medium text-slate-400">{t("workflowsTab.totalWorkflows")}</span>
             <div className="text-2xl font-bold text-white mt-0.5">{workflows.length}</div>
           </div>
           <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
@@ -131,14 +130,12 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
 
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs font-medium text-slate-400">Active Background Triggers</span>
+            <span className="text-xs font-medium text-slate-400">{t("workflowsTab.activeBackgroundTriggers")}</span>
             <div className="text-2xl font-bold text-emerald-400 mt-0.5 flex items-center gap-2">
               <span>{activeCount}</span>
               {activeCount > 0 && (
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />
-                  Online
-                </span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1 animate-pulse" />{t("workflowsTab.online")}</span>
               )}
             </div>
           </div>
@@ -149,8 +146,8 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
 
         <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
           <div>
-            <span className="text-xs font-medium text-slate-400">Execution Mode</span>
-            <div className="text-sm font-semibold text-sky-400 mt-1">Local & Private (Clean Room)</div>
+            <span className="text-xs font-medium text-slate-400">{t("workflowsTab.executionMode")}</span>
+            <div className="text-sm font-semibold text-sky-400 mt-1">{t("workflowsTab.localPrivateCleanRoom")}</div>
           </div>
           <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
             <Activity className="w-5 h-5" />
@@ -164,7 +161,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
-            placeholder="Search workflows by name..."
+            placeholder={t("workflowsTab.searchWorkflowsByName")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-900/80 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
@@ -177,24 +174,21 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
             size="sm"
             aria-pressed={filterStatus === 'all'}
             onClick={() => setFilterStatus('all')}
-          >
-            All ({workflows.length})
+          >{t("workflowsTab.all")}{workflows.length})
           </Button>
           <Button
             variant={filterStatus === 'active' ? 'primary' : 'ghost'}
             size="sm"
             aria-pressed={filterStatus === 'active'}
             onClick={() => setFilterStatus('active')}
-          >
-            Active ({activeCount})
+          >{t("workflowsTab.active")}{activeCount})
           </Button>
           <Button
             variant={filterStatus === 'inactive' ? 'primary' : 'ghost'}
             size="sm"
             aria-pressed={filterStatus === 'inactive'}
             onClick={() => setFilterStatus('inactive')}
-          >
-            Inactive ({workflows.length - activeCount})
+          >{t("workflowsTab.inactive")}{workflows.length - activeCount})
           </Button>
         </div>
       </div>
@@ -205,15 +199,15 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
           <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-4">
             <WorkflowIcon className="w-7 h-7" />
           </div>
-          <h3 className="text-base font-semibold text-white">No workflows found</h3>
+          <h3 className="text-base font-semibold text-white">{t("workflowsTab.noWorkflowsFound")}</h3>
           <p className="text-xs text-slate-400 max-w-sm mt-1 mb-6">
             {searchQuery
-              ? `No workflows matched "${searchQuery}". Try clearing search filter.`
-              : 'Create your first workflow or import from an n8n JSON file to start automating.'}
+              ? t("workflowsTab.noWorkflowsMatchedTryClearingSearchFilter", { p0: searchQuery })
+              : t("workflowsTab.createYourFirstWorkflowOrImportFromAnN8n")}
           </p>
           <Button variant="primary" size="sm" onClick={onCreateWorkflow}>
             <Plus className="w-4 h-4" />
-            <span>Create new workflow</span>
+            <span>{t("workflowsTab.createNewWorkflow")}</span>
           </Button>
         </div>
       ) : (
@@ -242,9 +236,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                         {wf.name || 'Untitled Workflow'}
                       </h4>
                       {wf.active && (
-                        <span className="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                          Active
-                        </span>
+                        <span className="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">{t("workflowsTab.active2")}</span>
                       )}
                     </div>
 
@@ -252,7 +244,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className="text-[11px] text-slate-500 flex items-center gap-1">
                         <Layers className="w-3 h-3" />
-                        {nodeCount} {nodeCount === 1 ? 'node' : 'nodes'}
+                        {nodeCount} {nodeCount === 1 ? t("workflowsTab.node") : t("workflowsTab.nodes")}
                       </span>
 
                       {nodeTypes.length > 0 && (
@@ -269,8 +261,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                             ))}
                             {(wf.nodes?.length || 0) > 4 && (
                               <span className="text-[10px] text-slate-500">
-                                +{(wf.nodes?.length || 0) - 4} more
-                              </span>
+                                +{(wf.nodes?.length || 0) - 4}{t("workflowsTab.more")}</span>
                             )}
                           </div>
                         </>
@@ -293,7 +284,7 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     variant="ghost"
                     size="sm"
                     role="switch"
-                    aria-label={`Activate workflow ${wf.name}`}
+                    aria-label={t("workflowsTab.activateWorkflow", { p0: wf.name })}
                     aria-checked={wf.active}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -301,8 +292,8 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     }}
                     title={
                       wf.active
-                        ? 'Active (Background triggers running). Click to deactivate.'
-                        : 'Inactive. Click to activate background triggers.'
+                        ? t("workflowsTab.activeBackgroundTriggersRunningClickToDeactivate")
+                        : t("workflowsTab.inactiveClickToActivateBackgroundTriggers")
                     }
                   >
                     <span
@@ -328,9 +319,9 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Open workflow ${wf.name}`}
+                      aria-label={t("workflowsTab.openWorkflow", { p0: wf.name })}
                       onClick={() => onOpenWorkflow(wf)}
-                      title="Open in Canvas Editor"
+                      title={t("workflowsTab.openInCanvasEditor")}
                     >
                       <ExternalLink className="w-4 h-4" />
                     </Button>
@@ -338,9 +329,9 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Duplicate workflow ${wf.name}`}
+                      aria-label={t("workflowsTab.duplicateWorkflow", { p0: wf.name })}
                       onClick={() => onDuplicateWorkflow(wf)}
-                      title="Duplicate workflow"
+                      title={t("workflowsTab.duplicateWorkflow2")}
                     >
                       <Copy className="w-4 h-4" />
                     </Button>
@@ -348,9 +339,9 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Export workflow ${wf.name}`}
+                      aria-label={t("workflowsTab.exportWorkflow", { p0: wf.name })}
                       onClick={() => onExportWorkflow(wf)}
-                      title="Export JSON"
+                      title={t("workflowsTab.exportJson")}
                     >
                       <Download className="w-4 h-4" />
                     </Button>
@@ -358,13 +349,13 @@ export const WorkflowsTab: React.FC<WorkflowsTabProps> = ({
                     <Button
                       variant="danger"
                       size="icon"
-                      aria-label={`Delete workflow ${wf.name}`}
+                      aria-label={t("workflowsTab.deleteWorkflow", { p0: wf.name })}
                       onClick={() => {
-                        if (confirm(`Are you sure you want to delete workflow "${wf.name}"?`)) {
+                        if (confirm(t("workflowsTab.areYouSureYouWantToDeleteWorkflow", { p0: wf.name }))) {
                           onDeleteWorkflow(wf.id);
                         }
                       }}
-                      title="Delete workflow"
+                      title={t("workflowsTab.deleteWorkflow2")}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

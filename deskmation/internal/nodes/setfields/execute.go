@@ -8,6 +8,7 @@ import (
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	"github.com/tiendc/go-deepcopy"
 )
 
 // Execute gán và biến đổi các trường dữ liệu cho từng item
@@ -26,11 +27,29 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 	for _, item := range itemsToProcess {
 		merged := make(map[string]interface{})
 		if mode != "replace" {
-			for k, v := range item.JSON {
-				merged[k] = v
+			if err := deepcopy.Copy(&merged, item.JSON); err != nil {
+				return nil, err
 			}
 		}
 
+		if fields, _ := node.Parameters["includeFields"].(string); fields != "" {
+			selected := map[string]interface{}{}
+			for _, field := range strings.Split(fields, ",") {
+				field = strings.TrimSpace(field)
+				if field != "" {
+					if err := expr.SetField(selected, field, expr.ExtractField(merged, field)); err != nil {
+						return nil, err
+					}
+				}
+			}
+			merged = selected
+		}
+		if fields, _ := node.Parameters["excludeFields"].(string); fields != "" {
+			for _, field := range strings.Split(fields, ",") {
+				expr.DeleteField(merged, strings.TrimSpace(field))
+			}
+		}
+		assignments, _ := node.Parameters["assignments"].([]interface{})
 		// 1. Áp dụng các fields từ visual Key-Value builder
 		for _, fRaw := range fieldsList {
 			if fMap, ok := fRaw.(map[string]interface{}); ok {
@@ -46,6 +65,9 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 			}
 		}
 
+		if err := applyAssignments(merged, assignments, item, itemsToProcess, execCtx); err != nil {
+			return nil, err
+		}
 		// 2. Áp dụng raw JSON fields nếu có
 		if strings.TrimSpace(fieldsRaw) != "" {
 			evalRaw := fieldsRaw

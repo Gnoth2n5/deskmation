@@ -18,11 +18,14 @@ func (n *FilterNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 
 	var matchedItems []model.Item
 	for _, item := range inputItems {
-		if ifcondition.EvaluateRules(item, inputItems, execCtx, rules, combinator) {
+		matched, err := ifcondition.EvaluateRules(item, inputItems, execCtx, rules, combinator)
+		if err != nil {
+			return nil, err
+		}
+		if matched {
 			matchedItems = append(matchedItems, item)
 		}
 	}
 
 	return [][]model.Item{matchedItems}, nil
 }
-

@@ -62,6 +62,7 @@ export interface NodeExecutionResult {
   logs?: string[];
   error?: string;
   inputData?: Item[] | null;
+  outputNames?: string[];
   inputSources?: { nodeId: string; outputIndex: number; inputIndex: number; data: Item[] | null }[];
   pinned?: boolean;
 }
@@ -118,6 +119,7 @@ export interface PropertyDefinition {
 }
 
 export interface NodeDescriptor {
+  defaultVersion?: number;
   type: string;
   name: string;
   category: 'trigger' | 'action' | 'logic';

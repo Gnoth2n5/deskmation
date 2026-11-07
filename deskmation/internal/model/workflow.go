@@ -86,6 +86,7 @@ type NodeExecutionResult struct {
 	Data          [][]Item      `json:"data"` // Mảng 2 chiều theo từng output port
 	Logs          []string      `json:"logs,omitempty"`
 	Error         string        `json:"error,omitempty"`
+	OutputNames   []string      `json:"outputNames,omitempty"`
 	InputData     []Item        `json:"inputData"`
 	InputSources  []InputSource `json:"inputSources,omitempty"`
 	Pinned        bool          `json:"pinned,omitempty"`
@@ -99,11 +100,14 @@ type InputSource struct {
 }
 
 type NodeExecutionRequest struct {
-	Workflow    *Workflow `json:"workflow"`
-	NodeID      string    `json:"nodeId"`
-	InputData   []Item    `json:"inputData"`
-	RunPrevious bool      `json:"runPrevious"`
-	RequestID   string    `json:"requestId"`
+	Workflow          *Workflow           `json:"workflow"`
+	NodeID            string              `json:"nodeId"`
+	InputData         []Item              `json:"inputData"`
+	RunPrevious       bool                `json:"runPrevious"`
+	RequestID         string              `json:"requestId"`
+	SourceExecutionID string              `json:"sourceExecutionId,omitempty"`
+	PreviousOutputs   map[string][][]Item `json:"previousOutputs,omitempty"`
+	InputSources      []InputSource       `json:"inputSources,omitempty"`
 }
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow

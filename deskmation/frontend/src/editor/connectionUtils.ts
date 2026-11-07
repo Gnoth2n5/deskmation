@@ -7,15 +7,15 @@
 
 import { Edge } from '@xyflow/react';
 import { isRecord } from '../../../../packages/@n8n/utils/src/is-record';
-import { Connections, ConnectionTarget } from '../types/workflow';
+import { Connections, ConnectionTarget, WorkflowNode } from '../types/workflow';
 
 /**
  * Trả về màu stroke chuẩn cho edge dựa vào outputIndex.
  * - outputIndex === 1: màu đỏ (#f43f5e) - đại diện cho nhánh False của IF.
  * - outputIndex !== 1: màu xanh neon (#38bdf8) - mặc định cho True / Main / Switch ports.
  */
-export function getEdgeStrokeColor(outputIndex: number): string {
-  return outputIndex === 1 ? '#f43f5e' : '#38bdf8';
+export function getEdgeStrokeColor(outputIndex: number, nodeType?: string): string {
+  return outputIndex === 1 && nodeType === 'deskmation.if' ? '#f43f5e' : '#38bdf8';
 }
 
 /**
@@ -125,7 +125,7 @@ export function serializeConnections(edges: Edge[]): Connections {
  * @param connections Đối tượng Connections từ Workflow nạp vào
  * @returns Mảng Edge[] sẵn sàng đưa vào React Flow state
  */
-export function deserializeConnections(connections?: Connections | null): Edge[] {
+export function deserializeConnections(connections?: Connections | null, nodes: WorkflowNode[] = []): Edge[] {
   const edges: Edge[] = [];
   const edgeIds = new Set<string>();
 
@@ -167,7 +167,7 @@ export function deserializeConnections(connections?: Connections | null): Edge[]
             target: target.node,
             animated: true,
             style: {
-              stroke: getEdgeStrokeColor(outputIndex),
+              stroke: getEdgeStrokeColor(outputIndex, nodes.find((node) => node.id === sourceNode)?.type),
               strokeWidth: 2,
             },
           });

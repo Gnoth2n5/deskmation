@@ -1,3 +1,7 @@
+import { localizeCredential, t } from "../i18n";
+import { DynamicForm } from './DynamicForm';
+import { getDefaultParameters, validateParameters } from '../editor/formUtils';
+import credentialTypes from '../generated/credentialTypes.json';
 import { Button } from './ui/Button';
 import React, { useState, useEffect } from 'react';
 import { X, Key, Plus, Trash2, ShieldCheck, Check, Edit2 } from 'lucide-react';
@@ -15,7 +19,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   onCredentialsChange,
 }) => {
   const [credentials, setCredentials] = useState<CredentialSummary[]>([]);
-  const [types, setTypes] = useState<CredentialTypeDescriptor[]>([]);
+  const [types, setTypes] = useState<CredentialTypeDescriptor[]>(credentialTypes.map(localizeCredential));
   const [editingCred, setEditingCred] = useState<Credential | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -26,7 +30,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
     try {
       if ((window as any).go?.main?.App?.GetCredentialTypes) {
         const tList = await (window as any).go.main.App.GetCredentialTypes();
-        setTypes(tList || []);
+        setTypes((tList || []).map(localizeCredential));
       }
       if ((window as any).go?.main?.App?.ListCredentials) {
         const cList = await (window as any).go.main.App.ListCredentials();
@@ -79,7 +83,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa bộ xác thực này không?')) return;
+    if (!confirm(t("credentialsModal.deleteThisCredential"))) return;
     try {
       if ((window as any).go?.main?.App?.DeleteCredential) {
         await (window as any).go.main.App.DeleteCredential(id);
@@ -94,20 +98,24 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 
   const handleSave = async () => {
     if (!editingCred || !editingCred.name.trim() || saving) return;
+    const descriptor = types.find((type) => type.type === editingCred.type);
+    const normalized = getDefaultParameters(descriptor?.properties ?? [], editingCred.data ?? {});
+    const errors = validateParameters(descriptor?.properties ?? [], normalized);
+    if (errors.length) { setStatusMsg(errors.join('. ')); return; }
 
     setSaving(true);
     try {
-      if ((window as any).go?.main?.App?.SaveCredential) {
-        await (window as any).go.main.App.SaveCredential(editingCred);
-      }
-      setStatusMsg('Đã lưu thành công!');
+      if (window.go?.main?.App?.SaveCredential) {
+        await window.go.main.App.SaveCredential({ ...editingCred, data: normalized });
+      } else { throw new Error("The credential service is unavailable."); }
+      setStatusMsg(t("credentialsModal.credentialSaved"));
       setTimeout(() => setStatusMsg(''), 2000);
       loadData();
       setEditingCred(null);
       onCredentialsChange?.();
     } catch (err) {
       console.error(err);
-      setStatusMsg('Lỗi khi lưu credential');
+      setStatusMsg(t("credentialsModal.credentialCouldNotBeSavedTryAgain"));
     } finally {
       setSaving(false);
     }
@@ -125,14 +133,14 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">Quản Lý Credentials (Mã Hóa AES Cục Bộ)</h2>
-              <p className="text-xs text-slate-400">Lưu trữ an toàn API Keys & Tokens, tái sử dụng cho các node</p>
+              <h2 className="text-sm font-semibold text-slate-100">{t("credentialsModal.credentials")}</h2>
+              <p className="text-xs text-slate-400">{t("credentialsModal.storeCredentialsSecurelyAndReuseThemInNodes")}</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Close credentials"
+            aria-label={t("credentialsModal.closeCredentials")}
             disabled={saving}
             onClick={onClose}
           >
@@ -141,7 +149,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
         </div>
 
         {/* Content */}
-        <div role="region" aria-label="Credential details" tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5 text-xs">
+        <div role="region" aria-label={t("credentialsModal.credentialDetails")} tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5 text-xs">
           {statusMsg && (
             <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-2">
               <Check className="w-4 h-4" />
@@ -154,34 +162,32 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
             <div className="flex flex-col gap-4 bg-slate-950/40 p-4 rounded-lg border border-slate-800">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-sky-400 text-sm">
-                  {credentials.some((c) => c.id === editingCred.id) ? 'Chỉnh Sửa Credential' : 'Tạo Credential Mới'}
+                  {credentials.some((c) => c.id === editingCred.id) ? t("credentialsModal.editCredential") : t("credentials.create")}
                 </span>
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={saving}
                   onClick={() => setEditingCred(null)}
-                >
-                  Quay lại danh sách
-                </Button>
+                >{t("credentialsModal.backToList")}</Button>
               </div>
 
               {/* Name */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-slate-300 font-medium">Tên Gợi Nhớ (Name)</label>
+                <label className="text-slate-300 font-medium">{t("credentialsModal.credentialName")}</label>
                 <input
                   type="text"
                   disabled={saving}
                   value={editingCred.name}
                   onChange={(e) => setEditingCred({ ...editingCred, name: e.target.value })}
-                  placeholder="Ví dụ: GitHub Personal Token, Telegram Bot Token..."
+                  placeholder={t("credentialsModal.myApiCredential")}
                   className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               {/* Type */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-slate-300 font-medium">Loại Xác Thực (Type)</label>
+                <label className="text-slate-300 font-medium">{t("credentialsModal.credentialType")}</label>
                 <select
                   disabled={saving}
                   value={editingCred.type}
@@ -205,34 +211,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                 )}
               </div>
 
-              {/* Dynamic properties of chosen credential type */}
-              {activeTypeDesc?.properties.map((p) => {
-                const val = editingCred.data?.[p.name] || '';
-                return (
-                  <div key={p.name} className="flex flex-col gap-1.5">
-                    <label className="text-slate-300 font-medium flex items-center gap-1">
-                      <span>{p.displayName || p.name}</span>
-                      {p.required && <span className="text-rose-400">*</span>}
-                    </label>
-                    <input
-                      disabled={saving}
-                      type={p.name.toLowerCase().includes('pass') || p.name.toLowerCase().includes('token') ? 'password' : 'text'}
-                      value={val}
-                      placeholder={p.placeholder}
-                      onChange={(e) =>
-                        setEditingCred({
-                          ...editingCred,
-                          data: {
-                            ...editingCred.data,
-                            [p.name]: e.target.value,
-                          },
-                        })
-                      }
-                      className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-sky-500 font-mono"
-                    />
-                  </div>
-                );
-              })}
+              <fieldset disabled={saving}>
+                <DynamicForm properties={activeTypeDesc?.properties ?? []} values={editingCred.data ?? {}} onChange={(key, value) => setEditingCred({ ...editingCred, data: { ...editingCred.data, [key]: value } })} />
+              </fieldset>
 
               <div className="flex justify-end gap-2 mt-2">
                 <Button
@@ -240,35 +221,29 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                   size="sm"
                   disabled={saving}
                   onClick={() => setEditingCred(null)}
-                >
-                  Hủy
-                </Button>
+                >{t("generic.cancel")}</Button>
                 <Button
                   variant="primary"
                   size="sm"
                   loading={saving}
                   disabled={saving}
                   onClick={handleSave}
-                >
-                  Lưu Bảo Mật
-                </Button>
+                >{t("credentials.save")}</Button>
               </div>
             </div>
           ) : (
             /* Credentials List */
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-medium">Danh sách ({credentials.length})</span>
+                <span className="text-slate-400 font-medium">{t("credentialsModal.danhSCh")}{credentials.length})</span>
                 <Button variant="primary" size="sm" disabled={saving} onClick={handleStartCreate}>
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Tạo Mới</span>
+                  <span>{t("credentials.create")}</span>
                 </Button>
               </div>
 
               {credentials.length === 0 ? (
-                <div className="py-8 text-center text-slate-500 italic border border-dashed border-slate-800 rounded-lg">
-                  Chưa có credential nào. Bấm "Tạo Mới" để thêm API Token bảo mật.
-                </div>
+                <div className="py-8 text-center text-slate-500 italic border border-dashed border-slate-800 rounded-lg">{t("credentialsModal.noCredentialsYetCreateACredentialToConnectA")}</div>
               ) : (
                 <div className="flex flex-col gap-2">
                   {credentials.map((cred) => (
@@ -290,21 +265,21 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Edit credential ${cred.name}`}
+                          aria-label={t("credentialsModal.editCredential2", { p0: cred.name })}
                           loading={loading}
                           disabled={saving}
                           onClick={() => handleStartEdit(cred)}
-                          title="Chỉnh sửa"
+                          title={t("credentialsModal.editCredential")}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </Button>
                         <Button
                           variant="danger"
                           size="icon"
-                          aria-label={`Delete credential ${cred.name}`}
+                          aria-label={t("credentialsModal.deleteCredential", { p0: cred.name })}
                           disabled={saving}
                           onClick={() => handleDelete(cred.id)}
-                          title="Xóa"
+                          title={t("credentialsModal.xA")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>

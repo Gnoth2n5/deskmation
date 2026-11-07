@@ -7,7 +7,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "webhookUrl",
 		DisplayName: "Webhook URL",
-		Type:        "string",
+		Type:        "password",
 		Default:     "",
 		Placeholder: "https://hooks.slack.com/services/...",
 		Description: "Incoming webhook URL. A saved credential is recommended.",

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -31,6 +32,15 @@ type Manager struct {
 	watchers    map[string]context.CancelFunc
 	notifier    func(title, msg string)
 	mu          sync.Mutex
+	ctx         context.Context
+	cancel      context.CancelFunc
+	listeners   map[string]testListener
+}
+
+type testListener struct {
+	method string
+	items  chan []model.Item
+	ctx    context.Context
 }
 
 // SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
@@ -73,7 +83,9 @@ func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string)
 	if webhookAddr == "" {
 		webhookAddr = ":5679"
 	}
+	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
+		ctx: ctx, cancel: cancel, listeners: map[string]testListener{},
 		engine:      engine,
 		storage:     store,
 		webhookAddr: webhookAddr,
@@ -110,18 +122,19 @@ func (m *Manager) Start(ctx context.Context) error {
 // Stop dừng Webhook Server và Cron Runner
 func (m *Manager) Stop(ctx context.Context) error {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-
+	m.cancel()
 	for _, cancel := range m.watchers {
 		cancel()
 	}
 	clear(m.watchers)
-
-	if m.cron != nil {
-		m.cron.Stop()
+	server := m.server
+	runner := m.cron
+	m.mu.Unlock()
+	if runner != nil {
+		runner.Stop()
 	}
-	if m.server != nil {
-		return m.server.Shutdown(ctx)
+	if server != nil {
+		return server.Shutdown(ctx)
 	}
 	return nil
 }
@@ -185,7 +198,7 @@ func (m *Manager) ReloadWorkflows() {
 							"unix":           now.Unix(),
 						},
 					}
-					res, err := m.engine.Run(context.Background(), targetWf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
+					res, err := m.engine.Run(m.ctx, targetWf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
 					if err == nil && m.storage != nil && res != nil {
 						_ = m.storage.SaveExecution(res)
 					}
@@ -225,89 +238,191 @@ func (m *Manager) ReloadWorkflows() {
 					continue
 				}
 
-				watchCtx, cancel := context.WithCancel(context.Background())
+				watchCtx, cancel := context.WithCancel(m.ctx)
 				m.watchers[wf.ID+":"+node.ID] = cancel
 
 				targetWf := wf
-				go m.runFileWatcher(watchCtx, watcher, targetWf, node.ID, folderPath, eventsStr, fileFilter, debounceMs)
+				go m.runFileWatcher(watchCtx, watcher, targetWf, node.ID, folderPath, eventsStr, fileFilter, debounceMs, nil)
 			}
 		}
 	}
 }
 
-func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, triggerID, folderPath, eventsStr, fileFilter string, debounceMs int) {
+func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, triggerID, folderPath, eventsStr, fileFilter string, debounceMs int, onEvent func([]model.Item)) {
 	defer watcher.Close()
-	eventsFilter := strings.ToLower(eventsStr)
-
+	type pendingEvent struct {
+		event fsnotify.Event
+		due   time.Time
+	}
+	pending := map[string]pendingEvent{}
+	timer := time.NewTimer(time.Hour)
+	timer.Stop()
+	defer timer.Stop()
+	var timerChannel <-chan time.Time
+	arm := func() {
+		if !timer.Stop() {
+			select {
+			case <-timer.C:
+			default:
+			}
+		}
+		timerChannel = nil
+		var due time.Time
+		for _, event := range pending {
+			if due.IsZero() || event.due.Before(due) {
+				due = event.due
+			}
+		}
+		if !due.IsZero() {
+			timer.Reset(max(0, time.Until(due)))
+			timerChannel = timer.C
+		}
+	}
+	eventName := func(event fsnotify.Event) string {
+		switch {
+		case event.Has(fsnotify.Remove):
+			return "remove"
+		case event.Has(fsnotify.Rename):
+			return "rename"
+		case event.Has(fsnotify.Create):
+			return "create"
+		case event.Has(fsnotify.Write):
+			return "write"
+		}
+		return ""
+	}
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case _, ok := <-watcher.Errors:
+		case err, ok := <-watcher.Errors:
 			if !ok {
 				return
 			}
+			m.notify("File watcher", wf.Name, err, nil, "")
 		case event, ok := <-watcher.Events:
 			if !ok {
 				return
 			}
-
-			var eventName string
-			switch {
-			case event.Has(fsnotify.Create):
-				eventName = "create"
-			case event.Has(fsnotify.Write):
-				eventName = "write"
-			case event.Has(fsnotify.Remove):
-				eventName = "remove"
-			case event.Has(fsnotify.Rename):
-				eventName = "rename"
-			default:
+			name := eventName(event)
+			if name == "" {
 				continue
 			}
-
-			if !strings.Contains(eventsFilter, eventName) {
-				continue
-			}
-
-			fileName := filepath.Base(event.Name)
-			if fileFilter != "" && fileFilter != "*.*" && fileFilter != "*" {
-				matched, err := filepath.Match(fileFilter, fileName)
-				if err != nil || !matched {
+			if fileFilter != "" && fileFilter != "*" && fileFilter != "*.*" {
+				match, err := filepath.Match(fileFilter, filepath.Base(event.Name))
+				if err != nil || !match {
 					continue
 				}
 			}
-
-			if debounceMs > 0 {
-				select {
-				case <-time.After(time.Duration(debounceMs) * time.Millisecond):
-				case <-ctx.Done():
-					return
+			if !strings.Contains(strings.ToLower(eventsStr), name) {
+				if prior, exists := pending[event.Name]; exists {
+					prior.due = time.Now().Add(time.Duration(debounceMs) * time.Millisecond)
+					pending[event.Name] = prior
+					arm()
+				}
+				continue
+			}
+			pending[event.Name] = pendingEvent{event: event, due: time.Now().Add(time.Duration(debounceMs) * time.Millisecond)}
+			arm()
+		case now := <-timerChannel:
+			paths := []string{}
+			for path, event := range pending {
+				if !event.due.After(now) {
+					paths = append(paths, path)
 				}
 			}
-
-			var fileSize int64
-			if fi, err := os.Stat(event.Name); err == nil {
-				fileSize = fi.Size()
+			sort.Strings(paths)
+			for _, path := range paths {
+				event := pending[path].event
+				delete(pending, path)
+				var size int64
+				if info, err := os.Stat(path); err == nil {
+					size = info.Size()
+				}
+				items := []model.Item{{JSON: map[string]interface{}{"event": eventName(event), "filePath": path, "fileName": filepath.Base(path), "fileExtension": filepath.Ext(path), "fileSize": size, "timestamp": time.Now().Format(time.RFC3339)}}}
+				if onEvent != nil {
+					onEvent(items)
+					continue
+				}
+				result, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: items})
+				if result != nil && m.storage != nil {
+					if saveErr := m.storage.SaveExecution(result); saveErr != nil && err == nil {
+						err = saveErr
+					}
+				}
+				m.notify("File watcher", wf.Name, err, result, "File event processed")
 			}
-
-			item := model.Item{
-				JSON: map[string]interface{}{
-					"event":         eventName,
-					"filePath":      event.Name,
-					"fileName":      fileName,
-					"fileExtension": filepath.Ext(fileName),
-					"fileSize":      fileSize,
-					"timestamp":     time.Now().Format(time.RFC3339),
-				},
-			}
-
-			res, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
-			if err == nil && m.storage != nil && res != nil {
-				_ = m.storage.SaveExecution(res)
-			}
-			m.notify("File Watcher", wf.Name, err, res, fmt.Sprintf("File %s started the workflow", fileName))
+			arm()
 		}
+	}
+}
+
+func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string) ([]model.Item, error) {
+	if wf == nil {
+		return nil, fmt.Errorf("Workflow is required")
+	}
+	var selected *model.Node
+	for i := range wf.Nodes {
+		if wf.Nodes[i].ID == nodeID {
+			selected = &wf.Nodes[i]
+			break
+		}
+	}
+	if selected == nil {
+		return nil, fmt.Errorf("The selected trigger does not exist")
+	}
+	items := make(chan []model.Item, 1)
+	switch selected.Type {
+	case "deskmation.webhookTrigger":
+		path, _ := selected.Parameters["path"].(string)
+		path = strings.Trim(path, "/")
+		if path == "" {
+			return nil, fmt.Errorf("Webhook path is required")
+		}
+		method, _ := selected.Parameters["httpMethod"].(string)
+		if method == "" {
+			method = "POST"
+		}
+		m.mu.Lock()
+		if _, exists := m.listeners[path]; exists {
+			m.mu.Unlock()
+			return nil, fmt.Errorf("A test listener already uses this path")
+		}
+		m.listeners[path] = testListener{method: method, items: items, ctx: ctx}
+		m.mu.Unlock()
+		defer func() { m.mu.Lock(); delete(m.listeners, path); m.mu.Unlock() }()
+	case "deskmation.localFileTrigger":
+		folder, _ := selected.Parameters["folderPath"].(string)
+		watcher, err := fsnotify.NewWatcher()
+		if err != nil {
+			return nil, err
+		}
+		if err := watcher.Add(folder); err != nil {
+			watcher.Close()
+			return nil, err
+		}
+		watchCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		events, _ := selected.Parameters["events"].(string)
+		if events == "" {
+			events = "create,write"
+		}
+		filter, _ := selected.Parameters["fileFilter"].(string)
+		debounce := node.ToInt(selected.Parameters["debounceMs"], 500)
+		go m.runFileWatcher(watchCtx, watcher, wf, nodeID, folder, events, filter, debounce, func(data []model.Item) {
+			select {
+			case items <- data:
+			default:
+			}
+		})
+	default:
+		return nil, fmt.Errorf("This node does not support event listening")
+	}
+	select {
+	case data := <-items:
+		return data, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
 }
 
@@ -345,7 +460,11 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		}
 
 		// Đọc Body
-		bodyBytes, _ := io.ReadAll(r.Body)
+		bodyBytes, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 16<<20))
+		if readErr != nil {
+			http.Error(w, "Request body could not be read", http.StatusRequestEntityTooLarge)
+			return
+		}
 		defer r.Body.Close()
 
 		var bodyData interface{}
@@ -359,6 +478,28 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 
 		headers := flatten(r.Header)
 		query := flatten(r.URL.Query())
+		if isTest {
+			m.mu.Lock()
+			listener, exists := m.listeners[targetPath]
+			m.mu.Unlock()
+			if !exists || listener.ctx.Err() != nil {
+				http.Error(w, "Start a test listener in the node editor", http.StatusNotFound)
+				return
+			}
+			if listener.method != "ANY" && listener.method != r.Method {
+				http.Error(w, "HTTP method does not match the trigger", http.StatusMethodNotAllowed)
+				return
+			}
+			item := model.Item{JSON: map[string]interface{}{"headers": headers, "query": query, "body": bodyData, "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
+			select {
+			case listener.items <- []model.Item{item}:
+				w.WriteHeader(http.StatusAccepted)
+				_, _ = w.Write([]byte(`{"status":"received"}`))
+			default:
+				http.Error(w, "The test event was already received", http.StatusConflict)
+			}
+			return
+		}
 
 		// Tìm workflow khớp với webhook path
 		if m.storage == nil {

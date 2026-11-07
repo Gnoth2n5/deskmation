@@ -72,54 +72,68 @@ func BuildMIMEMessage(from string, toList, ccList []string, subject, bodyType, b
 }
 
 // sendMailSMTP handles sending email via standard smtp.SendMail or direct TLS connection
-func sendMailSMTP(host string, port int, user, password string, secure bool, from string, recipients []string, msg []byte) error {
-	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	var auth smtp.Auth
-	if user != "" && password != "" {
-		auth = smtp.PlainAuth("", user, password, host)
+func sendMailSMTP(ctx context.Context, host string, port int, user, password string, secure bool, from string, recipients []string, msg []byte) error {
+	address := net.JoinHostPort(host, strconv.Itoa(port))
+	connection, err := (&net.Dialer{Timeout: 30 * time.Second}).DialContext(ctx, "tcp", address)
+	if err != nil {
+		return err
 	}
-
+	defer connection.Close()
+	rawConnection := connection
+	stop := context.AfterFunc(ctx, func() { _ = rawConnection.Close() })
+	defer stop()
+	deadline := time.Now().Add(30 * time.Second)
+	if limit, ok := ctx.Deadline(); ok && limit.Before(deadline) {
+		deadline = limit
+	}
+	if err := connection.SetDeadline(deadline); err != nil {
+		return err
+	}
+	config := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
 	if secure || port == 465 {
-		tlsConfig := &tls.Config{ServerName: host}
-		conn, err := tls.Dial("tcp", addr, tlsConfig)
-		if err != nil {
-			return fmt.Errorf("TLS dial failed: %w", err)
-		}
-		defer conn.Close()
-
-		client, err := smtp.NewClient(conn, host)
-		if err != nil {
-			return fmt.Errorf("SMTP client initialization failed: %w", err)
-		}
-		defer client.Quit()
-
-		if auth != nil {
-			if ok, _ := client.Extension("AUTH"); ok {
-				if err := client.Auth(auth); err != nil {
-					return fmt.Errorf("SMTP authentication failed: %w", err)
-				}
-			}
-		}
-
-		if err := client.Mail(from); err != nil {
+		encrypted := tls.Client(connection, config)
+		if err := encrypted.HandshakeContext(ctx); err != nil {
 			return err
 		}
-		for _, rcpt := range recipients {
-			if err := client.Rcpt(rcpt); err != nil {
+		connection = encrypted
+	}
+	client, err := smtp.NewClient(connection, host)
+	if err != nil {
+		return err
+	}
+	defer client.Close()
+	if !secure && port != 465 {
+		if available, _ := client.Extension("STARTTLS"); available {
+			if err := client.StartTLS(config); err != nil {
 				return err
 			}
 		}
-		w, err := client.Data()
-		if err != nil {
-			return err
-		}
-		if _, err := w.Write(msg); err != nil {
-			return err
-		}
-		return w.Close()
 	}
-
-	return smtp.SendMail(addr, auth, from, recipients, msg)
+	if user != "" && password != "" {
+		if err := client.Auth(smtp.PlainAuth("", user, password, host)); err != nil {
+			return err
+		}
+	}
+	if err := client.Mail(from); err != nil {
+		return err
+	}
+	for _, recipient := range recipients {
+		if err := client.Rcpt(recipient); err != nil {
+			return err
+		}
+	}
+	writer, err := client.Data()
+	if err != nil {
+		return err
+	}
+	if _, err := writer.Write(msg); err != nil {
+		_ = writer.Close()
+		return err
+	}
+	if err := writer.Close(); err != nil {
+		return err
+	}
+	return client.Quit()
 }
 
 // Execute thực hiện gửi email qua SMTP server
@@ -262,7 +276,7 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		allRecipients = append(allRecipients, ccList...)
 		allRecipients = append(allRecipients, bccList...)
 
-		if err := sendMailSMTP(host, port, user, password, secure, from, allRecipients, msgBytes); err != nil {
+		if err := sendMailSMTP(ctx, host, port, user, password, secure, from, allRecipients, msgBytes); err != nil {
 			return nil, fmt.Errorf("failed to send email via SMTP (%s:%d): %w", host, port, err)
 		}
 
@@ -278,4 +292,3 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 	return [][]model.Item{outputItems}, nil
 }
-

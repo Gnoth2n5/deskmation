@@ -1,6 +1,9 @@
 package mysql
 
-import "deskmation/internal/model"
+import (
+	"deskmation/internal/model"
+	"deskmation/internal/nodes/sqlutil"
+)
 
 // Properties định nghĩa tham số cho node MySQL
 var Properties = []model.PropertyDefinition{
@@ -47,7 +50,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "password",
 		DisplayName: "Password",
-		Type:        "string",
+		Type:        "password",
 		Default:     "",
 		Placeholder: "••••••••",
 		Description: "Account password. A saved credential is recommended.",
@@ -63,3 +66,4 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() { Properties = sqlutil.Properties(Properties) }

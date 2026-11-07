@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Button } from '../ui/Button';
 import React, { useState, useEffect } from 'react';
 import {
@@ -56,8 +57,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
       if (window.go?.main?.App?.Notify) {
         // @ts-ignore
         await window.go.main.App.Notify(
-          'Deskmation Desktop',
-          'Notification system is working properly!'
+          t("settingsTab.deskmationDesktop"),
+          t("settingsTab.notificationSystemIsWorkingProperly")
         );
         setNotifSent(true);
         setTimeout(() => setNotifSent(false), 2500);
@@ -76,7 +77,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
   };
 
   const handleQuitApp = () => {
-    if (confirm('Are you sure you want to completely exit Deskmation and stop background triggers?')) {
+    if (confirm(t("settingsTab.areYouSureYouWantToCompletelyExitDeskmation"))) {
       // @ts-ignore
       if (window.go?.main?.App?.QuitApp) {
         // @ts-ignore
@@ -96,17 +97,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
   };
 
   return (
-    <div role="region" aria-label="Application settings" tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6">
+    <div role="region" aria-label={t("settingsTab.applicationSettings")} tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6">
       {/* Header */}
       <div className="flex items-center justify-between pb-6 border-b border-slate-800/80">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
             <SettingsIcon className="w-6 h-6 text-slate-400" />
-            <span>Settings & System</span>
+            <span>{t("settingsTab.settingsSystem")}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Configure system autostart, background trigger server, and storage backups
-          </p>
+          <p className="text-xs text-slate-400 mt-1">{t("settingsTab.configureSystemAutostartBackgroundTriggerServerAndStorageBackups")}</p>
         </div>
       </div>
 
@@ -119,10 +118,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
                 <Laptop className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-white">Start With Windows</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Automatically start Deskmation in the system tray when logging into Windows. Keeps your schedule and webhook triggers running.
-                </p>
+                <h3 className="text-sm font-semibold text-white">{t("settingsTab.startWithWindows")}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">{t("settingsTab.automaticallyStartDeskmationInTheSystemTrayWhenLogging")}</p>
               </div>
             </div>
 
@@ -130,7 +127,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
               variant="ghost"
               size="sm"
               role="switch"
-              aria-label="Start with Windows"
+              aria-label={t("settingsTab.startWithWindows2")}
               aria-checked={autoStart}
               loading={loading}
               onClick={handleToggleAutoStart}
@@ -159,25 +156,23 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
               <Radio className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-white">Local Webhook Server</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Embedded HTTP daemon listening for incoming triggers.
-              </p>
+              <h3 className="text-sm font-semibold text-white">{t("settingsTab.localWebhookServer")}</h3>
+              <p className="text-xs text-slate-400 mt-0.5">{t("settingsTab.embeddedHttpDaemonListeningForIncomingTriggers")}</p>
             </div>
           </div>
 
           <div className="bg-slate-950/80 border border-slate-800 rounded-lg p-3 space-y-2 text-xs font-mono">
             <div className="flex items-center justify-between text-slate-300">
-              <span className="text-slate-500">Port:</span>
-              <span className="text-emerald-400 font-bold">5679 (Active)</span>
+              <span className="text-slate-500">{t("settingsTab.port")}</span>
+              <span className="text-emerald-400 font-bold">{t("settingsTab.5679Active")}</span>
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span className="text-slate-500">Production URL:</span>
-              <span className="text-sky-300">http://localhost:5679/webhook/[path]</span>
+              <span className="text-slate-500">{t("settingsTab.productionUrl")}</span>
+              <span className="text-sky-300">{t("settingsTab.httpLocalhost5679WebhookPath")}</span>
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span className="text-slate-500">Test URL:</span>
-              <span className="text-sky-300">http://localhost:5679/webhook-test/[path]</span>
+              <span className="text-slate-500">{t("settingsTab.testUrl")}</span>
+              <span className="text-sky-300">{t("settingsTab.httpLocalhost5679WebhookTestPath")}</span>
             </div>
           </div>
         </div>
@@ -190,10 +185,8 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
                 <Bell className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-white">OS Desktop Notifications</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Sends native OS toasts when scheduled workflows succeed or fail.
-                </p>
+                <h3 className="text-sm font-semibold text-white">{t("settingsTab.osDesktopNotifications")}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">{t("settingsTab.sendsNativeOsToastsWhenScheduledWorkflowsSucceedOr")}</p>
               </div>
             </div>
 
@@ -203,7 +196,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
               ) : (
                 <Bell className="w-3.5 h-3.5" />
               )}
-              <span>{notifSent ? 'Sent!' : 'Test Notification'}</span>
+              <span>{notifSent ? t("settingsTab.sent") : t("settingsTab.testNotification")}</span>
             </Button>
           </div>
         </div>
@@ -216,15 +209,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
                 <Database className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-white">Database & Backup</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Workflows and execution logs are stored locally in SQLite (`%APPDATA%/Deskmation/deskmation.db`).
-                </p>
+                <h3 className="text-sm font-semibold text-white">{t("settingsTab.databaseBackup")}</h3>
+                <p className="text-xs text-slate-400 mt-0.5">{t("settingsTab.workflowsAndExecutionLogsAreStoredLocallyInSqlite")}</p>
               </div>
             </div>
 
             <Button variant="secondary" size="sm" onClick={handleExportAll}>
-              <span>Export All ({workflows.length})</span>
+              <span>{t("settingsTab.exportAll")}{workflows.length})</span>
             </Button>
           </div>
         </div>
@@ -233,12 +224,12 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
         <div className="flex items-center justify-between pt-4 border-t border-slate-800">
           <Button variant="secondary" size="sm" onClick={handleHideWindow}>
             <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
-            <span>Minimize to System Tray</span>
+            <span>{t("settingsTab.minimizeToSystemTray")}</span>
           </Button>
 
           <Button variant="danger" size="sm" onClick={handleQuitApp}>
             <Power className="w-3.5 h-3.5" />
-            <span>Quit Deskmation</span>
+            <span>{t("settingsTab.quitDeskmation")}</span>
           </Button>
         </div>
       </div>

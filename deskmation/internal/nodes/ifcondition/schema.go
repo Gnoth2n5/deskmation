@@ -68,5 +68,8 @@ var Properties = []model.PropertyDefinition{
 
 func init() {
 	children := append([]model.PropertyDefinition(nil), Properties[1:]...)
+	children[1].Options = append(children[1].Options, model.PropertyOption{Name: "Greater than or equal", Value: "greaterOrEqual"}, model.PropertyOption{Name: "Less than or equal", Value: "lessOrEqual"}, model.PropertyOption{Name: "Exists", Value: "exists"}, model.PropertyOption{Name: "Does not exist", Value: "notExists"}, model.PropertyOption{Name: "Starts with", Value: "startsWith"}, model.PropertyOption{Name: "Ends with", Value: "endsWith"})
+	children[2].DisplayOptions = nil
+	children = append(children, model.PropertyDefinition{Name: "type", DisplayName: "Data type", Type: "options", Default: "auto", Options: []model.PropertyOption{{Name: "Auto", Value: "auto"}, {Name: "String", Value: "string"}, {Name: "Number", Value: "number"}, {Name: "Boolean", Value: "boolean"}, {Name: "Object", Value: "object"}, {Name: "Array", Value: "array"}}}, model.PropertyDefinition{Name: "ignoreCase", DisplayName: "Ignore case", Type: "boolean", Default: false})
 	Properties = []model.PropertyDefinition{Properties[0], {Name: "conditions", DisplayName: "Conditions", Type: "collection", Properties: children}}
 }

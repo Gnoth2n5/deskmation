@@ -1,3 +1,4 @@
+/// <reference path="../../../../packages/workflow/src/types.d.ts" />
 import type { Credential, CredentialSummary, CredentialTypeDescriptor, ExecutionResult, ExecutionSummary, Item, NodeDescriptor, Workflow } from './workflow';
 
 declare global {
@@ -18,7 +19,8 @@ declare global {
    GetExecution(id: string): Promise<ExecutionResult>;
    ClearExecutions(): Promise<void>;
    RunWorkflow(workflow: Workflow): Promise<ExecutionResult>;
-   RunNode(request: { workflow: Workflow; nodeId: string; inputData: Item[]; runPrevious: boolean; requestId: string }): Promise<ExecutionResult>;
+   RunWorkflowWithRequest?(workflow: Workflow, requestId: string): Promise<ExecutionResult>;
+   RunNode(request: { workflow: Workflow; nodeId: string; inputData: Item[]; runPrevious: boolean; requestId: string; sourceExecutionId?: string; previousOutputs?: Record<string, Item[][]>; inputSources?: { nodeId: string; outputIndex: number; inputIndex: number; data: Item[] | null }[] }): Promise<ExecutionResult>;
    ListenForTrigger(request: { workflow: Workflow; nodeId: string; requestId: string }): Promise<ExecutionResult>;
    CancelExecution(): Promise<void>;
    ChoosePath(kind: string): Promise<string>;

@@ -1,6 +1,9 @@
 package sqlite
 
-import "deskmation/internal/model"
+import (
+	"deskmation/internal/model"
+	"deskmation/internal/nodes/sqlutil"
+)
 
 // Properties defines configuration properties for SQLite node
 var Properties = []model.PropertyDefinition{
@@ -24,3 +27,4 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() { Properties = sqlutil.Properties(Properties) }

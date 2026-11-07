@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import React, { createContext, memo, useContext, useEffect } from 'react';
 import { Handle, Position, NodeProps, useUpdateNodeInternals } from '@xyflow/react';
 import { Play, Globe, GitBranch, FileText, Edit, Code, Clock, Radio, CheckCircle2, XCircle, Loader2, Plus, Settings, Terminal, FolderSync, Archive, Key, Bell, Shuffle, Filter, ListOrdered, Hourglass, AlertOctagon, FileSpreadsheet, CodeXml, Calendar, Database, Send, MessageCircle, Hash, Mail } from 'lucide-react';
@@ -70,21 +71,21 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
  const isTrigger = descriptor?.category === 'trigger';
  const counts = Array.isArray(data.outputCounts) ? data.outputCounts : [];
  return <div className={`compact-node ${selected ? 'is-selected' : ''} ${node?.disabled ? 'is-disabled' : ''}`} style={{ height: `calc(max(var(--node-size), var(--node-port-row) * ${outputs.length}) + var(--node-name-height))` }}>
-  <div className="node-toolbar nodrag"><Button variant="ghost" size="icon" aria-label="Execute step" onClick={(event) => { event.stopPropagation(); actions.execute?.(id); }}><Play className="w-4 h-4" /></Button><Button variant="ghost" size="icon" aria-label="Open node" onClick={(event) => { event.stopPropagation(); actions.open?.(id); }}><Settings className="w-4 h-4" /></Button></div>
+  <div className="node-toolbar nodrag"><Button variant="ghost" size="icon" aria-label={t("editor.executeStep")} onClick={(event) => { event.stopPropagation(); actions.execute?.(id); }}><Play className="w-4 h-4" /></Button><Button variant="ghost" size="icon" aria-label={t("editor.openNode")} onClick={(event) => { event.stopPropagation(); actions.open?.(id); }}><Settings className="w-4 h-4" /></Button></div>
   <div className="node-body" role="button" tabIndex={0} aria-label={node?.name ?? 'Node'} onKeyDown={(event) => { if (event.key === 'Enter') { event.stopPropagation(); actions.open?.(id); } }}>
-   {!isTrigger && <Handle type="target" position={Position.Left} className="node-input-handle" aria-label="Node input" />}
+   {!isTrigger && <Handle type="target" position={Position.Left} className="node-input-handle" aria-label={t("customNode.nodeInput")} />}
    {renderNodeIcon(node?.type ?? '', 'node-icon', descriptor?.icon)}
-   {isTrigger && <Play className="node-trigger-mark" aria-label="Trigger" />}
-   {data.status === 'running' || data.status === 'waiting' ? <Loader2 className="node-status text-amber-400 animate-spin" aria-label="Running" /> : data.status === 'success' ? <CheckCircle2 className="node-status text-emerald-400" aria-label="Success" /> : data.status === 'error' || data.status === 'cancelled' ? <XCircle className="node-status text-rose-400" aria-label="Error" /> : null}
+   {isTrigger && <Play className="node-trigger-mark" aria-label={t("customNode.trigger")} />}
+   {data.status === 'running' || data.status === 'waiting' ? <Loader2 className="node-status text-amber-400 animate-spin" aria-label={t("customNode.running")} /> : data.status === 'success' ? <CheckCircle2 className="node-status text-emerald-400" aria-label={t("customNode.success")} /> : data.status === 'error' || data.status === 'cancelled' ? <XCircle className="node-status text-rose-400" aria-label={t("customNode.error")} /> : null}
   </div>
   <div className="node-name" title={node?.name}>{node?.name ?? 'Node'}</div>
   <div className="node-ports">{outputs.map((label, index) => {
    const handle = `output-${index}`;
    const connected = actions.connected.has(`${id}:${handle}`);
    return <div className={`node-port ${node?.type === 'deskmation.if' && index === 1 ? 'is-false' : ''}`} key={handle}>
-    <Handle type="source" position={Position.Right} id={handle} className="node-output-handle" aria-label={`Connect output ${label}`} />
-    <span className="node-port-label">{label === 'main' ? '' : label}{typeof counts[index] === 'number' ? ` · ${counts[index]} items` : ''}</span>
-    {!connected && <><span className="node-port-line" /><Button variant="ghost" size="icon" className="node-port-add nodrag" aria-label={`Add node from output ${label}`} onClick={(event) => { event.stopPropagation(); actions.add?.(id, handle); }}><Plus className="w-4 h-4" /></Button></>}
+    <Handle type="source" position={Position.Right} id={handle} className="node-output-handle" aria-label={t("customNode.connectOutput", { p0: label })} />
+    <span className="node-port-label">{label === 'main' ? '' : label}{typeof counts[index] === 'number' ? t("customNode.items", { p0: counts[index] }) : ''}</span>
+    {!connected && <><span className="node-port-line" /><Button variant="ghost" size="icon" className="node-port-add nodrag" aria-label={t("customNode.addNodeFromOutput", { p0: label })} onClick={(event) => { event.stopPropagation(); actions.add?.(id, handle); }}><Plus className="w-4 h-4" /></Button></>}
    </div>;
   })}</div>
  </div>;

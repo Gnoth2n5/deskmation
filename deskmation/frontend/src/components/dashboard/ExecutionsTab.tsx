@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Button } from '../ui/Button';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -48,7 +49,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
   }, []);
 
   const handleClear = async () => {
-    if (!confirm('Are you sure you want to clear all execution history?')) return;
+    if (!confirm(t("executionsTab.areYouSureYouWantToClearAllExecution"))) return;
     try {
       // @ts-ignore
       if (window.go?.main?.App?.ClearExecutions) {
@@ -110,17 +111,15 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
   };
 
   return (
-    <div role="region" aria-label="Execution list" tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6 relative">
+    <div role="region" aria-label={t("executionsTab.executionList")} tabIndex={0} className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto custom-scrollbar px-8 py-6 relative">
       {/* Header */}
       <div className="flex items-center justify-between pb-6 border-b border-slate-800/80">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
             <Activity className="w-6 h-6 text-sky-400" />
-            <span>Executions</span>
+            <span>{t("executionsTab.executions")}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Real-time execution log and output records for manual, cron, and webhook runs
-          </p>
+          <p className="text-xs text-slate-400 mt-1">{t("executionsTab.realTimeExecutionLogAndOutputRecordsForManual")}</p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -132,13 +131,13 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
             disabled={loading}
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
+            <span>{t("executionsTab.refresh")}</span>
           </Button>
 
           {executions.length > 0 && (
             <Button variant="danger" size="sm" onClick={handleClear}>
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear History</span>
+              <span>{t("executionsTab.clearHistory")}</span>
             </Button>
           )}
         </div>
@@ -150,7 +149,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
-            placeholder="Search by workflow name or execution ID..."
+            placeholder={t("executionsTab.searchByWorkflowNameOrExecutionId")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-slate-900/80 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-all"
@@ -163,25 +162,20 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
             size="sm"
             aria-pressed={statusFilter === 'all'}
             onClick={() => setStatusFilter('all')}
-          >
-            All ({executions.length})
+          >{t("executionsTab.all")}{executions.length})
           </Button>
           <Button
             variant={statusFilter === 'success' ? 'primary' : 'ghost'}
             size="sm"
             aria-pressed={statusFilter === 'success'}
             onClick={() => setStatusFilter('success')}
-          >
-            Success
-          </Button>
+          >{t("executionsTab.success")}</Button>
           <Button
             variant={statusFilter === 'error' ? 'primary' : 'ghost'}
             size="sm"
             aria-pressed={statusFilter === 'error'}
             onClick={() => setStatusFilter('error')}
-          >
-            Error
-          </Button>
+          >{t("executionsTab.error")}</Button>
         </div>
       </div>
 
@@ -191,22 +185,20 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
           <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-4">
             <Activity className="w-7 h-7" />
           </div>
-          <h3 className="text-base font-semibold text-white">No executions recorded</h3>
-          <p className="text-xs text-slate-400 max-w-sm mt-1">
-            Trigger a workflow manually or wait for background cron/webhooks to run.
-          </p>
+          <h3 className="text-base font-semibold text-white">{t("executionsTab.noExecutionsRecorded")}</h3>
+          <p className="text-xs text-slate-400 max-w-sm mt-1">{t("executionsTab.triggerAWorkflowManuallyOrWaitForBackgroundCron")}</p>
         </div>
       ) : (
         <div className="shrink-0 bg-slate-900/40 border border-slate-800/80 rounded-xl overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900/80 text-slate-400 uppercase font-semibold border-b border-slate-800/80">
               <tr>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Workflow</th>
-                <th className="py-3 px-4">Started</th>
-                <th className="py-3 px-4">Duration</th>
-                <th className="py-3 px-4">Execution ID</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4">{t("executionsTab.status")}</th>
+                <th className="py-3 px-4">{t("executionsTab.workflow")}</th>
+                <th className="py-3 px-4">{t("executionsTab.started")}</th>
+                <th className="py-3 px-4">{t("executionsTab.duration")}</th>
+                <th className="py-3 px-4">{t("executionsTab.executionId")}</th>
+                <th className="py-3 px-4 text-right">{t("executionsTab.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -258,7 +250,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                       onClick={() => handleInspect(ex.executionId)}
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      <span>Inspect</span>
+                      <span>{t("executionsTab.inspect")}</span>
                     </Button>
                   </td>
                 </tr>
@@ -284,14 +276,13 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                 >
                   {selectedExecution.status.toUpperCase()}
                 </span>
-                <span className="font-semibold text-white text-sm">
-                  Execution #{selectedExecution.executionId}
+                <span className="font-semibold text-white text-sm">{t("executionsTab.execution")}{selectedExecution.executionId}
                 </span>
               </div>
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Close execution details"
+                aria-label={t("executionsTab.closeExecutionDetails")}
                 onClick={() => setSelectedExecution(null)}
               >
                 <X className="w-5 h-5" />
@@ -299,17 +290,15 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
             </div>
 
             {/* Modal Content */}
-            <div role="region" aria-label="Execution details" tabIndex={0} className="p-6 min-h-0 overflow-y-auto custom-scrollbar flex-1 flex flex-col gap-4">
+            <div role="region" aria-label={t("executionsTab.executionDetails")} tabIndex={0} className="p-6 min-h-0 overflow-y-auto custom-scrollbar flex-1 flex flex-col gap-4">
               {selectedExecution.error && (
                 <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
-                  <span className="font-bold">Error:</span> {selectedExecution.error}
+                  <span className="font-bold">{t("executionsTab.error2")}</span> {selectedExecution.error}
                 </div>
               )}
 
               <div>
-                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  Node Output Packets ({Object.keys(selectedExecution.nodeResults || {}).length} nodes)
-                </h4>
+                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">{t("executionsTab.nodeOutputPackets")}{Object.keys(selectedExecution.nodeResults || {}).length}{t("executionsTab.nodes")}</h4>
                 <div className="space-y-3">
                   {Object.entries(selectedExecution.nodeResults || {}).map(([nodeId, res]) => (
                     <div
@@ -330,7 +319,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
                           {res.status}
                         </span>
                       </div>
-                      <pre role="region" aria-label="Execution node output JSON" tabIndex={0} className="text-[11px] font-mono text-emerald-300 bg-slate-950 p-2.5 rounded border border-slate-800/80 overflow-auto custom-scrollbar max-h-40">
+                      <pre role="region" aria-label={t("executionsTab.executionNodeOutputJson")} tabIndex={0} className="text-[11px] font-mono text-emerald-300 bg-slate-950 p-2.5 rounded border border-slate-800/80 overflow-auto custom-scrollbar max-h-40">
                         {JSON.stringify(res.data, null, 2)}
                       </pre>
                       {res.error && (
@@ -346,9 +335,7 @@ export const ExecutionsTab: React.FC<ExecutionsTabProps> = ({ onOpenWorkflowById
 
             {/* Modal Footer */}
             <div className="px-6 py-3 border-t border-slate-800 flex justify-end">
-              <Button variant="secondary" size="sm" onClick={() => setSelectedExecution(null)}>
-                Close
-              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setSelectedExecution(null)}>{t("executionsTab.close")}</Button>
             </div>
           </div>
         </div>

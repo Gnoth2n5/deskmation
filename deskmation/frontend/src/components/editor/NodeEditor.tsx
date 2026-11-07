@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { t } from "../../i18n";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pin, Play, Square, X } from 'lucide-react';
 import type { Item, NodeDescriptor, NodeExecutionResult, WorkflowNode } from '../../types/workflow';
+import { getNodeOutputs } from '../../editor/nodePorts';
 import { validateParameters } from '../../editor/formUtils';
 import { PropertyPanel } from '../PropertyPanel';
 import { Button } from '../ui/Button';
@@ -13,6 +15,10 @@ interface NodeEditorProps {
  running: boolean;
  stale: boolean;
  pinned: boolean;
+ externalError?: string;
+ workflowNodes?: WorkflowNode[];
+ onUpgradeSwitch?: () => void;
+ onUndoSwitch?: () => void;
  onClose: () => void;
  onUpdate: (node: WorkflowNode) => void;
  onRun: (node: WorkflowNode, previous: boolean, listen?: boolean) => Promise<void>;
@@ -20,8 +26,13 @@ interface NodeEditorProps {
  onPin: (data?: Item[][]) => void;
 }
 
-export function NodeEditor({ node, descriptor, result, running, stale, pinned, onClose, onUpdate, onRun, onCancel, onPin }: NodeEditorProps) {
+export function NodeEditor({ node, descriptor, result, running, stale, pinned, externalError, workflowNodes, onUpgradeSwitch, onUndoSwitch, onClose, onUpdate, onRun, onCancel, onPin }: NodeEditorProps) {
  const root = useRef<HTMLDivElement>(null);
+ const resolvedDescriptor = useMemo(() => {
+  if (!descriptor || node.type !== 'deskmation.switch') return descriptor;
+  return { ...descriptor, outputs: getNodeOutputs(node, descriptor), properties: descriptor.properties?.filter((property) => node.typeVersion >= 2 || property.name !== 'allMatchingOutputs').map((property) => property.name === 'rules' ? { ...property, properties: property.properties?.filter((child) => (node.typeVersion >= 2 ? child.name !== 'output' : child.name !== 'label')) } : property) };
+ }, [descriptor, node.type, node.typeVersion, node.parameters.rules]);
+
  const [port, setPort] = useState(0);
  const [source, setSource] = useState(-1);
  const [error, setError] = useState('');
@@ -62,7 +73,7 @@ export function NodeEditor({ node, descriptor, result, running, stale, pinned, o
  const execute = async (previous: boolean, listen = false) => {
   const hasCredential = descriptor?.supportedCredentials?.some((type) => node.credentials?.[type]);
   const credentialFields = new Set(['host', 'port', 'database', 'user', 'password', 'botToken', 'webhookUrl']);
-  const properties = (descriptor?.properties ?? []).filter((property) => !hasCredential || !credentialFields.has(property.name));
+  const properties = (resolvedDescriptor?.properties ?? []).filter((property) => !hasCredential || !credentialFields.has(property.name));
   const errors = previous ? [] : validateParameters(properties, node.parameters);
   if (!node.name.trim()) errors.push('Node name is required');
   if (errors.length) { setError(errors.join('. ')); return; }
@@ -74,25 +85,25 @@ export function NodeEditor({ node, descriptor, result, running, stale, pinned, o
  const input = source < 0 ? result?.inputData : result?.inputSources?.[source]?.data;
  const canPin = !!result?.data && !result.data.some((items) => items.some((item) => !!item.binary && Object.keys(item.binary).length > 0));
  const trigger = descriptor?.category === 'trigger' && node.type !== 'deskmation.manualTrigger' && node.type !== 'deskmation.scheduleTrigger';
- return <div className="node-editor-backdrop"><div ref={root} role="dialog" aria-modal="true" aria-label={`${node.name} node editor`} className={`node-editor mobile-${mobilePane}`}>
+ return <div className="node-editor-backdrop"><div ref={root} role="dialog" aria-modal="true" aria-label={t("nodeEditor.nodeEditor", { p0: node.name })} className={`node-editor mobile-${mobilePane}`}>
   <header className="node-editor-header"><strong>{node.name}</strong><div className="node-editor-actions">
-   <Button size="sm" variant="secondary" disabled={running} onClick={() => void execute(true)}>Run previous nodes</Button>
-   {running ? <Button size="sm" variant="danger" onClick={() => void onCancel()}><Square className="w-4 h-4" />Stop</Button> : <Button size="sm" onClick={() => void execute(false, trigger)}><Play className="w-4 h-4" />{trigger ? 'Listen for test event' : 'Execute step'}</Button>}
-   <Button size="icon" variant="ghost" aria-label="Close node editor" onClick={onClose}><X className="w-4 h-4" /></Button>
+   <Button size="sm" variant="secondary" disabled={running} onClick={() => void execute(true)}>{t("editor.runPreviousNodes")}</Button>
+   {running ? <Button size="sm" variant="danger" onClick={() => void onCancel()}><Square className="w-4 h-4" />{t("generic.stop")}</Button> : <Button size="sm" onClick={() => void execute(false, trigger)}><Play className="w-4 h-4" />{trigger ? t("nodeEditor.listenForTestEvent") : t("editor.executeStep")}</Button>}
+   <Button size="icon" variant="ghost" aria-label={t("nodeEditor.closeNodeEditor")} onClick={onClose}><X className="w-4 h-4" /></Button>
   </div></header>
-  {error && <p role="alert" className="editor-error">{error}</p>}
-  {stale && <p className="editor-notice">This data belongs to an earlier configuration. Execute the node to refresh it.</p>}
-  <nav className="mobile-data-tabs"><Button size="sm" variant="ghost" aria-pressed={mobilePane === 'input'} onClick={() => setMobilePane('input')}>Input</Button><Button size="sm" variant="ghost" aria-pressed={mobilePane === 'output'} onClick={() => setMobilePane('output')}>Output</Button></nav>
+  {(error || externalError) && <p role="alert" className="editor-error">{error || externalError}</p>}
+  {stale && <p className="editor-notice">{t("nodeEditor.thisDataBelongsToAnEarlierConfigurationExecuteThe")}</p>}
+  <nav className="mobile-data-tabs"><Button size="sm" variant="ghost" aria-pressed={mobilePane === 'input'} onClick={() => setMobilePane('input')}>{t("editor.input")}</Button><Button size="sm" variant="ghost" aria-pressed={mobilePane === 'output'} onClick={() => setMobilePane('output')}>{t("editor.output")}</Button></nav>
   <div className="node-editor-grid" style={{ gridTemplateColumns: `${left}% var(--editor-divider) minmax(0, 1fr) var(--editor-divider) ${right}%` }}>
-   <div className="editor-input"><DataPane title="Input" items={input}>{!!result?.inputSources?.length && <select className="form-input" aria-label="Input source" value={source} onChange={(event) => setSource(Number(event.target.value))}><option value={-1}>All connected inputs</option>{result.inputSources.map((item, index) => <option value={index} key={`${item.nodeId}-${item.outputIndex}-${index}`}>{item.nodeId} · output {item.outputIndex}</option>)}</select>}</DataPane></div>
-   <div className="editor-divider" role="separator" aria-orientation="vertical" aria-label="Resize input pane" tabIndex={0} onPointerDown={() => setDrag('left')} onKeyDown={(event) => { if (event.key.startsWith('Arrow')) setLeft(Math.max(20, Math.min(40, left + (event.key === 'ArrowRight' ? 1 : -1)))); }} />
-   <PropertyPanel node={node} descriptor={descriptor} nodeResult={result} onClose={onClose} onUpdate={onUpdate} />
-   <div className="editor-divider" role="separator" aria-orientation="vertical" aria-label="Resize output pane" tabIndex={0} onPointerDown={() => setDrag('right')} onKeyDown={(event) => { if (event.key.startsWith('Arrow')) setRight(Math.max(20, Math.min(40, right + (event.key === 'ArrowLeft' ? 1 : -1)))); }} />
-   <div className="editor-output"><DataPane title="Output" items={output ?? (result ? [] : undefined)} emptyText={running ? 'Waiting for this execution to finish…' : result?.status === 'skipped' ? 'This node was skipped' : 'No output items. Execute the node to see data.'}>
-    <div className="output-controls"><select className="form-input" aria-label="Output branch" value={currentPort} onChange={(event) => setPort(Number(event.target.value))}>{(result?.data?.length ? result.data : descriptor?.outputs ?? ['main']).map((_, index) => <option value={index} key={index}>{descriptor?.outputs?.[index] ?? `Output ${index}`} · {result?.data?.[index]?.length ?? 0} items</option>)}</select><Button size="sm" variant={pinned ? 'secondary' : 'ghost'} disabled={!pinned && !canPin} onClick={() => onPin(pinned ? undefined : result?.data)}><Pin className="w-4 h-4" />{pinned ? 'Unpin' : 'Pin JSON data'}</Button></div>
-    {result && <p className="execution-detail">{result.status} · {(result.executionTime / 1000000).toFixed(1)} ms</p>}
+   <div className="editor-input"><DataPane title={t("editor.input")} items={input}>{!!result?.inputSources?.length && <select className="form-input" aria-label={t("nodeEditor.inputSource")} value={source} onChange={(event) => setSource(Number(event.target.value))}><option value={-1}>{t("nodeEditor.allConnectedInputs")}</option>{result.inputSources.map((item, index) => <option value={index} key={`${item.nodeId}-${item.outputIndex}-${index}`}>{item.nodeId}{t("nodeEditor.output")}{item.outputIndex}</option>)}</select>}</DataPane></div>
+   <div className="editor-divider" role="separator" aria-orientation="vertical" aria-label={t("nodeEditor.resizeInputPane")} tabIndex={0} onPointerDown={() => setDrag('left')} onKeyDown={(event) => { if (event.key.startsWith('Arrow')) setLeft(Math.max(20, Math.min(40, left + (event.key === 'ArrowRight' ? 1 : -1)))); }} />
+   <PropertyPanel node={node} descriptor={resolvedDescriptor} nodeResult={result} onClose={onClose} onUpdate={onUpdate} onUpgradeSwitch={onUpgradeSwitch} onUndoSwitch={onUndoSwitch} />
+   <div className="editor-divider" role="separator" aria-orientation="vertical" aria-label={t("nodeEditor.resizeOutputPane")} tabIndex={0} onPointerDown={() => setDrag('right')} onKeyDown={(event) => { if (event.key.startsWith('Arrow')) setRight(Math.max(20, Math.min(40, right + (event.key === 'ArrowLeft' ? 1 : -1)))); }} />
+   <div className="editor-output"><DataPane title={t("editor.output")} unknownText="No output yet. Execute the node to see data." items={output ?? (result ? [] : undefined)} emptyText={running ? t("nodeEditor.waitingForThisExecutionToFinish") : result?.status === 'skipped' ? t("nodeEditor.thisNodeWasSkipped") : t("nodeEditor.noOutputItemsExecuteTheNodeToSeeData")}>
+    <div className="output-controls"><select className="form-input" aria-label={t("nodeEditor.outputBranch")} value={currentPort} onChange={(event) => setPort(Number(event.target.value))}>{(result?.data?.length ? result.data : resolvedDescriptor?.outputs ?? ['main']).map((_, index) => <option value={index} key={index}>{result?.outputNames?.[index] ?? (stale ? `Output ${index}` : resolvedDescriptor?.outputs?.[index]) ?? `Output ${index}`} · {result?.data?.[index]?.length ?? 0}{t("nodeEditor.items")}</option>)}</select><Button size="sm" variant={pinned ? 'secondary' : 'ghost'} disabled={!pinned && !canPin} onClick={() => onPin(pinned ? undefined : result?.data)}><Pin className="w-4 h-4" />{pinned ? t("nodeEditor.unpin") : t("nodeEditor.pinJsonData")}</Button></div>
+    {result && <p className="execution-detail">{result.status} · {(result.executionTime / 1000000).toFixed(1)}{t("nodeEditor.ms")}</p>}
     {result?.error && <p role="alert" className="editor-error">{result.error}</p>}
-    {!!result?.logs?.length && <details className="execution-logs" open><summary>Console logs ({result.logs.length})</summary><pre>{result.logs.slice(-500).join('\n')}</pre></details>}
+    {!!result?.logs?.length && <details className="execution-logs" open><summary>{t("nodeEditor.consoleLogs")}{result.logs.length})</summary><pre>{result.logs.slice(-500).join('\n')}</pre></details>}
    </DataPane></div>
   </div>
  </div></div>;

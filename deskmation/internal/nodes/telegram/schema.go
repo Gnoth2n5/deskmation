@@ -7,7 +7,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "botToken",
 		DisplayName: "Bot Token",
-		Type:        "string",
+		Type:        "password",
 		Default:     "",
 		Placeholder: "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ",
 		Description: "Telegram bot token from BotFather. A saved credential is recommended.",

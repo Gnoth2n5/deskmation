@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from './ui/Button';
 /**
  * deskmation/frontend/src/components/Sidebar.tsx
@@ -24,17 +25,17 @@ const CATEGORY_CONFIG: Record<
   { label: string; badgeText: string; badgeStyle: string }
 > = {
   trigger: {
-    label: 'Trigger Nodes',
+    label: t("sidebar.triggerNodes"),
     badgeText: 'Trigger',
     badgeStyle: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
   },
   action: {
-    label: 'Action Nodes',
+    label: t("sidebar.actionNodes"),
     badgeText: 'Action',
     badgeStyle: 'bg-sky-500/10 text-sky-400 border-sky-500/20',
   },
   logic: {
-    label: 'Logic Nodes',
+    label: t("sidebar.logicNodes"),
     badgeText: 'Logic',
     badgeStyle: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
   },
@@ -52,9 +53,7 @@ export const getCategoryBadge = (category: string) => {
     );
   }
   return (
-    <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-      Node
-    </span>
+    <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">{t("generic.node")}</span>
   );
 };
 
@@ -127,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (otherItems.length > 0) {
       groups.push({
         category: 'other',
-        label: 'OTHER NODES',
+        label: t("sidebar.otherNodes"),
         items: otherItems,
       });
     }
@@ -193,17 +192,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className={`w-full h-full bg-slate-950/80 backdrop-blur-md flex flex-col select-none border-slate-800 ${className}`}
       onKeyDown={handleKeyDown}
       tabIndex={0}
-      aria-label="Node Creator Catalog"
+      aria-label={t("sidebar.nodeCreatorCatalog")}
     >
       {/* Header */}
       <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-            Nodes Catalog
-          </h2>
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300">{t("sidebar.nodesCatalog")}</h2>
           <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-400">
-            {descriptors.length} available
-          </span>
+            {descriptors.length}{t("sidebar.available")}</span>
         </div>
         {onClose && (
           <Button
@@ -211,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             size="icon"
             type="button"
             onClick={onClose}
-            aria-label="Close catalog"
+            aria-label={t("sidebar.closeCatalog")}
           >
             <X className="w-4 h-4" />
           </Button>
@@ -227,8 +223,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search nodes (e.g. webhook, if)..."
-            aria-label="Search nodes catalog"
+            placeholder={t("sidebar.searchNodesEGWebhookIf")}
+            aria-label={t("sidebar.searchNodesCatalog")}
             className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-10 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition-colors"
           />
           {searchQuery && (
@@ -238,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="absolute right-1 top-1/2 -translate-y-1/2"
               type="button"
               onClick={() => setSearchQuery('')}
-              aria-label="Clear search query"
+              aria-label={t("sidebar.clearSearchQuery")}
             >
               <X className="w-3.5 h-3.5" />
             </Button>
@@ -247,30 +243,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Catalog List / Content Area */}
-      <div role="region" aria-label="Node catalog list" tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 space-y-4">
+      <div role="region" aria-label={t("sidebar.nodeCatalogList")} tabIndex={0} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3 space-y-4">
         {/* Loading State */}
         {descriptors.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center text-slate-500 gap-2">
             <Loader2 className="w-6 h-6 animate-spin text-sky-400" />
-            <p className="text-xs">Loading node catalog...</p>
+            <p className="text-xs">{t("sidebar.loadingNodeCatalog")}</p>
           </div>
         ) : filteredDescriptors.length === 0 ? (
           /* Empty State */
           <div className="flex flex-col items-center justify-center p-8 text-center gap-2 rounded-lg border border-dashed border-slate-800 bg-slate-900/30">
             <AlertCircle className="w-6 h-6 text-slate-500" />
-            <p className="text-xs font-semibold text-slate-300">No nodes found</p>
-            <p className="text-[11px] text-slate-500 max-w-[200px]">
-              No nodes matching &ldquo;{searchQuery}&rdquo;. Try another search term.
-            </p>
+            <p className="text-xs font-semibold text-slate-300">{t("sidebar.noNodesFound")}</p>
+            <p className="text-[11px] text-slate-500 max-w-[200px]">{t("sidebar.noNodesMatchingLdquo")}{searchQuery}{t("sidebar.rdquoTryAnotherSearchTerm")}</p>
             <Button
               variant="secondary"
               size="sm"
               className="mt-2"
               type="button"
               onClick={() => setSearchQuery('')}
-            >
-              Clear search
-            </Button>
+            >{t("sidebar.clearSearch")}</Button>
           </div>
         ) : (
           /* Grouped Categories */

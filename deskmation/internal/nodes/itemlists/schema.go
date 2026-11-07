@@ -134,3 +134,13 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	Properties[0].Options = append(Properties[0].Options, model.PropertyOption{Name: "Summarize", Value: "summarize"})
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "keepOtherFields", DisplayName: "Keep other fields when splitting", Type: "boolean", Default: false, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"splitOutItems"}}}},
+		model.PropertyDefinition{Name: "aggregateFields", DisplayName: "Fields to aggregate", Type: "string", Description: "Comma-separated paths. Leave empty to aggregate all fields.", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"concatenateItems"}}}},
+		model.PropertyDefinition{Name: "sortFields", DisplayName: "Sort fields", Type: "collection", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"sort"}}}, Properties: []model.PropertyDefinition{{Name: "field", DisplayName: "Field", Type: "string", Required: true}, {Name: "order", DisplayName: "Order", Type: "options", Default: "asc", Options: []model.PropertyOption{{Name: "Ascending", Value: "asc"}, {Name: "Descending", Value: "desc"}}}}},
+		model.PropertyDefinition{Name: "summaryField", DisplayName: "Field to summarize", Type: "string", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"summarize"}}}},
+		model.PropertyDefinition{Name: "aggregation", DisplayName: "Aggregation", Type: "options", Default: "count", Options: []model.PropertyOption{{Name: "Count", Value: "count"}, {Name: "Sum", Value: "sum"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"summarize"}}}},
+	)
+}

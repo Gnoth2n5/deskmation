@@ -64,7 +64,7 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 	}
 	type workResult struct {
 		index  int
-		result model.Item
+		result []model.Item
 		err    error
 	}
 
@@ -84,8 +84,20 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 				default:
 				}
 
-				resItem, err := n.executeSingle(ctx, execCtx, node, task.item, inputItems)
-				results <- workResult{index: task.index, result: resItem, err: err}
+				var items []model.Item
+				var err error
+				if paginate, _ := node.Parameters["paginate"].(bool); paginate {
+					var output [][]model.Item
+					output, err = n.executePaginated(ctx, execCtx, node, task.item, inputItems)
+					if len(output) > 0 {
+						items = output[0]
+					}
+				} else {
+					var item model.Item
+					item, err = n.executeSingle(ctx, execCtx, node, task.item, inputItems)
+					items = []model.Item{item}
+				}
+				results <- workResult{index: task.index, result: items, err: err}
 			}
 		}()
 	}
@@ -98,7 +110,7 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 	wg.Wait()
 	close(results)
 
-	outputList := make([]model.Item, len(inputItems))
+	outputList := make([][]model.Item, len(inputItems))
 	for res := range results {
 		if res.err != nil {
 			return nil, fmt.Errorf("Item #%d failed: %w", res.index, res.err)
@@ -106,7 +118,11 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 		outputList[res.index] = res.result
 	}
 
-	return [][]model.Item{outputList}, nil
+	items := []model.Item{}
+	for _, result := range outputList {
+		items = append(items, result...)
+	}
+	return [][]model.Item{items}, nil
 }
 
 // executeSingle thực hiện request đơn lẻ cho một item cụ thể
@@ -144,8 +160,14 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			}
 		}
 
+		if uploadPath == "" {
+			return model.Item{}, fmt.Errorf("Select a file or connect binary.data before uploading")
+		}
 		if uploadPath != "" {
 			fileData, err := os.ReadFile(uploadPath)
+			if err != nil {
+				return model.Item{}, fmt.Errorf("Upload file could not be read: %w", err)
+			}
 			if err == nil {
 				buf := &bytes.Buffer{}
 				mpw := multipart.NewWriter(buf)
@@ -317,6 +339,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			}
 		}
 
+		fileName = filepath.Base(fileName)
 		tempDir := model.GetBinaryTempDir()
 		savedPath := filepath.Join(tempDir, fmt.Sprintf("%d_%s", time.Now().UnixNano(), fileName))
 		destFile, err := os.Create(savedPath)

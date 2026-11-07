@@ -14,7 +14,8 @@ type NodeDescriptor struct {
 	Icon                 string                     `json:"icon"`
 	Outputs              []string                   `json:"outputs"`              // Tên các cổng ra, vd: ["main"] hoặc ["true", "false"]
 	SupportedCredentials []string                   `json:"supportedCredentials"` // Danh sách credential types hỗ trợ, vd: ["httpBearerAuth", "httpHeaderAuth"]
-	Properties           []model.PropertyDefinition `json:"properties"`           // Schema định nghĩa tham số cho Form động
+	DefaultVersion       int                        `json:"defaultVersion,omitempty"`
+	Properties           []model.PropertyDefinition `json:"properties"` // Schema định nghĩa tham số cho Form động
 }
 
 // NodeHandler interface bắt buộc cho mọi node trong Deskmation

@@ -12,6 +12,7 @@ import (
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
 	nodePkg "deskmation/internal/node"
+	"github.com/tiendc/go-deepcopy"
 )
 
 // Execute thực hiện các thao tác danh sách phần tử
@@ -27,17 +28,26 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		}
 
 		var outputItems []model.Item
+		keepFields, _ := node.Parameters["keepOtherFields"].(bool)
 		for _, item := range inputItems {
 			val := expr.ExtractField(item.JSON, field)
 			if arr, ok := val.([]interface{}); ok {
 				for _, elem := range arr {
-					if elemMap, ok := elem.(map[string]interface{}); ok {
-						outputItems = append(outputItems, model.Item{JSON: elemMap})
-					} else {
-						outputItems = append(outputItems, model.Item{
-							JSON: map[string]interface{}{"value": elem},
-						})
+					data := map[string]interface{}{}
+					if keepFields {
+						if err := deepcopy.Copy(&data, item.JSON); err != nil {
+							return nil, err
+						}
+						expr.DeleteField(data, field)
 					}
+					if object, ok := elem.(map[string]interface{}); ok {
+						for key, value := range object {
+							data[key] = value
+						}
+					} else {
+						data["value"] = elem
+					}
+					outputItems = append(outputItems, model.Item{JSON: data, Binary: item.Binary})
 				}
 			}
 		}
@@ -52,7 +62,17 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 		list := make([]interface{}, len(inputItems))
 		for i, item := range inputItems {
-			list[i] = item.JSON
+			fields, _ := node.Parameters["aggregateFields"].(string)
+			if fields == "" {
+				list[i] = item.JSON
+			} else {
+				data := map[string]interface{}{}
+				for _, key := range strings.Split(fields, ",") {
+					key = strings.TrimSpace(key)
+					data[key] = expr.ExtractField(item.JSON, key)
+				}
+				list[i] = data
+			}
 		}
 
 		outItem := model.Item{
@@ -70,24 +90,38 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 		items := slices.Clone(inputItems)
 
+		sortFields := []struct{ field, order string }{{sortField, sortOrder}}
+		if raw, ok := node.Parameters["sortFields"].([]interface{}); ok && len(raw) > 0 {
+			sortFields = nil
+			for _, value := range raw {
+				if row, ok := value.(map[string]interface{}); ok {
+					field, _ := row["field"].(string)
+					order, _ := row["order"].(string)
+					sortFields = append(sortFields, struct{ field, order string }{field, order})
+				}
+			}
+		}
 		sort.SliceStable(items, func(i, j int) bool {
-			vA := expr.ExtractField(items[i].JSON, sortField)
-			vB := expr.ExtractField(items[j].JSON, sortField)
-			if sortOrder == "desc" {
-				vA, vB = vB, vA
+			for _, field := range sortFields {
+				a, b := expr.ExtractField(items[i].JSON, field.field), expr.ExtractField(items[j].JSON, field.field)
+				if field.order == "desc" {
+					a, b = b, a
+				}
+				textA, textB := fmt.Sprint(a), fmt.Sprint(b)
+				numberA, errorA := strconv.ParseFloat(textA, 64)
+				numberB, errorB := strconv.ParseFloat(textB, 64)
+				if sortType == "number" || (sortType != "string" && errorA == nil && errorB == nil) {
+					if numberA == numberB {
+						continue
+					}
+					return numberA < numberB
+				}
+				if textA == textB {
+					continue
+				}
+				return textA < textB
 			}
-
-			fA, errA := strconv.ParseFloat(fmt.Sprintf("%v", vA), 64)
-			fB, errB := strconv.ParseFloat(fmt.Sprintf("%v", vB), 64)
-
-			var less bool
-			if sortType == "number" || (sortType != "string" && errA == nil && errB == nil) {
-				less = fA < fB
-			} else {
-				less = fmt.Sprintf("%v", vA) < fmt.Sprintf("%v", vB)
-			}
-
-			return less
+			return false
 		})
 
 		return [][]model.Item{items}, nil
@@ -119,7 +153,13 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		for _, item := range inputItems {
 			var key string
 			if compareField != "" {
-				key = fmt.Sprintf("%v", expr.ExtractField(item.JSON, compareField))
+				fields := strings.Split(compareField, ",")
+				values := make([]interface{}, len(fields))
+				for i, field := range fields {
+					values[i] = expr.ExtractField(item.JSON, strings.TrimSpace(field))
+				}
+				data, _ := json.Marshal(values)
+				key = string(data)
 			} else {
 				dataBytes, _ := json.Marshal(item.JSON)
 				key = string(dataBytes)
@@ -133,6 +173,21 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 		return [][]model.Item{outputItems}, nil
 
+	case "summarize":
+		field, _ := node.Parameters["summaryField"].(string)
+		operation, _ := node.Parameters["aggregation"].(string)
+		value := float64(len(inputItems))
+		if operation == "sum" {
+			value = 0
+			for _, item := range inputItems {
+				number, err := strconv.ParseFloat(fmt.Sprint(expr.ExtractField(item.JSON, field)), 64)
+				if err != nil {
+					return nil, fmt.Errorf("Summary field must contain numbers")
+				}
+				value += number
+			}
+		}
+		return [][]model.Item{{{JSON: map[string]interface{}{"value": value, "count": len(inputItems)}}}}, nil
 	default:
 		return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 	}

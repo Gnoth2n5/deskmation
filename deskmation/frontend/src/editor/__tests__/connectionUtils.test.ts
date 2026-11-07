@@ -166,7 +166,7 @@ describe('connectionUtils Unit & Round-Trip Test Suite (F0.5)', () => {
       ]);
 
       // 2. Deserialize
-      const roundTripEdges = deserializeConnections(serialized);
+      const roundTripEdges = deserializeConnections(serialized, [{ id: ifNodeId, name: 'If', type: 'deskmation.if', typeVersion: 1, position: { x: 0, y: 0 }, parameters: {} }]);
       expect(roundTripEdges).toHaveLength(2);
 
       const trueEdge = roundTripEdges.find((e) => e.target === 'node_true_branch');
@@ -249,7 +249,7 @@ describe('connectionUtils Unit & Round-Trip Test Suite (F0.5)', () => {
     });
 
     it('returns proper stroke colors via getEdgeStrokeColor', () => {
-      expect(getEdgeStrokeColor(1)).toBe('#f43f5e'); // False branch
+      expect(getEdgeStrokeColor(1, 'deskmation.if')).toBe('#f43f5e'); // False branch
       expect(getEdgeStrokeColor(0)).toBe('#38bdf8'); // True/Main branch
       expect(getEdgeStrokeColor(2)).toBe('#38bdf8');
       expect(getEdgeStrokeColor(4)).toBe('#38bdf8');

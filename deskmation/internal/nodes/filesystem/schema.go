@@ -58,3 +58,10 @@ var Properties = []model.PropertyDefinition{
 		},
 	},
 }
+
+func init() {
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "executeMode", DisplayName: "Execution mode", Type: "options", Default: "once", Options: []model.PropertyOption{{Name: "First input item", Value: "once"}, {Name: "Each input item", Value: "eachItem"}}},
+		model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"writeBinary"}}}},
+	)
+}

@@ -10,6 +10,7 @@ import (
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"deskmation/internal/nodes"
+	"github.com/tiendc/go-deepcopy"
 )
 
 type CredentialResolver interface {
@@ -30,6 +31,8 @@ type RunOptions struct {
 	TriggerData  []model.Item
 	Manual       bool
 	OnNode       func(model.NodeExecutionResult)
+	SeedOutputs  map[string][][]model.Item
+	InputSources []model.InputSource
 }
 
 type inputLink struct {
@@ -142,12 +145,18 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	}
 	execCtx := model.NewExecutionContext(wf)
 	execCtx.TriggerData = options.TriggerData
+	for id, output := range options.SeedOutputs {
+		if _, exists := g.nodes[id]; !exists {
+			return fail(fmt.Errorf("Cached output refers to a missing node"))
+		}
+		execCtx.SetNodeOutput(id, output)
+	}
 	if options.NodeID != "" && !options.PreviousOnly {
 		current, exists := g.nodes[options.NodeID]
 		if !exists {
 			return fail(fmt.Errorf("The selected node does not exist"))
 		}
-		res := e.executeNode(ctx, execCtx, current, options.InputData, nil, options)
+		res := e.executeNode(ctx, execCtx, current, options.InputData, options.InputSources, options)
 		result.NodeResults[current.ID] = res
 		result.Status = res.Status
 		if res.Status == "skipped" {
@@ -286,19 +295,32 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 		}
 	}
 	start := time.Now()
-	if current.ExecuteOnce && len(input) > 1 {
-		input = input[:1]
+	descriptorHandler, _ := e.registry.Get(current.Type)
+	result.OutputNames = descriptorHandler.Descriptor().Outputs
+	if current.Type == "deskmation.switch" && current.TypeVersion >= 2 {
+		result.OutputNames = []string{}
+		rules, _ := current.Parameters["rules"].([]interface{})
+		for i, raw := range rules {
+			label := fmt.Sprintf("Output %d", i)
+			if row, ok := raw.(map[string]interface{}); ok {
+				if name, ok := row["label"].(string); ok && name != "" {
+					label = name
+				}
+			}
+			result.OutputNames = append(result.OutputNames, label)
+		}
+		result.OutputNames = append(result.OutputNames, "fallback")
 	}
-	raw, err := json.Marshal(input)
+
+	err := deepcopy.Copy(&result.InputData, input)
 	if err == nil {
-		err = json.Unmarshal(raw, &result.InputData)
+		err = deepcopy.Copy(&result.InputSources, sources)
 	}
+	var executionInput []model.Item
 	if err == nil {
-		err = json.Unmarshal(raw, &input)
+		err = deepcopy.Copy(&executionInput, input)
 	}
-	if sourceJSON, sourceErr := json.Marshal(sources); sourceErr == nil {
-		_ = json.Unmarshal(sourceJSON, &result.InputSources)
-	}
+	input = executionInput
 	if result.InputData == nil {
 		result.InputData = []model.Item{}
 	}
@@ -307,6 +329,9 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 		result.Error = "Input data is not valid JSON"
 		notify()
 		return result
+	}
+	if current.ExecuteOnce && len(input) > 1 {
+		input = input[:1]
 	}
 	if current.Disabled {
 		result.Status = "skipped"
@@ -383,6 +408,12 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 					}
 				}
 			}
+		}
+	}
+	if err == nil {
+		if _, outputErr := json.Marshal(result.Data); outputErr != nil {
+			err = fmt.Errorf("Output data is not valid JSON: %w", outputErr)
+			result.Data = nil
 		}
 	}
 	result.ExecutionTime = time.Since(start)

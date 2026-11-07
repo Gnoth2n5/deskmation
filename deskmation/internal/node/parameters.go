@@ -55,6 +55,10 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 			continue
 		}
 		value := values[property.Name]
+  if text, ok := value.(string); ok {
+   if property.Type == "boolean" && (text == "true" || text == "false") { value = text == "true"; values[property.Name] = value }
+   if property.Type == "number" { if number, err := strconv.ParseFloat(text, 64); err == nil { value = number; values[property.Name] = value } }
+  }
 		credentialField := false
 		if hasCredential {
 			switch property.Name {

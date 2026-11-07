@@ -61,7 +61,7 @@ wails dev
 Hệ thống đã có sẵn fallback dữ liệu giả lập để phát triển giao diện nhanh trên trình duyệt:
 ```bash
 cd deskmation/frontend
-npm run dev
+pnpm dev
 ```
 
 ### 3. Đóng gói file chạy cho Windows (.exe) và xuất ra D:\App\Build

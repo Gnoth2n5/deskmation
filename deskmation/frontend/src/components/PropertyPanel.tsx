@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import React, { useEffect, useState } from 'react';
 import { Key, Plus, Save } from 'lucide-react';
 import type { CredentialSummary, NodeDescriptor, NodeExecutionResult, WorkflowNode } from '../types/workflow';
@@ -12,49 +13,52 @@ interface PropertyPanelProps {
  nodeResult?: NodeExecutionResult;
  onClose: () => void;
  onUpdate: (node: WorkflowNode) => void;
+ onUpgradeSwitch?: () => void;
+ onUndoSwitch?: () => void;
 }
 
-function NodeConfiguration({ node, descriptor, onUpdate }: Omit<PropertyPanelProps, 'node'> & { node: WorkflowNode }) {
+function NodeConfiguration({ node, descriptor, onUpdate, onUpgradeSwitch, onUndoSwitch }: Omit<PropertyPanelProps, 'node'> & { node: WorkflowNode }) {
  const [tab, setTab] = useState<'parameters' | 'settings'>('parameters');
  const [credentials, setCredentials] = useState<CredentialSummary[]>([]);
  const [creatingCredential, setCreatingCredential] = useState(false);
  const [credentialError, setCredentialError] = useState('');
  const loadCredentials = async () => {
   try { setCredentials(await window.go?.main?.App?.ListCredentials() ?? []); }
-  catch { setCredentialError('Credentials could not be loaded. Try again.'); }
+  catch { setCredentialError(t("propertyPanel.credentialsCouldNotBeLoadedTryAgain")); }
  };
  useEffect(() => { void loadCredentials(); }, []);
  const parameters = getDefaultParameters(descriptor?.properties ?? [], node.parameters);
  const update = (patch: Partial<WorkflowNode>) => onUpdate({ ...node, ...patch });
  return <div className="node-configuration">
-  <nav className="editor-tabs" aria-label="Node configuration tabs">
-   <Button variant={tab === 'parameters' ? 'secondary' : 'ghost'} size="sm" aria-pressed={tab === 'parameters'} onClick={() => setTab('parameters')}>Parameters</Button>
-   <Button variant={tab === 'settings' ? 'secondary' : 'ghost'} size="sm" aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>Settings</Button>
+  <nav className="editor-tabs" aria-label={t("propertyPanel.nodeConfigurationTabs")}>
+   <Button variant={tab === 'parameters' ? 'secondary' : 'ghost'} size="sm" aria-pressed={tab === 'parameters'} onClick={() => setTab('parameters')}>{t("editor.parameters")}</Button>
+   <Button variant={tab === 'settings' ? 'secondary' : 'ghost'} size="sm" aria-pressed={tab === 'settings'} onClick={() => setTab('settings')}>{t("generic.settings")}</Button>
   </nav>
   <div className="configuration-scroll custom-scrollbar">
-   <div className="form-field"><label htmlFor={`node-name-${node.id}`}>Node name</label><input id={`node-name-${node.id}`} className="form-input" value={node.name} onChange={(event) => update({ name: event.target.value })} /></div>
+   <div className="form-field"><label htmlFor={`node-name-${node.id}`}>{t("propertyPanel.nodeName")}</label><input id={`node-name-${node.id}`} className="form-input" value={node.name} onChange={(event) => update({ name: event.target.value })} /></div>
    {tab === 'parameters' ? <>
+    {node.type === 'deskmation.switch' && <section className="form-help">{node.typeVersion < 2 && <Button size="sm" variant="secondary" onClick={onUpgradeSwitch}>Enable dynamic outputs</Button>}{onUndoSwitch && <Button size="sm" variant="ghost" onClick={onUndoSwitch}>Undo branching change</Button>}</section>}
     {descriptor?.description && <p className="form-help">{descriptor.description}</p>}
     {!!descriptor?.supportedCredentials?.length && <section className="form-credentials">
-     <div className="form-row-heading"><span><Key className="inline w-4 h-4" /> Credentials</span><Button variant="ghost" size="sm" onClick={() => setCreatingCredential(true)}><Plus className="w-4 h-4" />Create credential</Button></div>
-     {descriptor.supportedCredentials.map((type) => <div className="form-field" key={type}><label htmlFor={`credential-${type}`}>{type.replace(/Auth$|Webhook$|Api$/g, '')}</label><select id={`credential-${type}`} className="form-input" value={node.credentials?.[type] ?? ''} onChange={(event) => update({ credentials: { ...node.credentials, [type]: event.target.value } })}><option value="">No credential</option>{credentials.filter((credential) => credential.type === type).map((credential) => <option value={credential.id} key={credential.id}>{credential.name}</option>)}</select></div>)}
+     <div className="form-row-heading"><span><Key className="inline w-4 h-4" />{t("propertyPanel.credentials")}</span><Button variant="ghost" size="sm" onClick={() => setCreatingCredential(true)}><Plus className="w-4 h-4" />{t("credentials.create")}</Button></div>
+     {descriptor.supportedCredentials.map((type) => <div className="form-field" key={type}><label htmlFor={`credential-${type}`}>{type.replace(/Auth$|Webhook$|Api$/g, '')}</label><select id={`credential-${type}`} className="form-input" value={node.credentials?.[type] ?? ''} onChange={(event) => update({ credentials: { ...node.credentials, [type]: event.target.value } })}><option value="">{t("credentials.none")}</option>{credentials.filter((credential) => credential.type === type).map((credential) => <option value={credential.id} key={credential.id}>{credential.name}</option>)}</select></div>)}
      {credentialError && <p role="alert" className="editor-error">{credentialError}</p>}
     </section>}
     <DynamicForm properties={descriptor?.properties ?? []} values={parameters} onChange={(key, value) => update({ parameters: { ...parameters, [key]: value } })} />
    </> : <DynamicForm properties={[
-    { name: 'disabled', displayName: 'Disable node', type: 'boolean' },
-    { name: 'executeOnce', displayName: 'Execute once', type: 'boolean', description: 'Use only the first input item' },
-    { name: 'retryOnFail', displayName: 'Retry on failure', type: 'boolean' },
-    { name: 'maxTries', displayName: 'Maximum attempts', type: 'number', default: 3, min: 1, max: 10, displayOptions: { show: { retryOnFail: [true] } } },
-    { name: 'waitBetweenTries', displayName: 'Retry delay (ms)', type: 'number', default: 1000, min: 0, max: 60000, displayOptions: { show: { retryOnFail: [true] } } },
-    { name: 'onError', displayName: 'On error', type: 'options', default: 'stop', options: [{ name: 'Stop workflow', value: 'stop' }, { name: 'Continue with error data', value: 'continue' }] },
+    { name: 'disabled', displayName: t("propertyPanel.disableNode"), type: 'boolean' },
+    { name: 'executeOnce', displayName: t("propertyPanel.executeOnce"), type: 'boolean', description: t("propertyPanel.useOnlyTheFirstInputItem") },
+    { name: 'retryOnFail', displayName: t("propertyPanel.retryOnFailure"), type: 'boolean' },
+    { name: 'maxTries', displayName: t("propertyPanel.maximumAttempts"), type: 'number', default: 3, min: 1, max: 10, displayOptions: { show: { retryOnFail: [true] } } },
+    { name: 'waitBetweenTries', displayName: t("propertyPanel.retryDelayMs"), type: 'number', default: 1000, min: 0, max: 60000, displayOptions: { show: { retryOnFail: [true] } } },
+    { name: 'onError', displayName: t("propertyPanel.onError"), type: 'options', default: 'stop', options: [{ name: t("propertyPanel.stopWorkflow"), value: 'stop' }, { name: t("propertyPanel.continueWithErrorData"), value: 'continue' }] },
    ]} values={{ disabled: node.disabled, executeOnce: node.executeOnce, retryOnFail: node.retryOnFail, maxTries: node.maxTries, waitBetweenTries: node.waitBetweenTries, onError: node.onError }} onChange={(key, value) => {
     if (key === 'disabled' || key === 'executeOnce' || key === 'retryOnFail') update({ [key]: value === true });
     else if ((key === 'maxTries' || key === 'waitBetweenTries') && typeof value === 'number') update({ [key]: value });
     else if (key === 'onError' && typeof value === 'string') update({ onError: value });
    }} />}
   </div>
-  <p className="configuration-footer"><Save className="w-4 h-4" />Changes stay in this workflow. Save workflow to store them.</p>
+  <p className="configuration-footer"><Save className="w-4 h-4" />{t("propertyPanel.changesStayInThisWorkflowSaveWorkflowToStore")}</p>
   <CredentialsModal isOpen={creatingCredential} onClose={() => setCreatingCredential(false)} onCredentialsChange={() => { void loadCredentials(); }} />
  </div>;
 }

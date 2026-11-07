@@ -111,3 +111,15 @@ func TestEditorPinsApplyOnlyToManualRuns(t *testing.T) {
 		t.Fatal("pins must affect only manual execution")
 	}
 }
+
+func TestEditorSnapshotsKeepIntegerPrecision(t *testing.T) {
+	probe := &recordingNode{inputs: map[string][]model.Item{}}
+	node.Register(probe)
+	value := int64(9007199254740993)
+	wf := editorWorkflow()
+	wf.Nodes[0].Parameters["value"] = value
+	result, err := NewEngine(node.DefaultRegistry()).Execute(context.Background(), wf)
+	if err != nil || result.NodeResults["short"].InputData[0].JSON["value"] != value {
+		t.Fatalf("input precision changed: %+v, %v", result, err)
+	}
+}

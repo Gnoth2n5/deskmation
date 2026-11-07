@@ -2,18 +2,20 @@ package filesystem
 
 import (
 	"context"
+	"deskmation/internal/node"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
 
-func copyFile(src, dst string) (int64, error) {
+func copyFile(ctx context.Context, src, dst string) (int64, error) {
 	srcFile, err := os.Open(src)
 	if err != nil {
 		return 0, fmt.Errorf("Filesystem operation failed: %s %w", src, err)
@@ -31,29 +33,26 @@ func copyFile(src, dst string) (int64, error) {
 		return 0, fmt.Errorf("Filesystem operation failed: %w", err)
 	}
 
-	dstFile, err := os.Create(dst)
-	if err != nil {
-		return 0, fmt.Errorf("Filesystem operation failed: %s %w", dst, err)
-	}
-	written, copyErr := io.Copy(dstFile, srcFile)
-	closeErr := dstFile.Close()
-	if copyErr != nil {
-		return written, copyErr
-	}
-	return written, closeErr
+	var written int64
+	err = node.WriteFile(ctx, dst, sourceInfo.Mode().Perm(), func(writer io.Writer) error {
+		var copyErr error
+		written, copyErr = node.CopyContext(ctx, writer, srcFile)
+		return copyErr
+	})
+	return written, err
 }
 
 // Execute thực hiện các thao tác tệp tin Text, Binary và Thư mục
-func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+func (n *FileSystemNode) executeOne(ctx context.Context, execCtx *model.ExecutionContext, current *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	var currentItem model.Item
 	if len(inputItems) > 0 {
 		currentItem = inputItems[0]
 	}
 
-	operation, _ := node.Parameters["operation"].(string)
-	filePath, _ := node.Parameters["filePath"].(string)
-	destPath, _ := node.Parameters["destinationPath"].(string)
-	content, _ := node.Parameters["content"].(string)
+	operation, _ := current.Parameters["operation"].(string)
+	filePath, _ := current.Parameters["filePath"].(string)
+	destPath, _ := current.Parameters["destinationPath"].(string)
+	content, _ := current.Parameters["content"].(string)
 
 	filePath, _ = expr.EvaluateString(filePath, currentItem, inputItems, execCtx)
 	destPath, _ = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
@@ -63,6 +62,10 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 		return nil, fmt.Errorf("filePath is required")
 	}
 
+	binaryProperty, _ := current.Parameters["binaryProperty"].(string)
+	if binaryProperty == "" {
+		binaryProperty = "data"
+	}
 	var outputItems []model.Item
 
 	switch operation {
@@ -129,7 +132,10 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 			return nil, fmt.Errorf("Filesystem operation failed: %s %w", dir, err)
 		}
 
-		if err := os.WriteFile(filePath, []byte(content), 0644); err != nil {
+		if err := node.WriteFile(ctx, filePath, 0644, func(writer io.Writer) error {
+			_, err := node.CopyContext(ctx, writer, strings.NewReader(content))
+			return err
+		}); err != nil {
 			return nil, fmt.Errorf("Filesystem operation failed: %s %w", filePath, err)
 		}
 
@@ -143,12 +149,12 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 		})
 
 	case "writeBinary":
-		binData, ok := currentItem.Binary["data"]
+		binData, ok := currentItem.Binary[binaryProperty]
 		if !ok || binData.FilePath == "" {
 			return nil, fmt.Errorf("Input has no binary.data file to write")
 		}
 
-		written, err := copyFile(binData.FilePath, filePath)
+		written, err := copyFile(ctx, binData.FilePath, filePath)
 		if err != nil {
 			return nil, fmt.Errorf("Filesystem operation failed: %w", err)
 		}
@@ -214,7 +220,7 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 			return nil, fmt.Errorf("destinationPath is required")
 		}
 
-		written, err := copyFile(filePath, destPath)
+		written, err := copyFile(ctx, filePath, destPath)
 		if err != nil {
 			return nil, fmt.Errorf("Filesystem operation failed: %w", err)
 		}
@@ -245,4 +251,25 @@ func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionCo
 	}
 
 	return [][]model.Item{outputItems}, nil
+}
+
+func (n *FileSystemNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, current *model.Node, input []model.Item) ([][]model.Item, error) {
+	mode, _ := current.Parameters["executeMode"].(string)
+	if mode != "eachItem" || len(input) < 2 {
+		return n.executeOne(ctx, execCtx, current, input)
+	}
+	output := []model.Item{}
+	for _, item := range input {
+		if err := ctx.Err(); err != nil {
+			return [][]model.Item{output}, err
+		}
+		result, err := n.executeOne(ctx, execCtx, current, []model.Item{item})
+		if err != nil {
+			return [][]model.Item{output}, err
+		}
+		if len(result) > 0 {
+			output = append(output, result[0]...)
+		}
+	}
+	return [][]model.Item{output}, nil
 }

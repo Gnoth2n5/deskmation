@@ -14,9 +14,11 @@ import (
 
 // ConditionRule định nghĩa một quy tắc so sánh điều kiện
 type ConditionRule struct {
-	Field     string
-	Operation string
-	Value     string
+	Field      string
+	Operation  string
+	Value      interface{}
+	DataType   string
+	IgnoreCase bool
 }
 
 // ExtractRules trích xuất danh sách rules từ parameters của node
@@ -27,18 +29,20 @@ func ExtractRules(params map[string]interface{}) []ConditionRule {
 			if cMap, ok := cRaw.(map[string]interface{}); ok {
 				f, _ := cMap["field"].(string)
 				op, _ := cMap["operation"].(string)
-				v, _ := cMap["value"].(string)
+				v := cMap["value"]
+				kind, _ := cMap["type"].(string)
+				ignoreCase, _ := cMap["ignoreCase"].(bool)
 				if op == "" {
 					op = "equals"
 				}
-				rules = append(rules, ConditionRule{Field: f, Operation: op, Value: v})
+				rules = append(rules, ConditionRule{Field: f, Operation: op, Value: v, DataType: kind, IgnoreCase: ignoreCase})
 			}
 		}
 	}
 	if len(rules) == 0 {
 		field, _ := params["field"].(string)
 		operation, _ := params["operation"].(string)
-		val, _ := params["value"].(string)
+		val := params["value"]
 		if operation == "" {
 			operation = "equals"
 		}
@@ -61,11 +65,14 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 	itemsToEval := inputItems
 	if len(itemsToEval) == 0 {
-		itemsToEval = []model.Item{{JSON: make(map[string]interface{})}}
+		return [][]model.Item{{}, {}}, nil
 	}
 
 	for _, item := range itemsToEval {
-		matched := EvaluateRules(item, inputItems, execCtx, rules, combinator)
+		matched, err := EvaluateRules(item, inputItems, execCtx, rules, combinator)
+		if err != nil {
+			return nil, err
+		}
 		if matched {
 			trueItems = append(trueItems, item)
 		} else {
@@ -77,31 +84,20 @@ func (n *IfConditionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 }
 
 // EvaluateRules đánh giá danh sách rules trên một item
-func EvaluateRules(item model.Item, allItems []model.Item, execCtx *model.ExecutionContext, rules []ConditionRule, combinator string) bool {
-	if len(rules) == 0 {
-		return true
-	}
-
+func EvaluateRules(item model.Item, allItems []model.Item, execCtx *model.ExecutionContext, rules []ConditionRule, combinator string) (bool, error) {
 	for _, rule := range rules {
-		expectedVal := rule.Value
-		if evalV, err := expr.EvaluateString(expectedVal, item, allItems, execCtx); err == nil {
-			expectedVal = evalV
+		matched, err := EvaluateCondition(item, allItems, execCtx, rule)
+		if err != nil {
+			return false, err
 		}
-
-		matched := EvaluateSingle(item.JSON, rule.Field, rule.Operation, expectedVal)
-
 		if combinator == "or" && matched {
-			return true
+			return true, nil
 		}
 		if combinator == "and" && !matched {
-			return false
+			return false, nil
 		}
 	}
-
-	if combinator == "or" {
-		return false
-	}
-	return true
+	return combinator != "or", nil
 }
 
 // EvaluateSingle kiểm tra một trường dữ liệu theo phép toán cụ thể

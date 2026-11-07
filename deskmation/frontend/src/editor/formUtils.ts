@@ -4,6 +4,11 @@ import type { PropertyDefinition } from '../types/workflow';
 export function getDefaultParameters(properties: PropertyDefinition[], saved: Record<string, unknown> = {}) {
 	const values = { ...saved };
 	for (const property of properties) {
+		const value = values[property.name];
+		if (property.type === 'boolean' && (value === 'true' || value === 'false')) values[property.name] = value === 'true';
+		if (property.type === 'number' && typeof value === 'string' && value.trim() && Number.isFinite(Number(value))) values[property.name] = Number(value);
+	}
+	for (const property of properties) {
 		if (values[property.name] !== undefined) continue;
 		const children = property.properties ?? [];
 		if (property.type === 'collection' && children.some((child) => saved[child.name] !== undefined)) {

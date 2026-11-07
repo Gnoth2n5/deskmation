@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from './ui/Button';
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -16,8 +17,8 @@ interface FixedCollectionProps {
 }
 
 export const FixedCollection: React.FC<FixedCollectionProps> = ({
-  placeholderName = 'Header Name',
-  placeholderValue = 'Value (hỗ trợ {{ $json }})',
+  placeholderName = t("fixedCollection.headerName"),
+  placeholderValue = t("fixedCollection.valueOrJsonValue"),
   values = [],
   onChange,
 }) => {
@@ -61,10 +62,10 @@ export const FixedCollection: React.FC<FixedCollectionProps> = ({
             <Button
               variant="danger"
               size="icon"
-              aria-label={`Delete row ${index + 1}`}
+              aria-label={t("fixedCollection.deleteRow", { p0: index + 1 })}
               type="button"
               onClick={() => handleRemove(index)}
-              title="Xóa dòng"
+              title={t("fixedCollection.deleteRow2")}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
@@ -74,7 +75,7 @@ export const FixedCollection: React.FC<FixedCollectionProps> = ({
 
       <Button variant="secondary" size="sm" className="mt-0.5" type="button" onClick={handleAdd}>
         <Plus className="w-3.5 h-3.5" />
-        <span>Thêm dòng mới (Key - Value)</span>
+        <span>{t("fixedCollection.addRow")}</span>
       </Button>
     </div>
   );

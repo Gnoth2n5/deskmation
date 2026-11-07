@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { Button } from './ui/Button';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -129,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({
 			setSaved(revisionRef.current === revision);
 			savedTimer.current = setTimeout(() => setSaved(false), 2000);
 		} catch {
-			setError("The workflow couldn't be saved. Check local storage and try Save again.");
+			setError(t("header.theWorkflowCouldnTBeSavedCheckLocalStorage"));
 		} finally {
 			savingRef.current = false;
 			setSaving(false);
@@ -178,18 +179,18 @@ export const Header: React.FC<HeaderProps> = ({
 							"The workflow couldn't be saved. Try Save again before leaving the editor.",
 						)
 					}
-					aria-label="Back to workflows"
-					title="Back to workflows"
+					aria-label={t("header.backToWorkflows")}
+					title={t("header.backToWorkflows")}
 				>
 					<ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-					<span>Workflows</span>
+					<span>{t("header.workflows")}</span>
 				</Button>
 			)}
 			<input
 				ref={nameRef}
 				type="text"
 				value={workflowName}
-				aria-label="Workflow name"
+				aria-label={t("header.workflowName")}
 				title={workflowName}
 				onChange={(event) => onNameChange(event.target.value)}
 				onBlur={() => {
@@ -202,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
 				size="sm"
 				type="button"
 				role="switch"
-				aria-label="Activate workflow"
+				aria-label={t("header.activateWorkflow")}
 				aria-checked={isActive}
 				disabled={saving || isPersisting}
 				onClick={() =>
@@ -211,13 +212,13 @@ export const Header: React.FC<HeaderProps> = ({
 						"The active status couldn't be saved. Check local storage and try again.",
 					)
 				}
-				title={isActive ? 'Deactivate background triggers' : 'Activate background triggers'}
+				title={isActive ? t("header.deactivateBackgroundTriggers") : t("header.activateBackgroundTriggers")}
 			>
 				<span
 					aria-hidden="true"
 					className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400' : 'bg-slate-600'}`}
 				/>
-				<span>{isActive ? 'Active' : 'Inactive'}</span>
+				<span>{isActive ? t("header.active") : t("header.inactive")}</span>
 			</Button>
 			<div className="shrink-0 flex items-center gap-2">
 				<input
@@ -225,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
 					ref={fileInputRef}
 					onChange={handleFileChange}
 					accept=".json,application/json"
-					aria-label="Import workflow JSON file"
+					aria-label={t("header.importWorkflowJsonFile")}
 					className="hidden"
 				/>
 				<Button
@@ -235,14 +236,14 @@ export const Header: React.FC<HeaderProps> = ({
 					type="button"
 					onClick={() => void handleSave()}
 					disabled={saving || isPersisting}
-					aria-label="Save workflow"
+					aria-label={t("header.saveWorkflow")}
 				>
 					{saved ? (
 						<Check className="w-3.5 h-3.5" aria-hidden="true" />
 					) : (
 						<Save className="w-3.5 h-3.5" aria-hidden="true" />
 					)}
-					<span aria-live="polite">{saving ? 'Saving…' : saved ? 'Saved' : 'Save'}</span>
+					<span aria-live="polite">{saving ? t("header.saving") : saved ? t("header.saved") : t("header.save")}</span>
 				</Button>
 				{isRunning ? (
 					<Button
@@ -253,10 +254,10 @@ export const Header: React.FC<HeaderProps> = ({
 							onCancelRun &&
 							void runAction(onCancelRun, "The workflow couldn't be stopped. Try Stop again.")
 						}
-						aria-label="Stop workflow"
+						aria-label={t("header.stopWorkflow")}
 					>
 						<Square className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-						<span>Stop workflow</span>
+						<span>{t("header.stopWorkflow")}</span>
 					</Button>
 				) : (
 					<Button
@@ -269,10 +270,10 @@ export const Header: React.FC<HeaderProps> = ({
 								"The workflow couldn't be tested. Check the connection and try again.",
 							)
 						}
-						aria-label="Test workflow"
+						aria-label={t("header.testWorkflow")}
 					>
 						<Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-						<span>Test workflow</span>
+						<span>{t("header.testWorkflow")}</span>
 					</Button>
 				)}
 				<div ref={menuContainerRef} className="relative">
@@ -281,8 +282,8 @@ export const Header: React.FC<HeaderProps> = ({
 						size="icon"
 						ref={menuButtonRef}
 						type="button"
-						aria-label="Workflow menu"
-						title="Workflow menu"
+						aria-label={t("header.workflowMenu")}
+						title={t("header.workflowMenu")}
 						aria-haspopup="menu"
 						aria-expanded={menuOpen}
 						aria-controls={menuOpen ? menuId : undefined}
@@ -305,7 +306,7 @@ export const Header: React.FC<HeaderProps> = ({
 							ref={menuRef}
 							id={menuId}
 							role="menu"
-							aria-label="Workflow actions"
+							aria-label={t("header.workflowActions")}
 							onKeyDown={handleMenuKeyDown}
 							className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-slate-700 bg-slate-900 p-1 shadow-xl"
 						>
@@ -319,9 +320,7 @@ export const Header: React.FC<HeaderProps> = ({
 								disabled={isRunning || saving || isPersisting}
 								onClick={() => selectMenuItem(() => fileInputRef.current?.click())}
 							>
-								<Upload className="w-3.5 h-3.5" aria-hidden="true" />
-								Import workflow JSON
-							</Button>
+								<Upload className="w-3.5 h-3.5" aria-hidden="true" />{t("header.importWorkflowJson")}</Button>
 							<Button
 								variant="ghost"
 								size="sm"
@@ -339,9 +338,7 @@ export const Header: React.FC<HeaderProps> = ({
 									)
 								}
 							>
-								<Download className="w-3.5 h-3.5" aria-hidden="true" />
-								Export workflow JSON
-							</Button>
+								<Download className="w-3.5 h-3.5" aria-hidden="true" />{t("header.exportWorkflowJson")}</Button>
 							<Button
 								variant="ghost"
 								size="sm"
@@ -356,9 +353,7 @@ export const Header: React.FC<HeaderProps> = ({
 									})
 								}
 							>
-								<Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-								Rename workflow
-							</Button>
+								<Pencil className="w-3.5 h-3.5" aria-hidden="true" />{t("header.renameWorkflow")}</Button>
 							<Button
 								variant="ghost"
 								size="sm"
@@ -377,9 +372,7 @@ export const Header: React.FC<HeaderProps> = ({
 									)
 								}
 							>
-								<Copy className="w-3.5 h-3.5" aria-hidden="true" />
-								Duplicate workflow
-							</Button>
+								<Copy className="w-3.5 h-3.5" aria-hidden="true" />{t("header.duplicateWorkflow")}</Button>
 						</div>
 					)}
 				</div>
@@ -394,11 +387,9 @@ export const Header: React.FC<HeaderProps> = ({
 						variant="ghost"
 						size="sm"
 						type="button"
-						aria-label="Dismiss error"
+						aria-label={t("header.dismissError")}
 						onClick={() => setError('')}
-					>
-						Close
-					</Button>
+					>{t("header.close")}</Button>
 				</div>
 			)}
 		</header>

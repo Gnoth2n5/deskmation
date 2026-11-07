@@ -42,9 +42,9 @@ func IsQuery(query string) bool {
 }
 
 // ExecuteQueryOrExec executes a SQL statement against db, returning items
-func ExecuteQueryOrExec(ctx context.Context, db *sql.DB, query string) ([]model.Item, error) {
+func ExecuteQueryOrExec(ctx context.Context, db queryExecutor, query string, arguments ...interface{}) ([]model.Item, error) {
 	if IsQuery(query) {
-		rows, err := db.QueryContext(ctx, query)
+		rows, err := db.QueryContext(ctx, query, arguments...)
 		if err != nil {
 			return nil, err
 		}
@@ -89,7 +89,7 @@ func ExecuteQueryOrExec(ctx context.Context, db *sql.DB, query string) ([]model.
 		return items, nil
 	}
 
-	res, err := db.ExecContext(ctx, query)
+	res, err := db.ExecContext(ctx, query, arguments...)
 	if err != nil {
 		return nil, err
 	}
@@ -109,32 +109,53 @@ func ExecuteQueryOrExec(ctx context.Context, db *sql.DB, query string) ([]model.
 }
 
 // Run executes SQL query for each input item, evaluating expressions
-func Run(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item, db *sql.DB) ([][]model.Item, error) {
-	rawQuery, _ := node.Parameters["query"].(string)
-	if strings.TrimSpace(rawQuery) == "" {
-		return nil, fmt.Errorf("SQL query cannot be empty")
+func Run(ctx context.Context, execCtx *model.ExecutionContext, current *model.Node, inputItems []model.Item, db *sql.DB) ([][]model.Item, error) {
+	items := inputItems
+	if len(items) == 0 {
+		items = []model.Item{{JSON: map[string]interface{}{}}}
 	}
-
-	itemsToProcess := inputItems
-	if len(itemsToProcess) == 0 {
-		itemsToProcess = []model.Item{{JSON: map[string]interface{}{}}}
+	mode, _ := current.Parameters["queryBatching"].(string)
+	if mode == "single" {
+		items = items[:1]
 	}
-
-	var outputItems []model.Item
-	for _, item := range itemsToProcess {
-		evalQuery, err := expr.EvaluateString(rawQuery, item, inputItems, execCtx)
-		if err != nil {
-			evalQuery = rawQuery
-		}
-
-		resItems, err := ExecuteQueryOrExec(ctx, db, evalQuery)
+	var executor queryExecutor = db
+	var transaction *sql.Tx
+	if mode == "transaction" {
+		var err error
+		transaction, err = db.BeginTx(ctx, nil)
 		if err != nil {
 			return nil, err
 		}
-		outputItems = append(outputItems, resItems...)
+		defer transaction.Rollback()
+		executor = transaction
 	}
-
-	return [][]model.Item{outputItems}, nil
+	output := []model.Item{}
+	for _, item := range items {
+		query, arguments, err := buildQuery(current, item, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := ExecuteQueryOrExec(ctx, executor, query, arguments...)
+		if err != nil {
+			return nil, err
+		}
+		if format, _ := current.Parameters["largeNumbersOutput"].(string); format == "text" {
+			for _, row := range rows {
+				for key, value := range row.JSON {
+					if number, ok := value.(int64); ok {
+						row.JSON[key] = fmt.Sprint(number)
+					}
+				}
+			}
+		}
+		output = append(output, rows...)
+	}
+	if transaction != nil {
+		if err := transaction.Commit(); err != nil {
+			return nil, err
+		}
+	}
+	return [][]model.Item{output}, nil
 }
 
 // ResolveParamOrCred resolves a configuration value from credential data, node parameters, or default value
@@ -157,4 +178,3 @@ func ResolveParamOrCred(key, def string, credData map[string]interface{}, node *
 	}
 	return def
 }
-

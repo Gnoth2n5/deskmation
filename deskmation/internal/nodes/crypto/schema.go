@@ -48,7 +48,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "secretKey",
 		DisplayName: "Secret Key",
-		Type:        "string",
+		Type:        "password",
 		Default:     "",
 		Placeholder: "HMAC secret key",
 		Description: "Secret key for the HMAC",

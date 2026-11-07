@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { Button } from '../ui/Button';
 import React from 'react';
 import {
@@ -54,7 +55,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   };
 
   const handleQuit = () => {
-    if (confirm('Are you sure you want to quit Deskmation?')) {
+    if (confirm(t("dashboardLayout.areYouSureYouWantToQuitDeskmation"))) {
       // @ts-ignore
       if (window.go?.main?.App?.QuitApp) {
         // @ts-ignore
@@ -74,8 +75,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               <WorkflowIcon className="w-5 h-5" />
             </div>
             <div>
-              <div className="font-bold tracking-tight text-white text-base leading-tight">Deskmation</div>
-              <div className="text-[10px] text-slate-400 font-medium">Desktop Automation</div>
+              <div className="font-bold tracking-tight text-white text-base leading-tight">{t("dashboardLayout.deskmation")}</div>
+              <div className="text-[10px] text-slate-400 font-medium">{t("dashboardLayout.desktopAutomation")}</div>
             </div>
           </div>
 
@@ -90,7 +91,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             >
               <div className="flex items-center gap-3">
                 <WorkflowIcon className="w-4 h-4" />
-                <span>Workflows</span>
+                <span>{t("dashboardLayout.workflows")}</span>
               </div>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
@@ -112,7 +113,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Activity className="w-4 h-4" />
-                <span>Executions</span>
+                <span>{t("dashboardLayout.executions")}</span>
               </div>
               {activeCount > 0 && (
                 <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
@@ -127,7 +128,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               onClick={() => onTabChange('credentials')}
             >
               <Key className="w-4 h-4" />
-              <span>Credentials</span>
+              <span>{t("dashboardLayout.credentials")}</span>
             </Button>
 
             <Button
@@ -138,7 +139,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               onClick={() => onTabChange('settings')}
             >
               <Settings className="w-4 h-4" />
-              <span>Settings</span>
+              <span>{t("generic.settings")}</span>
             </Button>
           </nav>
         </div>
@@ -150,13 +151,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-slate-400 font-medium flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Webhook Engine</span>
+                <span>{t("dashboardLayout.webhookEngine")}</span>
               </span>
               <span className="text-emerald-400 font-mono text-[10px] font-bold">:5679</span>
             </div>
             <div className="flex items-center justify-between text-slate-500 text-[10px]">
-              <span>Active Triggers:</span>
-              <span className="text-slate-300 font-semibold">{activeCount} online</span>
+              <span>{t("dashboardLayout.activeTriggers")}</span>
+              <span className="text-slate-300 font-semibold">{activeCount}{t("dashboardLayout.online")}</span>
             </div>
           </div>
 
@@ -165,15 +166,15 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               variant="secondary"
               size="sm"
               onClick={handleMinimize}
-              title="Minimize to System Tray (Keep running in background)"
+              title={t("dashboardLayout.minimizeToSystemTrayKeepRunningInBackground")}
             >
               <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
-              <span>Minimize</span>
+              <span>{t("dashboardLayout.minimize")}</span>
             </Button>
 
-            <Button variant="danger" size="sm" onClick={handleQuit} title="Exit Deskmation">
+            <Button variant="danger" size="sm" onClick={handleQuit} title={t("dashboardLayout.exitDeskmation")}>
               <Power className="w-3.5 h-3.5" />
-              <span>Quit</span>
+              <span>{t("dashboardLayout.quit")}</span>
             </Button>
           </div>
         </div>

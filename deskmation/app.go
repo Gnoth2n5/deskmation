@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
 	"time"
 
@@ -15,18 +16,20 @@ import (
 	"deskmation/internal/storage"
 	"deskmation/internal/trigger"
 	"deskmation/internal/vault"
+	"github.com/pkg/browser"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
 type App struct {
-	ctx          context.Context
-	engine       *core.Engine
-	storage      *storage.Storage
-	vault        *vault.Vault
-	triggers     *trigger.Manager
-	cancelMu     sync.Mutex
-	activeCancel context.CancelFunc
+	ctx           context.Context
+	engine        *core.Engine
+	storage       *storage.Storage
+	vault         *vault.Vault
+	triggers      *trigger.Manager
+	cancelMu      sync.Mutex
+	activeCancel  context.CancelFunc
+	lastExecution *model.ExecutionResult
 }
 
 // NewApp creates a new App application struct
@@ -129,6 +132,7 @@ func (a *App) SetAutoStart(enable bool) error {
 
 // shutdown is called when the app closes
 func (a *App) shutdown(ctx context.Context) {
+	_ = a.CancelExecution()
 	if a.triggers != nil {
 		_ = a.triggers.Stop(ctx)
 	}
@@ -278,14 +282,91 @@ func (a *App) RunWorkflow(wf *model.Workflow) (*model.ExecutionResult, error) {
 	if wf == nil {
 		return nil, fmt.Errorf("Workflow is required")
 	}
-	return a.run(wf, core.RunOptions{Manual: true}, wf.ID)
+	return a.run(wf, core.RunOptions{Manual: true}, wf.ID, nil)
+}
+
+func (a *App) RunWorkflowWithRequest(wf *model.Workflow, requestID string) (*model.ExecutionResult, error) {
+	return a.run(wf, core.RunOptions{Manual: true}, requestID, nil)
 }
 
 func (a *App) RunNode(request model.NodeExecutionRequest) (*model.ExecutionResult, error) {
-	return a.run(request.Workflow, core.RunOptions{NodeID: request.NodeID, InputData: request.InputData, PreviousOnly: request.RunPrevious, Manual: true}, request.RequestID)
+	if request.NodeID == "" || request.Workflow == nil {
+		return nil, fmt.Errorf("Select a node to execute")
+	}
+	a.cancelMu.Lock()
+	cached := a.lastExecution
+	if request.SourceExecutionID == "" {
+		cached = nil
+	}
+	a.cancelMu.Unlock()
+	if request.SourceExecutionID != "" {
+		if cached == nil || cached.ExecutionID != request.SourceExecutionID || cached.WorkflowID != request.Workflow.ID {
+			return nil, fmt.Errorf("Run previous nodes to refresh the execution data")
+		}
+		request.PreviousOutputs = map[string][][]model.Item{}
+		for _, current := range request.Workflow.Nodes {
+			if result, exists := cached.NodeResults[current.ID]; exists {
+				request.PreviousOutputs[current.ID] = result.Data
+			}
+		}
+		if !request.RunPrevious {
+			previous, exists := cached.NodeResults[request.NodeID]
+			if !exists {
+				return nil, fmt.Errorf("Run previous nodes to load this node's input")
+			}
+			for _, source := range previous.InputSources {
+				output := cached.NodeResults[source.NodeID].Data
+				if source.OutputIndex >= len(output) || !reflect.DeepEqual(source.Data, output[source.OutputIndex]) {
+					return nil, fmt.Errorf("Run previous nodes to refresh this node's input")
+				}
+			}
+			request.InputData, request.InputSources = previous.InputData, previous.InputSources
+		}
+	}
+	result, err := a.run(request.Workflow, core.RunOptions{NodeID: request.NodeID, InputData: request.InputData, PreviousOnly: request.RunPrevious, Manual: true, SeedOutputs: request.PreviousOutputs, InputSources: request.InputSources}, request.RequestID, cached)
+	return result, err
 }
 
-func (a *App) run(wf *model.Workflow, options core.RunOptions, requestID string) (*model.ExecutionResult, error) {
+func (a *App) run(wf *model.Workflow, options core.RunOptions, requestID string, prior *model.ExecutionResult) (*model.ExecutionResult, error) {
+	options.OnNode = func(result model.NodeExecutionResult) {
+		if a.ctx != nil {
+			runtime.EventsEmit(a.ctx, "execution:node", requestID, result.NodeID, result.Status)
+		}
+	}
+	return a.execute(wf, func(ctx context.Context) (*model.ExecutionResult, error) {
+		result, err := a.engine.Run(ctx, wf, options)
+		if result != nil && prior != nil {
+			for id, value := range prior.NodeResults {
+				if _, exists := result.NodeResults[id]; !exists {
+					result.NodeResults[id] = value
+				}
+			}
+		}
+		return result, err
+	})
+}
+
+func (a *App) ListenForTrigger(request model.NodeExecutionRequest) (*model.ExecutionResult, error) {
+	return a.execute(request.Workflow, func(ctx context.Context) (*model.ExecutionResult, error) {
+		if a.ctx != nil {
+			runtime.EventsEmit(a.ctx, "execution:node", request.RequestID, request.NodeID, "waiting")
+		}
+		items, err := a.triggers.Listen(ctx, request.Workflow, request.NodeID)
+		if err != nil {
+			status := "error"
+			if ctx.Err() != nil {
+				status = "cancelled"
+			}
+			return &model.ExecutionResult{ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()), WorkflowID: request.Workflow.ID, Status: status, Error: err.Error(), StartedAt: time.Now(), FinishedAt: time.Now(), NodeResults: map[string]model.NodeExecutionResult{request.NodeID: {NodeID: request.NodeID, Status: status, Error: err.Error(), InputData: []model.Item{}}}}, nil
+		}
+		return a.engine.Run(ctx, request.Workflow, core.RunOptions{NodeID: request.NodeID, TriggerData: items, Manual: true})
+	})
+}
+
+func (a *App) execute(wf *model.Workflow, action func(context.Context) (*model.ExecutionResult, error)) (*model.ExecutionResult, error) {
+	if wf == nil {
+		return nil, fmt.Errorf("Workflow is required")
+	}
 	runCtx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	a.cancelMu.Lock()
 	if a.activeCancel != nil {
@@ -296,21 +377,44 @@ func (a *App) run(wf *model.Workflow, options core.RunOptions, requestID string)
 	a.activeCancel = cancel
 	a.cancelMu.Unlock()
 	defer func() { cancel(); a.cancelMu.Lock(); a.activeCancel = nil; a.cancelMu.Unlock() }()
-	options.OnNode = func(result model.NodeExecutionResult) {
-		if a.ctx != nil {
-			runtime.EventsEmit(a.ctx, "execution:node", requestID, result.NodeID, result.Status)
-		}
-	}
-	result, err := a.engine.Run(runCtx, wf, options)
+	result, err := action(runCtx)
 	if result == nil {
 		return nil, err
 	}
+	a.cancelMu.Lock()
+	a.lastExecution = result
+	a.cancelMu.Unlock()
 	if a.storage != nil {
 		if saveErr := a.storage.SaveExecution(result); saveErr != nil {
 			result.Error += " Execution history could not be saved: " + saveErr.Error()
 		}
 	}
 	return result, nil
+}
+
+func (a *App) ChoosePath(kind string) (string, error) {
+	if a.ctx == nil {
+		return "", fmt.Errorf("The desktop file picker is unavailable")
+	}
+	switch kind {
+	case "directory":
+		return runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Select folder"})
+	case "save":
+		return runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: "Select destination"})
+	default:
+		return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Select file"})
+	}
+}
+
+func (a *App) OpenBinaryFile(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("The file is unavailable: %w", err)
+	}
+	if info.IsDir() {
+		return fmt.Errorf("Select a file to open")
+	}
+	return browser.OpenFile(path)
 }
 
 // CancelExecution dừng lượt chạy workflow đang diễn ra

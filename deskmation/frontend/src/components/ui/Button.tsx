@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import type { ComponentPropsWithRef } from 'react';
 import { LoaderCircle } from 'lucide-react';
 
@@ -49,9 +50,7 @@ export function Button({
 			)}
 			{(!loading || size !== 'icon') && children}
 			{loading && (
-				<span className="sr-only" role="status">
-					Loading…
-				</span>
+				<span className="sr-only" role="status">{t("button.loading")}</span>
 			)}
 		</button>
 	);
