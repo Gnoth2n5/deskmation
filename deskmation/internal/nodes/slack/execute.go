@@ -1,16 +1,15 @@
 package slack
 
 import (
-	"bytes"
-	"context"
+		"context"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
+		"net/http"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+ nodeutil "deskmation/internal/node"
 )
 
 // Execute thực hiện gửi thông báo tới Slack Incoming Webhook
@@ -87,28 +86,14 @@ func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 			}
 		}
 
-		bodyBytes, err := json.Marshal(payload)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode slack payload: %w", err)
-		}
+    retry, _ := node.Parameters["retryOnRateLimit"].(bool)
+  statusCode, respBody, err := nodeutil.PostJSON(ctx, webhookURL, payload, retry)
+  if err != nil { return nil, err }
 
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhookURL, bytes.NewReader(bodyBytes))
-		if err != nil {
-			return nil, fmt.Errorf("failed to create slack request: %w", err)
-		}
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("slack webhook request failed: %w", err)
-		}
-
-		respBody, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
 
 		respStr := string(respBody)
-		if resp.StatusCode >= 400 || (respStr != "ok" && !strings.Contains(respStr, `"ok":true`)) {
-			return nil, fmt.Errorf("slack webhook error (status %d): %s", resp.StatusCode, respStr)
+		if statusCode >= 400 || (respStr != "ok" && !strings.Contains(respStr, `"ok":true`)) {
+			return nil, fmt.Errorf("slack webhook error (status %d): %s", statusCode, respStr)
 		}
 
 		outputItems = append(outputItems, model.Item{

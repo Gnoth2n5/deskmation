@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+	_ "time/tzdata"
 )
 
 // BinaryData chứa thông tin metadata và đường dẫn tệp tin nhị phân trên ổ đĩa

@@ -136,3 +136,11 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	Properties[0].Options = append(Properties[0].Options, model.PropertyOption{Name: "Extract date part", Value: "extractPart"}, model.PropertyOption{Name: "Round a date", Value: "roundDate"})
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "inputFormat", DisplayName: "Input format", Type: "string", Placeholder: "DD/MM/YYYY", Description: "Leave empty to detect the date format. Dates without offsets use UTC."},
+		model.PropertyDefinition{Name: "part", DisplayName: "Date part", Type: "options", Default: "year", Options: []model.PropertyOption{{Name: "Year", Value: "year"}, {Name: "Month", Value: "month"}, {Name: "Day", Value: "day"}, {Name: "Weekday", Value: "weekday"}, {Name: "Hour", Value: "hour"}, {Name: "Minute", Value: "minute"}, {Name: "Second", Value: "second"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"action": {"extractPart"}}}},
+		model.PropertyDefinition{Name: "roundMode", DisplayName: "Round", Type: "options", Default: "down", Options: []model.PropertyOption{{Name: "Down", Value: "down"}, {Name: "Up", Value: "up"}, {Name: "Nearest", Value: "nearest"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"action": {"roundDate"}}}},
+	)
+}

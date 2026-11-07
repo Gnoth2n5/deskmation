@@ -139,6 +139,9 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 	for _, item := range itemsToProcess {
 		dateStr, _ := expr.EvaluateString(rawDate, item, itemsToProcess, execCtx)
 		t, err := parseDate(dateStr)
+		if inputFormat, _ := node.Parameters["inputFormat"].(string); inputFormat != "" {
+			t, err = time.ParseInLocation(convertFormatPattern(inputFormat), dateStr, loc)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -212,6 +215,52 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 
 			resItem[outputField] = math.Round(diffVal*100) / 100
 			resItem["unit"] = unit
+
+		case "extractPart":
+			local := t.In(loc)
+			part, _ := node.Parameters["part"].(string)
+			value := local.Year()
+			switch part {
+			case "month":
+				value = int(local.Month())
+			case "day":
+				value = local.Day()
+			case "weekday":
+				value = int(local.Weekday())
+			case "hour":
+				value = local.Hour()
+			case "minute":
+				value = local.Minute()
+			case "second":
+				value = local.Second()
+			}
+			resItem[outputField] = value
+		case "roundDate":
+			local := t.In(loc)
+			duration := time.Hour
+			switch unit {
+			case "seconds":
+				duration = time.Second
+			case "minutes":
+				duration = time.Minute
+			case "days":
+				duration = 24 * time.Hour
+			}
+			floor := local.Truncate(duration)
+			ceiling := floor.Add(duration)
+			if unit == "days" {
+				floor = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
+				ceiling = floor.AddDate(0, 0, 1)
+			}
+			round, _ := node.Parameters["roundMode"].(string)
+			target := floor
+			if round == "up" && !local.Equal(floor) {
+				target = ceiling
+			}
+			if round == "nearest" && local.Sub(floor) >= ceiling.Sub(local)/1 {
+				target = ceiling
+			}
+			resItem[outputField] = target.Format(layout)
 
 		default:
 			return nil, fmt.Errorf("Operation '%s' is not supported", action)

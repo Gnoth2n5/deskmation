@@ -1,16 +1,15 @@
 package telegram
 
 import (
-	"bytes"
-	"context"
+		"context"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
+		"net/http"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+ nodeutil "deskmation/internal/node"
 )
 
 // Execute thực hiện gửi tin nhắn qua Telegram Bot API
@@ -95,35 +94,21 @@ func (n *TelegramNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			payload["disable_notification"] = true
 		}
 
-		bodyBytes, err := json.Marshal(payload)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode telegram request body: %w", err)
-		}
+  url := fmt.Sprintf("%s/bot%s/sendMessage", apiBase, botToken)
+  retry, _ := node.Parameters["retryOnRateLimit"].(bool)
+  statusCode, respBody, err := nodeutil.PostJSON(ctx, url, payload, retry)
+  if err != nil { return nil, err }
 
-		url := fmt.Sprintf("%s/bot%s/sendMessage", apiBase, botToken)
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(bodyBytes))
-		if err != nil {
-			return nil, fmt.Errorf("failed to create telegram request: %w", err)
-		}
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("telegram API request failed: %w", err)
-		}
-
-		respBody, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
 
 		var respData map[string]interface{}
 		_ = json.Unmarshal(respBody, &respData)
 
-		if resp.StatusCode >= 400 || (respData != nil && respData["ok"] == false) {
+		if statusCode >= 400 || (respData != nil && respData["ok"] == false) {
 			desc, _ := respData["description"].(string)
 			if desc == "" {
 				desc = string(respBody)
 			}
-			return nil, fmt.Errorf("telegram API error (status %d): %s", resp.StatusCode, desc)
+			return nil, fmt.Errorf("telegram API error (status %d): %s", statusCode, desc)
 		}
 
 		if respData == nil {

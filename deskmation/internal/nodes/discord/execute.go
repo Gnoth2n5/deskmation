@@ -1,16 +1,15 @@
 package discord
 
 import (
-	"bytes"
-	"context"
+		"context"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
+		"net/http"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
+ nodeutil "deskmation/internal/node"
 )
 
 // Execute thực hiện gửi thông báo tới Discord Webhook
@@ -84,33 +83,19 @@ func (n *DiscordNode) Execute(ctx context.Context, execCtx *model.ExecutionConte
 			payload["tts"] = true
 		}
 
-		bodyBytes, err := json.Marshal(payload)
-		if err != nil {
-			return nil, fmt.Errorf("failed to encode discord payload: %w", err)
-		}
+    retry, _ := node.Parameters["retryOnRateLimit"].(bool)
+  statusCode, respBody, err := nodeutil.PostJSON(ctx, webhookURL, payload, retry)
+  if err != nil { return nil, err }
 
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, webhookURL, bytes.NewReader(bodyBytes))
-		if err != nil {
-			return nil, fmt.Errorf("failed to create discord request: %w", err)
-		}
-		req.Header.Set("Content-Type", "application/json")
 
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return nil, fmt.Errorf("discord webhook request failed: %w", err)
-		}
-
-		respBody, _ := io.ReadAll(resp.Body)
-		resp.Body.Close()
-
-		if resp.StatusCode >= 400 {
-			return nil, fmt.Errorf("discord webhook error (status %d): %s", resp.StatusCode, string(respBody))
+		if statusCode >= 400 {
+			return nil, fmt.Errorf("discord webhook error (status %d): %s", statusCode, string(respBody))
 		}
 
 		outputItems = append(outputItems, model.Item{
 			JSON: map[string]interface{}{
 				"success":    true,
-				"statusCode": resp.StatusCode,
+				"statusCode": statusCode,
 			},
 		})
 	}

@@ -80,7 +80,8 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 			cmd.Dir = cwdStr
 		}
 
-		var stdoutBuf, stderrBuf bytes.Buffer
+		stdoutBuf := limitedBuffer{limit: 1 << 20}
+		stderrBuf := limitedBuffer{limit: 1 << 20}
 		cmd.Stdout = &stdoutBuf
 		cmd.Stderr = &stderrBuf
 
@@ -103,13 +104,32 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 
 		outputItems = append(outputItems, model.Item{
 			JSON: map[string]interface{}{
-				"exitCode":      exitCode,
-				"stdout":        stdoutBuf.String(),
-				"stderr":        stderrBuf.String(),
-				"executionTime": durationMs,
+				"exitCode":        exitCode,
+				"stdout":          stdoutBuf.String(),
+				"stderr":          stderrBuf.String(),
+				"executionTime":   durationMs,
+				"stdoutTruncated": stdoutBuf.truncated,
+				"stderrTruncated": stderrBuf.truncated,
 			},
 		})
 	}
 
 	return [][]model.Item{outputItems}, nil
+}
+
+type limitedBuffer struct {
+	bytes.Buffer
+	limit     int
+	truncated bool
+}
+
+func (buffer *limitedBuffer) Write(value []byte) (int, error) {
+	count := len(value)
+	remaining := max(0, buffer.limit-buffer.Len())
+	if len(value) > remaining {
+		value = value[:remaining]
+		buffer.truncated = true
+	}
+	_, err := buffer.Buffer.Write(value)
+	return count, err
 }
