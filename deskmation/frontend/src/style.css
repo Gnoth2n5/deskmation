@@ -76,6 +76,36 @@ body,
 	font-size: var(--text-xs);
 	color: var(--editor-text);
 }
+.form-field:has(> input[type="checkbox"]) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+}
+.form-field:has(> input[type="checkbox"]) > label {
+	grid-column: 1;
+	grid-row: 1;
+	display: flex;
+	align-items: center;
+	min-height: calc(var(--editor-space) * 2);
+	cursor: pointer;
+}
+.form-field:has(> input[type="checkbox"]) > input[type="checkbox"] {
+	grid-column: 2;
+	grid-row: 1;
+	width: var(--editor-space);
+	height: var(--editor-space);
+	margin: 0;
+	accent-color: var(--editor-accent);
+	color-scheme: dark;
+	cursor: pointer;
+}
+.form-field:has(> input[type="checkbox"]) > .form-help {
+	grid-column: 1 / -1;
+}
+.form-field:has(> input[type="checkbox"]) > input:focus-visible {
+	outline: calc(var(--spacing) / 2) solid var(--editor-accent);
+	outline-offset: calc(var(--spacing) / 2);
+}
 .form-input {
 	width: 100%;
 	min-width: 0;
