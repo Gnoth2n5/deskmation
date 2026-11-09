@@ -126,14 +126,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('actual workflow editor handlers', () => {
 	it('runs the current workflow and shows its results', async () => {
-		const run = vi
-			.fn()
-			.mockResolvedValue({
-				executionId: 'execution',
-				workflowId: stored.id,
-				status: 'success',
-				nodeResults: {},
-			});
+		const run = vi.fn().mockResolvedValue({
+			executionId: 'execution',
+			workflowId: stored.id,
+			status: 'success',
+			nodeResults: {},
+		});
 		window.go.main.App.RunWorkflow = run;
 		await render().onRun();
 		expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: stored.id, name: 'Live name' }));

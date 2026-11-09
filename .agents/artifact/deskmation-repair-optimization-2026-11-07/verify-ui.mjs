@@ -83,6 +83,18 @@ try {
 					JSON.parse(localStorage.getItem('acceptance-workflow') ?? JSON.stringify(workflow));
 				const run = async (request) => {
 					const items = Array.from({ length: 10000 }, (_, id) => ({
+						binary:
+							id === 0
+								? {
+										data: {
+											fileName: 'report.txt',
+											mimeType: 'text/plain',
+											filePath: '/unavailable-test-file',
+											fileSize: 128,
+											temporary: true,
+										},
+									}
+								: undefined,
 						json: {
 							id,
 							userText: 'Dữ liệu người dùng',
@@ -171,6 +183,8 @@ try {
 				);
 				report.preview10000ItemsMs = previewMs;
 				assert.equal(await output.locator('tbody tr').count(), 50);
+				assert((await output.innerText()).includes('report.txt'));
+				assert((await output.innerText()).includes('Temporary file'));
 				assert((await output.innerText()).includes('Dữ liệu người dùng'));
 				await page.getByLabel('Node name', { exact: true }).fill('Renamed switch');
 				await page.setViewportSize({ width: 1024, height: 768 });

@@ -4,7 +4,7 @@ Date: November 7, 2026
 
 Baseline: `384b0dffd712f6691eafb9025f0bb16bf611e8d9`
 
-Delivery status: Implementation in progress. The user authorized the plan on November 7, 2026.
+Delivery status: Stages 0 through 4 have passed source and automated checks. Stage 5 has partial platform coverage. The user authorized the plan on November 7, 2026. Verification continued on November 9, 2026.
 
 ## Goal
 
@@ -70,13 +70,13 @@ The boxes below track implementation. Separate native platform checks from sourc
 
 | Stage | Status |
 | --- | --- |
-| 0. Correctness and forms | in_progress |
-| 1. Global English | in_progress |
-| 2. Canvas | in_progress |
-| 3A. Execution data and step API | in_progress |
-| 3B. Three-pane editor | in_progress |
-| 4. Useful node features | in_progress |
-| 5. Performance and desktop checks | pending |
+| 0. Correctness and forms | complete |
+| 1. Global English | complete |
+| 2. Canvas | complete |
+| 3A. Execution data and step API | complete |
+| 3B. Three-pane editor | complete |
+| 4. Useful node features | complete |
+| 5. Performance and desktop checks | in_progress |
 
 ```mermaid
 flowchart LR
@@ -94,20 +94,20 @@ Stages 0 and 1 can be separate changes. Each stage must pass its focused checks 
 
 ### Stage 0: Repair current behavior and complete forms
 
-- [ ] Add a failing regression test for each confirmed defect before its fix.
-- [ ] Index inbound and outbound connections once per execution. Use workflow node order and connection arrays to make input order deterministic.
-- [ ] Replace premature visited-set execution with a ready queue for the current DAG model. A shared child waits for reachable parents to finish or become inactive. Empty branches must not deadlock execution.
-- [ ] Pass the actual trigger node ID at execution entry. Background execution starts that trigger's reachable graph. Do not run unrelated roots with the same trigger payload.
-- [ ] Forward input through disabled ordinary nodes. Keep disabled triggers inactive. Reject unsupported cycles instead of starting the first node arbitrarily.
-- [ ] Add typed condition rows for IF and Filter, rule rows for Switch, and extraction rows for HTML Extract. Reuse the IF builder for Filter. Keep key/value collections for headers, queries, and Set Fields.
-- [ ] Extend property metadata only for these row shapes, secret inputs, JSON inputs, and validation. Resolve defaults before visibility checks. Honor show and hide. Apply defaults to new nodes without replacing saved values.
-- [ ] Add credential forms for postgresAuth, mysqlAuth, smtp, telegramApi, discordWebhook, and slackWebhook. Match existing handler keys. Verify that every supported credential type has a form. Allow credentials to replace redundant inline authentication fields.
-- [ ] Repair schedule presets, custom-cron selection, multiple trigger registration, and file-event burst handling.
-- [ ] Honor webhook responseCode and failed execution status. Make native notification results accurate.
-- [ ] Fix descending sort equality, spreadsheet write errors and column order, same-file copy handling, fractional date durations, and invalid-timezone handling.
-- [ ] Preserve binary metadata through transformations. Keep explicit source identity for reordered or filtered Code output instead of pairing files by output position.
-- [ ] Fail clearly on unreadable HTTP upload files. Apply pagination within each input item's worker. Preserve seekable retry bodies and result order.
-- [ ] Enforce SMTP cancellation and deadlines. Expose its existing BCC field.
+- [x] Add a failing regression test for each confirmed defect before its fix.
+- [x] Index inbound and outbound connections once per execution. Use workflow node order and connection arrays to make input order deterministic.
+- [x] Replace premature visited-set execution with a ready queue for the current DAG model. A shared child waits for reachable parents to finish or become inactive. Empty branches must not deadlock execution.
+- [x] Pass the actual trigger node ID at execution entry. Background execution starts that trigger's reachable graph. Do not run unrelated roots with the same trigger payload.
+- [x] Forward input through disabled ordinary nodes. Keep disabled triggers inactive. Reject unsupported cycles instead of starting the first node arbitrarily.
+- [x] Add typed condition rows for IF and Filter, rule rows for Switch, and extraction rows for HTML Extract. Reuse the IF builder for Filter. Keep key/value collections for headers, queries, and Set Fields.
+- [x] Extend property metadata only for these row shapes, secret inputs, JSON inputs, and validation. Resolve defaults before visibility checks. Honor show and hide. Apply defaults to new nodes without replacing saved values.
+- [x] Add credential forms for postgresAuth, mysqlAuth, smtp, telegramApi, discordWebhook, and slackWebhook. Match existing handler keys. Verify that every supported credential type has a form. Allow credentials to replace redundant inline authentication fields.
+- [x] Repair schedule presets, custom-cron selection, multiple trigger registration, and file-event burst handling.
+- [x] Honor webhook responseCode and failed execution status. Make native notification results accurate.
+- [x] Fix descending sort equality, spreadsheet write errors and column order, same-file copy handling, fractional date durations, and invalid-timezone handling.
+- [x] Preserve binary metadata through transformations. Keep explicit source identity for reordered or filtered Code output instead of pairing files by output position.
+- [x] Fail clearly on unreadable HTTP upload files. Apply pagination within each input item's worker. Preserve seekable retry bodies and result order.
+- [x] Enforce SMTP cancellation and deadlines. Expose its existing BCC field.
 
 Touch points: [engine.go](../../../deskmation/internal/core/engine.go), [manager.go](../../../deskmation/internal/trigger/manager.go), [app.go](../../../deskmation/app.go), [property.go](../../../deskmation/internal/model/property.go), [DynamicForm.tsx](../../../deskmation/frontend/src/components/DynamicForm.tsx), [FixedCollection.tsx](../../../deskmation/frontend/src/components/FixedCollection.tsx), [PropertyPanel.tsx](../../../deskmation/frontend/src/components/PropertyPanel.tsx), and the node files in the audit.
 
@@ -115,14 +115,14 @@ Acceptance: Long and short branches that join produce complete, ordered input. I
 
 ### Stage 1: Use English throughout the product
 
-- [ ] Set one product language policy: English. Do not add a language picker in this delivery.
-- [ ] Add a separate Deskmation English catalog to `packages/frontend/@n8n/i18n`. Expose a data-only entry for React. Keep n8n's existing keys unchanged.
-- [ ] Use a small typed lookup in React. Do not add a translation dependency for one locale.
-- [ ] Cover Dashboard tabs, Header, catalog, forms, row actions, editor, empty states, tooltips, accessible labels, and notifications.
-- [ ] Translate all 28 node descriptions, help, placeholders, option labels, and generated code examples. Use stable keys derived from node type and property name. Keep English Go descriptor fallbacks. Do not translate option values or parameter keys.
-- [ ] Translate backend errors and trigger notifications that reach users. Preserve user-written code, names, data, file content, responses, and provider error text.
-- [ ] Add a catalog coverage check. Scan product-owned copy for unintended Vietnamese. Do not scan user data as product copy.
-- [ ] Change Wails install/build/dev commands and development instructions to pnpm when updating tooling.
+- [x] Set one product language policy: English. Do not add a language picker in this delivery.
+- [x] Add a separate Deskmation English catalog to `packages/frontend/@n8n/i18n`. Expose a data-only entry for React. Keep n8n's existing keys unchanged.
+- [x] Use a small typed lookup in React. Do not add a translation dependency for one locale.
+- [x] Cover Dashboard tabs, Header, catalog, forms, row actions, editor, empty states, tooltips, accessible labels, and notifications.
+- [x] Translate all 28 node descriptions, help, placeholders, option labels, and generated code examples. Use stable keys derived from node type and property name. Keep English Go descriptor fallbacks. Do not translate option values or parameter keys.
+- [x] Translate backend errors and trigger notifications that reach users. Preserve user-written code, names, data, file content, responses, and provider error text.
+- [x] Add a catalog coverage check. Scan product-owned copy for unintended Vietnamese. Do not scan user data as product copy.
+- [x] Change Wails install/build/dev commands and development instructions to pnpm when updating tooling.
 
 Touch points: [App.tsx](../../../deskmation/frontend/src/App.tsx), [components](../../../deskmation/frontend/src/components/), [node schemas](../../../deskmation/internal/nodes/), [app.go](../../../deskmation/app.go), [manager.go](../../../deskmation/internal/trigger/manager.go), [i18n package](../../../packages/frontend/@n8n/i18n/), [wails.json](../../../deskmation/wails.json), and [README.md](../../../deskmation/README.md).
 
@@ -130,16 +130,16 @@ Acceptance: Navigate every Dashboard tab and configure each node. All built-in c
 
 ### Stage 2: Use square nodes and clear branch controls
 
-- [ ] Replace the rectangular body with a square icon body. Put the name below it. Show the full name on focus or hover when truncated.
-- [ ] Keep trigger, selection, disabled, success, error, and running indicators. Add Execute step and Open node actions on focus or hover.
-- [ ] Use descriptor icon names through a finite Lucide map. Keep an unknown-type fallback.
-- [ ] Give each output a label, connector line, and add button. Reuse connect-to-create and preserve its sourceHandle.
-- [ ] Keep `output-{index}` handle IDs. Never use translated labels as connection identity.
-- [ ] Give handles usable hit areas and keyboard actions. Show focus and accessible labels. Use labels and counts as well as color. Do not style every output index 1 as IF false.
-- [ ] Put many-output branches on an external vertical rail with sufficient row space. Keep the icon body square. Include the rail and name in collision and fit-view bounds.
-- [ ] Recalculate React Flow handles when branches change. Keep the viewport when selecting a node.
-- [ ] Use shared geometry constants and CSS variables for size, spacing, typography, and colors. Replace the current 220-by-66 fallback bounds and update placement checks.
-- [ ] Preserve dragging, dropping, reconnecting, deletion, import, export, and saved viewport behavior.
+- [x] Replace the rectangular body with a square icon body. Put the name below it. Show the full name on focus or hover when truncated.
+- [x] Keep trigger, selection, disabled, success, error, and running indicators. Add Execute step and Open node actions on focus or hover.
+- [x] Use descriptor icon names through a finite Lucide map. Keep an unknown-type fallback.
+- [x] Give each output a label, connector line, and add button. Reuse connect-to-create and preserve its sourceHandle.
+- [x] Keep `output-{index}` handle IDs. Never use translated labels as connection identity.
+- [x] Give handles usable hit areas and keyboard actions. Show focus and accessible labels. Use labels and counts as well as color. Do not style every output index 1 as IF false.
+- [x] Put many-output branches on an external vertical rail with sufficient row space. Keep the icon body square. Include the rail and name in collision and fit-view bounds.
+- [x] Recalculate React Flow handles when branches change. Keep the viewport when selecting a node.
+- [x] Use shared geometry constants and CSS variables for size, spacing, typography, and colors. Replace the current 220-by-66 fallback bounds and update placement checks.
+- [x] Preserve dragging, dropping, reconnecting, deletion, import, export, and saved viewport behavior.
 
 Touch points: [CustomNode.tsx](../../../deskmation/frontend/src/nodes/CustomNode.tsx), [Canvas.tsx](../../../deskmation/frontend/src/components/Canvas.tsx), [App.tsx](../../../deskmation/frontend/src/App.tsx), [connectionUtils.ts](../../../deskmation/frontend/src/editor/connectionUtils.ts), [nodePlacement.ts](../../../deskmation/frontend/src/editor/nodePlacement.ts), and [style.css](../../../deskmation/frontend/src/style.css).
 
@@ -147,16 +147,16 @@ Acceptance: IF true/false and all five version 1 Switch branches are readable an
 
 ### Stage 3A: Capture execution data and run one node
 
-- [ ] Capture actual input before a handler can mutate it. Keep source node, source output, and target input references. Deep-copy nested data with the existing serialization path.
-- [ ] Add optional input snapshots and source references to NodeExecutionResult. Keep `data: Item[][]` as output. Old history shows input unavailable.
-- [ ] Add typed single-node execution input through Wails. Include the workflow snapshot, target ID, request/revision reference, and chosen test input. Validate nodes, connections, and credential references in Go.
-- [ ] Execute the target once through the shared handler, credential resolver, timeout, and cancellation paths. Extract only the execution step that both callers need.
-- [ ] Add Run previous nodes for the target's reachable ancestors. Exclude downstream and unrelated nodes. Reuse valid current input. Do not silently rerun upstream work to populate a preview.
-- [ ] Mark input/output stale after workflow edits. Match results to request and workflow revision. Ignore late results from a previous workflow or execution.
-- [ ] Emit node start, finish, failure, waiting, and cancellation state through Wails events. Update only affected nodes. Keep the final workflow result.
-- [ ] Keep partial results visible on failure or cancellation. Save status accurately. Report execution-storage failures.
-- [ ] Keep resolved credentials in Go. Events carry state and counts. Preview data follows the same local access rules as execution history.
-- [ ] Update TypeScript models and regenerate Wails bindings from Go. Do not hand-edit generated bindings.
+- [x] Capture actual input before a handler can mutate it. Keep source node, source output, and target input references. Deep-copy nested data with the existing serialization path.
+- [x] Add optional input snapshots and source references to NodeExecutionResult. Keep `data: Item[][]` as output. Old history shows input unavailable.
+- [x] Add typed single-node execution input through Wails. Include the workflow snapshot, target ID, request/revision reference, and chosen test input. Validate nodes, connections, and credential references in Go.
+- [x] Execute the target once through the shared handler, credential resolver, timeout, and cancellation paths. Extract only the execution step that both callers need.
+- [x] Add Run previous nodes for the target's reachable ancestors. Exclude downstream and unrelated nodes. Reuse valid current input. Do not silently rerun upstream work to populate a preview.
+- [x] Mark input/output stale after workflow edits. Match results to request and workflow revision. Ignore late results from a previous workflow or execution.
+- [x] Emit node start, finish, failure, waiting, and cancellation state through Wails events. Update only affected nodes. Keep the final workflow result.
+- [x] Keep partial results visible on failure or cancellation. Save status accurately. Report execution-storage failures.
+- [x] Keep resolved credentials in Go. Events carry state and counts. Preview data follows the same local access rules as execution history.
+- [x] Update TypeScript models and regenerate Wails bindings from Go. Do not hand-edit generated bindings.
 
 Touch points: [workflow.go](../../../deskmation/internal/model/workflow.go), [context.go](../../../deskmation/internal/model/context.go), [engine.go](../../../deskmation/internal/core/engine.go), [app.go](../../../deskmation/app.go), [storage.go](../../../deskmation/internal/storage/storage.go), [workflow.ts](../../../deskmation/frontend/src/types/workflow.ts), [App.tsx](../../../deskmation/frontend/src/App.tsx), and [Wails bindings](../../../deskmation/frontend/wailsjs/).
 
@@ -164,16 +164,16 @@ Acceptance: For A → B → C, Execute step on B calls B once and never C. Valid
 
 ### Stage 3B: Build the three-pane editor
 
-- [ ] Click selects a node. Double-click or Enter opens the editor. An explicit Open node action also opens it.
-- [ ] Use a large overlay with focus management. Restore the viewport, selection, and catalog dock state when it closes.
-- [ ] Input: actual items, upstream source/output selector, count, JSON/table view, and binary metadata. Triggers show manual or listening controls. Test listeners stop on close or cancellation.
-- [ ] Center: reuse DynamicForm, credentials, validation, and node naming. Add Parameters and Settings tabs. Keep execution settings scoped to the node.
-- [ ] Output: port selector, count, JSON/table view, binary metadata, elapsed time, error, and logs. Distinguish empty, skipped, cancelled, stale, and failed states.
-- [ ] Execute step uses the current valid draft. Commit it to the in-memory workflow before testing. Save workflow persists it. Closing or switching nodes must not silently discard edits.
-- [ ] Expose disable behavior. Add retry, execute-once, and error controls only with matching engine support. Defaults stay unchanged. External writes are never retried automatically without an explicit setting.
-- [ ] Add Pin data and Unpin for JSON test output. Add pin data to the workflow model and storage. Use it only in manual test execution. Mark pins clearly. Keep them separate from execution history.
-- [ ] Use independent scroll areas and resizable data panes. At narrow desktop widths, retain configuration and show input/output as data tabs. Verify 1280 and 1024 logical-pixel layouts.
-- [ ] Page large previews. Render binary metadata without loading whole files. Use supported file actions for preview/download.
+- [x] Click selects a node. Double-click or Enter opens the editor. An explicit Open node action also opens it.
+- [x] Use a large overlay with focus management. Restore the viewport, selection, and catalog dock state when it closes.
+- [x] Input: actual items, upstream source/output selector, count, JSON/table view, and binary metadata. Triggers show manual or listening controls. Test listeners stop on close or cancellation.
+- [x] Center: reuse DynamicForm, credentials, validation, and node naming. Add Parameters and Settings tabs. Keep execution settings scoped to the node.
+- [x] Output: port selector, count, JSON/table view, binary metadata, elapsed time, error, and logs. Distinguish empty, skipped, cancelled, stale, and failed states.
+- [x] Execute step uses the current valid draft. Commit it to the in-memory workflow before testing. Save workflow persists it. Closing or switching nodes must not silently discard edits.
+- [x] Expose disable behavior. Add retry, execute-once, and error controls only with matching engine support. Defaults stay unchanged. External writes are never retried automatically without an explicit setting.
+- [x] Add Pin data and Unpin for JSON test output. Add pin data to the workflow model and storage. Use it only in manual test execution. Mark pins clearly. Keep them separate from execution history.
+- [x] Use independent scroll areas and resizable data panes. At narrow desktop widths, retain configuration and show input/output as data tabs. Verify 1280 and 1024 logical-pixel layouts.
+- [x] Page large previews. Render binary metadata without loading whole files. Use supported file actions for preview/download.
 
 Touch points: [RightDock.tsx](../../../deskmation/frontend/src/components/editor/RightDock.tsx), [PropertyPanel.tsx](../../../deskmation/frontend/src/components/PropertyPanel.tsx), [App.tsx](../../../deskmation/frontend/src/App.tsx), [DynamicForm.tsx](../../../deskmation/frontend/src/components/DynamicForm.tsx), and Stage 3A contracts. Add only the shell and shared data panes needed for Input and Output.
 
@@ -195,13 +195,13 @@ Keep existing HTTP retries, pagination, concurrency, Code modes/logs, file opera
 
 ### Stage 5: Measure performance and check desktop behavior
 
-- [ ] Measure drag, selection, branch creation, and editor open time with 50, 200, and 500 nodes. Record OS, hardware, workflows, and baseline before setting a regression limit.
-- [ ] Keep node components memoized. Remove whole-canvas status updates. Use Stage 0 connection indexes. Animate connections only during useful execution states.
-- [ ] Measure previews with 10,000 items and binary metadata. Page the view. Avoid serializing every output during each render.
-- [ ] Define temporary binary-file ownership. Never delete a user-selected source during cleanup. Expired temporary files show unavailable in old history.
+- [x] Measure drag, selection, branch creation, and editor open time with 50, 200, and 500 nodes. Record OS, hardware, workflows, and baseline before setting a regression limit.
+- [x] Keep node components memoized. Remove whole-canvas status updates. Use Stage 0 connection indexes. Animate connections only during useful execution states.
+- [x] Measure previews with 10,000 items and binary metadata. Page the view. Avoid serializing every output during each render.
+- [x] Define temporary binary-file ownership. Never delete a user-selected source during cleanup. Expired temporary files show unavailable in old history.
 - [ ] Run real Wails checks on Windows, macOS, and Linux for shells, notifications, file selection, paths, watcher lifecycle, and cancellation.
-- [ ] Test successful PostgreSQL/MySQL queries and SMTP delivery with disposable local services and test-owned data.
-- [ ] Verify save/reload/export after the full change. Check credentials, positions, unknown fields, branch indexes, and old history.
+- [x] Test successful PostgreSQL/MySQL queries and SMTP delivery with disposable local services and test-owned data.
+- [x] Verify save/reload/export after the full change. Check credentials, positions, unknown fields, branch indexes, and old history.
 
 Acceptance: Report measurements from tested hardware. Do not reuse the earlier roadmap's unmeasured memory/binary-size claims. Save/reload preserves workflow semantics. State exactly which platforms passed.
 
@@ -252,7 +252,7 @@ Run formatting/lint through the owning package's configured pnpm tools with expl
 
 ## Completion criteria
 
-Implementation is complete when P0 and P1 pass their focused checks, all nodes have English content, branches are usable, and node tests show actual input/configuration/output. Each P2 addition needs its own acceptance check. Track P3 separately. This planning task does not claim those implementation checks have passed.
+Implementation is complete when P0 and P1 pass their focused checks, all nodes have English content, branches are usable, and node tests show actual input/configuration/output. Each P2 addition needs its own acceptance check. Track P3 separately. See [verification.md](verification.md) for the checks that passed and the remaining native checks.
 
 ## Decisions
 
@@ -265,7 +265,7 @@ Implementation is complete when P0 and P1 pass their focused checks, all nodes h
 
 ## Next step
 
-Repair the incomplete messaging integration. Verify the execution editor and finish the remaining acceptance checks.
+Complete the remaining native platform checks in progress.md. Source changes and automated checks are complete.
 
 ## Errors encountered
 
@@ -281,3 +281,13 @@ Repair the incomplete messaging integration. Verify the execution editor and fin
 | Frontend build found two Switch test type errors | Give the migration result an explicit workflow-node type. Check optional edge metadata. |
 | Old tests assumed absent skipped results and the old details pane | Assert skipped status and the current accessible configuration pane. |
 | New messaging append statements omitted struct type names | Use explicit PropertyDefinition literals. Owning packages compile after correction. |
+
+## Verified delivery on November 9, 2026
+
+- Go tests and Go vet passed for Deskmation. Disposable PostgreSQL and MySQL services passed query, parameter, saved-credential, and rollback checks.
+- All 160 frontend tests passed. The frontend build passed.
+- Chromium checks passed at 1280 and 1024. The checks cover branch creation, credential selection and clearing, nested dialog focus, paging, names, bounds, and save/reload.
+- The Windows build passed. Real Wails startup and native Windows command, file, webhook, and watcher tests passed.
+- Performance records cover 50, 200, and 500 nodes. The preview check uses 10,000 items. See performance.json and baseline-performance.json.
+- Native notifications and file dialogs remain unchecked. Real Wails checks on macOS and Linux remain unchecked. Linux lacks GTK/WebKit development packages on this host.
+- Temporary binary files have ownership metadata. They do not expire automatically. The app does not delete user source files.

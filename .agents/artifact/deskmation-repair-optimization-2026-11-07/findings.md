@@ -98,3 +98,15 @@ Node tests exist for 25 of the 28 node packages. Manual Trigger, Schedule Trigge
 ## Research errors
 
 - Web search returned HTTP 404. Direct official documentation access returned HTTP 403. Local n8n source supplies the comparison.
+
+## November 9, 2026 implementation evidence
+
+- The initial resumed checkout failed Go compilation in the three messaging packages. Their HTTP integration is now complete.
+- The frontend's whole-workflow handler referenced an undefined variable. Regression tests cover this path.
+- Some existing node handlers read credentials without declaring them in their descriptors. The catalog now exposes all six affected credential types.
+- Source and output signatures must remain attached to the results that created them. Merging old data into a new step result can mark old data as current. The server cache now keeps these contracts separate.
+- Go command cancellation must stop the child process tree. Cancelling only the shell left its output pipes open.
+- The original square node bounds did not include the toolbar or the left part of the name. The current footprint contains all three.
+- English coverage must include single accents such as á and é. The original narrow Unicode range missed them.
+- Windows native tests ran against test-owned files and app data. PostgreSQL 16 and MySQL 8.4 ran in disposable loopback containers.
+- Chromium performance checks use a mock bridge. The report is renderer evidence. Native startup and native Go tests provide separate Windows evidence.

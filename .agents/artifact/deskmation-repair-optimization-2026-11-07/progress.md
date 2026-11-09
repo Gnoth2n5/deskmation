@@ -53,3 +53,53 @@
 - Added email reply-to, multiple binary attachments, text/HTML alternatives, and explicit TLS modes. MIME and service checks remain in progress.
 - Docker is available. PostgreSQL 16 and MySQL 8.4 images are cached.
 - Web tool returned HTTP 404 again. Direct requests downloaded the official Telegram and Slack reference pages.
+
+### Completed source work
+
+- Completed English copy and descriptor coverage. Removed two remaining Vietnamese credential labels. The coverage test checks accented letters and every static lookup key.
+- Rebuilt all node and credential catalogs. Added a read-only `--check` mode. Kept UI credential keys while replacing generated descriptor keys.
+- Added missing SupportedCredentials declarations for PostgreSQL, MySQL, Telegram, Discord, Slack, and Email Send. A catalog regression test checks the handler and form contract.
+- Fixed credential clearing. It now removes the selected reference. It keeps the node valid.
+- Added dialog focus and Escape handling. Nested credential dialogs retain focus and close without closing the node editor. Splitters expose their values.
+- Included the name, toolbar, and port rail in node bounds. Paged previews show 50 rows. Edge animation follows the running source node.
+- Added workflow input/output signatures, validated source references, and isolated cached output. Run previous nodes reuses valid upstream data. Step requests keep cached input in Go.
+- Added waiting countdowns, structured error details, and per-node item counts.
+- Added schedule timezone, daily/weekly rules, and next execution data. Invalid schedules cannot block reload.
+- Added recursive file watching, depth, and ignore patterns. Added webhook authentication, methods, raw body, and custom response controls.
+- Added messaging files/embeds/blocks/replies, email alternatives/attachments/reply-to/TLS, and MySQL TLS modes. Rate-limit retries require an explicit setting.
+- Fixed binary HMAC expression handling, timezone rounding, and offset-free custom date parsing.
+- Command failures retain stdout and stderr. Cancellation stops child processes on Linux and Windows.
+- Marked generated binary files as temporary. Updated the English development guide.
+- Regenerated Wails bindings from Go. Kept generated runtime file permissions.
+
+### Verification
+
+- Passed `go -C deskmation test ./... -count=1` with disposable database service variables.
+- Passed saved-credential PostgreSQL/MySQL node checks and transaction rollback checks.
+- Passed SMTP cancellation and MIME tests with two attachments and text/HTML alternatives.
+- Passed all 160 frontend tests with one worker.
+- Passed the Deskmation frontend build. Vite reports a main bundle above 500 kB. No bundle split was added without measurements.
+- Passed Go vet, catalog `--check`, source formatting, and whitespace checks.
+- Passed Chromium checks with the mock Wails bridge. The checks use real rendering and input. They are not native bridge tests.
+- Passed the Windows Wails build and isolated real window startup. Passed native Windows command, cancellation, file, webhook, and watcher tests.
+- Recorded hardware and action measurements in performance.json and baseline-performance.json. These are single development samples. They include Playwright input and frame waits. No regression limit or speed improvement claim follows from them.
+
+### Checks still open
+
+- Native notification delivery and sound on Windows, macOS, and Linux.
+- Native file dialog interaction on all three platforms.
+- Real Wails runtime tests on macOS and Linux. This host has no macOS runtime. Linux lacks GTK/WebKit development packages.
+- Other Windows shell modes, including PowerShell and Bash. The native command check uses the default Windows shell.
+- Full n8n lint, typecheck, and repository suites remain with CI. Deskmation has no configured ESLint policy. Go vet and the package build provide the available static checks.
+- Temporary file expiry remains separate work. The current ownership policy does not delete source files.
+
+### Recovery notes
+
+- The workspace created commit `2b3c66fe` during implementation. Preserved it and the staged changes.
+- The official WebView loader ignores environment debugger overrides. Used native window automation and native Go tests instead of adding a product debugger path.
+- PowerShell required the authored test script to run from a local test file. The test did not change execution policy.
+- The first native cleanup found a WebView lock. Closed only processes under the test-owned directory and removed that directory.
+- Earlier credential editor screenshots show the missing catalog declaration. The final screenshots are editor-1280.png and editor-1024.png.
+
+- Final results and measurements: [verification.md](verification.md). The final binary is `deskmation/build/bin/deskmation-check.exe`.
+- Removed the disposable database containers and baseline worktree. Stopped both test Vite servers. Preserved source commits and staged changes.

@@ -11,25 +11,25 @@
   "measurements": [
     {
       "nodes": 50,
-      "selectionMs": 97.60049400000003,
-      "editorOpenMs": 132.56297499999982,
-      "dragMs": 140.8596660000003,
-      "branchCatalogOpenMs": 100.21025000000009
+      "selectionMs": 91.74534700000004,
+      "editorOpenMs": 132.90115000000014,
+      "dragMs": 184.42115400000012,
+      "branchCatalogOpenMs": 100.45793299999968
     },
     {
       "nodes": 200,
-      "selectionMs": 120.74161499999991,
-      "editorOpenMs": 150.5705850000004,
-      "dragMs": 135.17484800000057,
-      "branchCatalogOpenMs": 89.95864000000074
+      "selectionMs": 131.0119080000004,
+      "editorOpenMs": 199.81780000000072,
+      "dragMs": 122.45482100000027,
+      "branchCatalogOpenMs": 84.09437600000001
     },
     {
       "nodes": 500,
-      "selectionMs": 166.95619799999986,
-      "editorOpenMs": 349.85913100000107,
-      "dragMs": 174.62636699999712,
-      "branchCatalogOpenMs": 113.03341400000136
+      "selectionMs": 142.536038000002,
+      "editorOpenMs": 300.4845310000019,
+      "dragMs": 177.7262750000009,
+      "branchCatalogOpenMs": 112.45880300000135
     }
   ],
-  "preview10000ItemsMs": 111.23428299999978
+  "preview10000ItemsMs": 156.74201500000004
 }
