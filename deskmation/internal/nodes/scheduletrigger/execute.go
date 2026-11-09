@@ -15,6 +15,15 @@ func (n *ScheduleTriggerNode) Execute(ctx context.Context, execCtx *model.Execut
 
 	rule, _ := node.Parameters["rule"].(string)
 	cronExpr, _ := node.Parameters["cronExpression"].(string)
+	var settings map[string]interface{}
+	if execCtx != nil {
+		settings = execCtx.Workflow.Settings
+	}
+	schedule, expression, err := ParseSchedule(*node, settings)
+	if err != nil {
+		return nil, err
+	}
+	cronExpr = expression
 
 	now := time.Now()
 	item := model.Item{
@@ -23,6 +32,7 @@ func (n *ScheduleTriggerNode) Execute(ctx context.Context, execCtx *model.Execut
 			"rule":           rule,
 			"cronExpression": cronExpr,
 			"unix":           now.Unix(),
+			"nextExecution":  schedule.Next(now).Format(time.RFC3339),
 		},
 	}
 	return [][]model.Item{{item}}, nil

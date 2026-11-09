@@ -154,8 +154,7 @@ func TestDiscordNode_Validations(t *testing.T) {
 	// 2. Empty content
 	n2 := &model.Node{ID: "n2", Parameters: map[string]interface{}{"webhookUrl": "http://example.com", "content": "  "}}
 	_, err = nodeRunner.Execute(ctx, execCtx, n2, nil)
-	if err == nil || !strings.Contains(err.Error(), "content cannot be empty") {
-		t.Errorf("Expected content cannot be empty error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "Add message text, embeds, or a file") {
+		t.Errorf("Expected Add message text, embeds, or a file error, got %v", err)
 	}
 }
-

@@ -47,3 +47,17 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "text" || Properties[i].Name == "content" {
+			Properties[i].Required = false
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "embeds", DisplayName: "Embeds", Type: "json", Placeholder: `[{"title":"Report","description":"Execution completed"}]`},
+		model.PropertyDefinition{Name: "allowedMentions", DisplayName: "Allowed mentions", Type: "json", Placeholder: `{"parse":[]}`},
+		model.PropertyDefinition{Name: "sendBinary", DisplayName: "Send binary file", Type: "boolean", Default: false},
+		model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"sendBinary": {true}}}},
+		model.PropertyDefinition{Name: "retryOnRateLimit", DisplayName: "Retry rate limits", Type: "boolean", Default: false, Description: "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."},
+	)
+}

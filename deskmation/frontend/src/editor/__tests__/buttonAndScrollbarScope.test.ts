@@ -55,7 +55,7 @@ describe('Phase 4 migration scope', () => {
 
 	it.each([
 		['components/Sidebar.tsx', 1],
-		['components/PropertyPanel.tsx', 4],
+		['components/PropertyPanel.tsx', 1],
 		['components/CredentialsModal.tsx', 1],
 		['components/dashboard/DashboardLayout.tsx', 0],
 		['components/dashboard/WorkflowsTab.tsx', 1],

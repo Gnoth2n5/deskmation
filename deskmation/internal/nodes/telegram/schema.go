@@ -52,3 +52,17 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "text" || Properties[i].Name == "content" {
+			Properties[i].Required = false
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "operation", DisplayName: "Operation", Type: "options", Default: "sendMessage", Options: []model.PropertyOption{{Name: "Send text", Value: "sendMessage"}, {Name: "Send document", Value: "sendDocument"}, {Name: "Send photo", Value: "sendPhoto"}}},
+		model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Hide: map[string][]interface{}{"operation": {"sendMessage"}}}},
+		model.PropertyDefinition{Name: "replyParameters", DisplayName: "Reply parameters", Type: "json", Placeholder: `{"message_id":42}`},
+		model.PropertyDefinition{Name: "replyMarkup", DisplayName: "Keyboard", Type: "json", Placeholder: `{"inline_keyboard":[[{"text":"Open","url":"https://example.com"}]]}`},
+		model.PropertyDefinition{Name: "retryOnRateLimit", DisplayName: "Retry rate limits", Type: "boolean", Default: false, Description: "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."},
+	)
+}

@@ -9,13 +9,14 @@ import (
 
 // BinaryData chứa thông tin metadata và đường dẫn tệp tin nhị phân trên ổ đĩa
 type BinaryData struct {
-	FileName string `json:"fileName"`
-	MimeType string `json:"mimeType"`
-	FilePath string `json:"filePath"`
-	FileSize int64  `json:"fileSize"`
+	FileName  string `json:"fileName"`
+	MimeType  string `json:"mimeType"`
+	FilePath  string `json:"filePath"`
+	FileSize  int64  `json:"fileSize"`
+	Temporary bool   `json:"temporary,omitempty"`
 }
 
-// GetBinaryTempDir trả về thư mục tạm cục bộ để lưu tệp nhị phân
+// shortcut: Temporary files persist, add expiry when ownership tracking supports safe cleanup.
 func GetBinaryTempDir() string {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -92,6 +93,7 @@ type NodeExecutionResult struct {
 	InputData     []Item                 `json:"inputData"`
 	InputSources  []InputSource          `json:"inputSources,omitempty"`
 	Pinned        bool                   `json:"pinned,omitempty"`
+	WaitingUntil  string                 `json:"waitingUntil,omitempty"`
 }
 
 type InputSource struct {

@@ -13,13 +13,13 @@ type MySQLNode struct{}
 
 func (n *MySQLNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{
-		Type:        "deskmation.mysql",
-		Name:        "MySQL",
-		Category:    "action",
-		Description: "Query a MySQL or MariaDB database",
-		Icon:        "Database",
-		Outputs:     []string{"main"},
-		Properties:  Properties,
+		Type:                 "deskmation.mysql",
+		Name:                 "MySQL",
+		Category:             "action",
+		Description:          "Query a MySQL or MariaDB database",
+		Icon:                 "Database",
+		Outputs:              []string{"main"},
+		Properties:           Properties,
+		SupportedCredentials: []string{"mysqlAuth"},
 	}
 }
-

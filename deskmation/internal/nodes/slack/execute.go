@@ -1,15 +1,13 @@
 package slack
 
 import (
-		"context"
-	"encoding/json"
+	"context"
 	"fmt"
-		"net/http"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
- nodeutil "deskmation/internal/node"
+	nodeutil "deskmation/internal/node"
 )
 
 // Execute thực hiện gửi thông báo tới Slack Incoming Webhook
@@ -60,12 +58,21 @@ func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 		if err != nil {
 			text = rawText
 		}
-		if strings.TrimSpace(text) == "" {
-			return nil, fmt.Errorf("Slack message text cannot be empty")
-		}
-
 		payload := map[string]interface{}{
 			"text": text,
+		}
+		blocks, err := nodeutil.ResolveJSON(node.Parameters["blocks"], item, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		if blocks != nil {
+			if _, ok := blocks.([]interface{}); !ok {
+				return nil, fmt.Errorf("Blocks must contain a JSON array")
+			}
+			payload["blocks"] = blocks
+		}
+		if strings.TrimSpace(text) == "" && blocks == nil {
+			return nil, fmt.Errorf("Add message text or blocks")
 		}
 		if rawChannel != "" {
 			ch, err := expr.EvaluateString(rawChannel, item, inputItems, execCtx)
@@ -86,10 +93,11 @@ func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 			}
 		}
 
-    retry, _ := node.Parameters["retryOnRateLimit"].(bool)
-  statusCode, respBody, err := nodeutil.PostJSON(ctx, webhookURL, payload, retry)
-  if err != nil { return nil, err }
-
+		retry, _ := node.Parameters["retryOnRateLimit"].(bool)
+		statusCode, respBody, err := nodeutil.PostJSON(ctx, webhookURL, payload, retry)
+		if err != nil {
+			return nil, err
+		}
 
 		respStr := string(respBody)
 		if statusCode >= 400 || (respStr != "ok" && !strings.Contains(respStr, `"ok":true`)) {
@@ -106,4 +114,3 @@ func (n *SlackNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 
 	return [][]model.Item{outputItems}, nil
 }
-

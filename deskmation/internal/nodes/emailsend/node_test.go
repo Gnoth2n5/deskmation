@@ -31,7 +31,7 @@ func TestBuildMIMEMessage_Plain(t *testing.T) {
 	subject := "Test Plain Email"
 	body := "Hello World!"
 
-	msg, err := BuildMIMEMessage(from, to, cc, subject, "plain", body, "")
+	msg, err := BuildMIMEMessage(from, to, cc, subject, "plain", body, "", "", nil)
 	if err != nil {
 		t.Fatalf("Failed to build message: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestBuildMIMEMessage_WithAttachment(t *testing.T) {
 	subject := "Monthly Report"
 	body := "<h1>Please find attached</h1>"
 
-	msg, err := BuildMIMEMessage(from, to, nil, subject, "html", body, filePath)
+	msg, err := BuildMIMEMessage(from, to, nil, subject, "html", body, "", "", []model.BinaryData{{FilePath: filePath}})
 	if err != nil {
 		t.Fatalf("Failed to build message with attachment: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestBuildMIMEMessage_WithAttachment(t *testing.T) {
 	if !strings.Contains(str, "multipart/mixed") {
 		t.Errorf("Expected multipart/mixed content-type")
 	}
-	if !strings.Contains(str, "filename=\"report.txt\"") {
+	if !strings.Contains(str, "filename=report.txt") {
 		t.Errorf("Expected filename header for attachment")
 	}
 	if !strings.Contains(str, "Content-Transfer-Encoding: base64") {
@@ -280,4 +280,3 @@ func TestEmailSendNode_Validations(t *testing.T) {
 		t.Errorf("Expected missing to error, got %v", err)
 	}
 }
-

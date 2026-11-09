@@ -165,7 +165,7 @@ export function deserializeConnections(connections?: Connections | null, nodes: 
             source: sourceNode,
             sourceHandle: `output-${outputIndex}`,
             target: target.node,
-            animated: true,
+            animated: false,
             style: {
               stroke: getEdgeStrokeColor(outputIndex, nodes.find((node) => node.id === sourceNode)?.type),
               strokeWidth: 2,

@@ -101,7 +101,7 @@ func TestEngineDAGWithIfCondition(t *testing.T) {
 	}
 
 	// Kiểm tra: node_false_action KHÔNG ĐƯỢC CHẠY (vì điều kiện true)
-	if _, ok := result.NodeResults["node_false_action"]; ok {
+	if res, ok := result.NodeResults["node_false_action"]; !ok || res.Status != "skipped" {
 		t.Errorf("Expected node_false_action to be skipped, but it was executed")
 	}
 }

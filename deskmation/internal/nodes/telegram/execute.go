@@ -1,15 +1,14 @@
 package telegram
 
 import (
-		"context"
+	"context"
 	"encoding/json"
 	"fmt"
-		"net/http"
 	"strings"
 
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
- nodeutil "deskmation/internal/node"
+	nodeutil "deskmation/internal/node"
 )
 
 // Execute thực hiện gửi tin nhắn qua Telegram Bot API
@@ -66,6 +65,13 @@ func (n *TelegramNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 		parseMode = "HTML"
 	}
 	disableNotification, _ := node.Parameters["disableNotification"].(bool)
+	operation, _ := node.Parameters["operation"].(string)
+	if operation == "" {
+		operation = "sendMessage"
+	}
+	if operation != "sendMessage" && operation != "sendDocument" && operation != "sendPhoto" {
+		return nil, fmt.Errorf("Select a supported Telegram operation")
+	}
 
 	var outputItems []model.Item
 	for _, item := range itemsToProcess {
@@ -87,6 +93,22 @@ func (n *TelegramNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			"chat_id": chatID,
 			"text":    text,
 		}
+		for _, field := range []string{"replyParameters", "replyMarkup"} {
+			value, err := nodeutil.ResolveJSON(node.Parameters[field], item, inputItems, execCtx)
+			if err != nil {
+				return nil, err
+			}
+			if value != nil {
+				if _, ok := value.(map[string]interface{}); !ok {
+					return nil, fmt.Errorf("%s must contain a JSON object", field)
+				}
+				key := "reply_parameters"
+				if field == "replyMarkup" {
+					key = "reply_markup"
+				}
+				payload[key] = value
+			}
+		}
 		if parseMode != "None" && parseMode != "" {
 			payload["parse_mode"] = parseMode
 		}
@@ -94,11 +116,49 @@ func (n *TelegramNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			payload["disable_notification"] = true
 		}
 
-  url := fmt.Sprintf("%s/bot%s/sendMessage", apiBase, botToken)
-  retry, _ := node.Parameters["retryOnRateLimit"].(bool)
-  statusCode, respBody, err := nodeutil.PostJSON(ctx, url, payload, retry)
-  if err != nil { return nil, err }
-
+		url := fmt.Sprintf("%s/bot%s/%s", apiBase, botToken, operation)
+		retry, _ := node.Parameters["retryOnRateLimit"].(bool)
+		var statusCode int
+		var respBody []byte
+		if operation == "sendMessage" {
+			if strings.TrimSpace(text) == "" {
+				return nil, fmt.Errorf("Message text is required")
+			}
+			statusCode, respBody, err = nodeutil.PostJSON(ctx, url, payload, retry)
+		} else {
+			delete(payload, "text")
+			if text != "" {
+				payload["caption"] = text
+			}
+			property, _ := node.Parameters["binaryProperty"].(string)
+			if property == "" {
+				property = "data"
+			}
+			file, exists := item.Binary[property]
+			if !exists {
+				return nil, fmt.Errorf("Connect binary input %q before sending a file", property)
+			}
+			fields := map[string]string{}
+			for key, value := range payload {
+				data, err := json.Marshal(value)
+				if err != nil {
+					return nil, err
+				}
+				if text, ok := value.(string); ok {
+					fields[key] = text
+				} else {
+					fields[key] = string(data)
+				}
+			}
+			field := "document"
+			if operation == "sendPhoto" {
+				field = "photo"
+			}
+			statusCode, respBody, err = nodeutil.PostMultipart(ctx, url, fields, field, file.FilePath, retry)
+		}
+		if err != nil {
+			return nil, err
+		}
 
 		var respData map[string]interface{}
 		_ = json.Unmarshal(respBody, &respData)
@@ -123,4 +183,3 @@ func (n *TelegramNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 
 	return [][]model.Item{outputItems}, nil
 }
-

@@ -29,7 +29,7 @@ var Properties = []model.PropertyDefinition{
 		DisplayName: "Operation",
 		Type:        "options",
 		Default:     "equals",
-		Description: "Phép so sánh logic",
+		Description: "Comparison operation",
 		Required:    true,
 		Options: []model.PropertyOption{
 			{Name: "Equals (==)", Value: "equals"},

@@ -156,8 +156,7 @@ func TestSlackNode_Validations(t *testing.T) {
 	// 2. Empty text
 	n2 := &model.Node{ID: "n2", Parameters: map[string]interface{}{"webhookUrl": "http://example.com", "text": "   "}}
 	_, err = nodeRunner.Execute(ctx, execCtx, n2, nil)
-	if err == nil || !strings.Contains(err.Error(), "text cannot be empty") {
-		t.Errorf("Expected text cannot be empty error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "Add message text or blocks") {
+		t.Errorf("Expected Add message text or blocks error, got %v", err)
 	}
 }
-

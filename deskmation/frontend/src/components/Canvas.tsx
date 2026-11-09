@@ -230,6 +230,10 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
       if (current) onConnectToCreate?.({ sourceNodeId: id, sourceHandleId: handle, position: { x: current.position.x + HORIZONTAL_OFFSET, y: current.position.y } });
     },
   }), [onOpenNode, onExecuteNode, edges, getNode, onConnectToCreate]);
+  const displayEdges = useMemo(() => {
+    const running = new Set(nodes.filter((node) => node.data.status === 'running').map((node) => node.id));
+    return edges.map((edge) => edge.animated === running.has(edge.source) ? edge : { ...edge, animated: running.has(edge.source) });
+  }, [nodes, edges]);
   return (
     <NodeActionsContext.Provider value={actions}><div
       className={`flex-1 w-full h-full bg-slate-950 relative overflow-hidden ${className}`}
@@ -238,7 +242,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
     >
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={displayEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

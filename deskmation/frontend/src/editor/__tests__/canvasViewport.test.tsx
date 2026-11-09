@@ -33,7 +33,10 @@ vi.mock('@xyflow/react', () => ({
 	useReactFlow: () => ({ getViewport: captured.getViewport, screenToFlowPosition: vi.fn() }),
 }));
 
-vi.mock('../../nodes/CustomNode', () => ({ CustomNode: () => null }));
+vi.mock('../../nodes/CustomNode', () => ({
+	CustomNode: () => null,
+	NodeActionsContext: React.createContext({}),
+}));
 
 function renderCanvas(workflowId = 'wf') {
 	renderToStaticMarkup(

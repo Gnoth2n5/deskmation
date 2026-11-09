@@ -1,80 +1,80 @@
 # Deskmation
 
-Ứng dụng Desktop tự động hóa quy trình làm việc (Workflow Automation) siêu nhẹ, hiệu năng cao dành cho Windows, macOS và Linux.
+Deskmation is a desktop workflow editor for Windows, macOS, and Linux. It uses React, React Flow, Go, and Wails. The product uses English. Workflow names, code, and input data keep their original language.
 
-Dự án được xây dựng với:
-- **Backend:** Go (Wails v2 runtime + DAG Workflow Execution Engine).
-- **Frontend:** React + TypeScript + Vite + Tailwind CSS.
-- **Canvas:** React Flow (`@xyflow/react`) cho trải nghiệm kéo-thả trực quan, mượt mà.
-- **Bản quyền & License:** Hoàn toàn sạch (Clean-room rewrite), không chứa bất kỳ logic kiểm tra license hay rào cản truy cập nào.
+## Development
 
----
+Use pnpm for frontend commands. The Go module requires Go 1.26. The Go toolchain can download this version when toolchain selection is enabled.
 
-## Cấu trúc thư mục tối ưu
+Start the desktop app from `deskmation/`:
 
-```
-deskmation/
-├── wails.json                    # Cấu hình Wails v2
-├── main.go                       # Entry point Wails (kết nối window, events)
-├── app.go                        # Controller xử lý IPC giữa Frontend và Go backend
-├── go.mod                        # Go dependencies
-├── internal/                     # Kiến trúc Core Backend (sạch, module hóa)
-│   ├── model/                    # Mô hình dữ liệu n8n-compatible
-│   │   ├── workflow.go           # Workflow, Node, Connections, Results
-│   │   └── context.go            # ExecutionContext lưu data packet giữa các node
-│   ├── core/                     # Bộ máy thực thi (Execution Engine)
-│   │   └── engine.go             # Duyệt đồ thị DAG, xếp hàng thực thi
-│   ├── nodes/                    # Hệ thống Node tích hợp
-│   │   ├── base.go               # NodeHandler interface & NodeDescriptor
-│   │   ├── registry.go           # Singleton Node Registry
-│   │   ├── manual_trigger.go     # Node Trigger thủ công
-│   │   └── http_request.go       # Node gọi REST API (GET, POST,...)
-│   └── storage/                  # Module lưu trữ cấu hình & workflow
-└── frontend/                     # Giao diện người dùng (React Flow)
-    ├── index.html
-    ├── vite.config.ts
-    ├── src/
-    │   ├── main.tsx              # Khởi tạo React 19
-    │   ├── App.tsx               # Layout tổng hợp Header + Sidebar + Canvas
-    │   ├── components/
-    │   │   ├── Header.tsx        # Thanh công cụ: tên workflow, nút Run/Save
-    │   │   ├── Sidebar.tsx       # Danh mục các Node có sẵn
-    │   │   └── Canvas.tsx        # React Flow canvas (Controls, MiniMap, Grid)
-    │   ├── nodes/
-    │   │   └── CustomNode.tsx    # Card giao diện cho từng Node trên Canvas
-    │   └── types/
-    │       └── workflow.ts       # Định nghĩa TypeScript đồng bộ với Go
-    └── wailsjs/                  # Auto-generated IPC bindings giữa Go và React
-```
-
----
-
-## Hướng dẫn phát triển
-
-### 1. Chạy chế độ Wails Dev (Live Reload cả Go và React)
 ```bash
-cd deskmation
 wails dev
 ```
 
-### 2. Chạy thử nghiệm Frontend độc lập (Trình duyệt Web thông thường)
-Hệ thống đã có sẵn fallback dữ liệu giả lập để phát triển giao diện nhanh trên trình duyệt:
+Start the frontend from the repository root:
+
 ```bash
-cd deskmation/frontend
-pnpm dev
+pnpm --dir deskmation/frontend dev
 ```
 
-### 3. Đóng gói file chạy cho Windows (.exe) và xuất ra D:\App\Build
-Từ thư mục gốc dự án:
+Browser development uses the generated node catalog. Workflow execution and native file actions require the desktop app.
+
+After you change node or credential schemas, update the catalogs:
+
+```bash
+go -C deskmation run ./scripts/catalog
+```
+
+After you change a Go API or model, generate the Wails bindings from `deskmation/`:
+
+```bash
+wails generate module
+```
+
+## Checks
+
+Run Go checks from the repository root:
+
+```bash
+go -C deskmation test ./...
+```
+
+Run frontend checks with one worker:
+
+```bash
+pnpm --dir deskmation/frontend test --maxWorkers=1
+pnpm --dir deskmation/frontend build > /tmp/deskmation-build.log 2>&1
+```
+
+The tests under `src/__tests__/e2e` use Vitest. They do not launch a browser or the Wails runtime.
+
+Database service checks use `DESKMATION_POSTGRES_URL` and `DESKMATION_MYSQL_DSN`. Point these variables at disposable local databases. The checks create and remove their own table. Keep passwords in environment variables.
+
+## Workflow behavior
+
+The engine runs directed acyclic graphs. A shared child waits for its active parents. Disabled action nodes forward input. Disabled triggers stay inactive. Cycles produce an error.
+
+Execute step runs the selected node. Run previous nodes prepares its input. The editor reuses upstream output when its configuration and source data remain valid. JSON pins affect manual tests. Background triggers use live data.
+
+The workflow JSON uses Deskmation node types and parameter schemas. It does not provide full n8n import compatibility. Saved parameters and numeric branch indexes retain their meaning. Switch version 1 keeps fallback at output 4. Enable dynamic outputs performs an explicit version 2 migration.
+
+Generated HTTP downloads, binary spreadsheets, and binary archives use the application temporary directory. Their metadata marks them as temporary. Source files remain under user ownership. The app does not delete source files or expire temporary files automatically. If a file was removed, the data pane reports that it is unavailable.
+
+## Desktop build
+
+Build from `deskmation/`:
+
+```bash
+wails build
+```
+
+The repository also has a WSL Windows export command:
+
 ```bash
 pnpm build:deskmation
 ```
-Hoặc từ thư mục `deskmation/`:
-```bash
-./build.sh
-```
-*Tùy chọn tiện ích:*
-- `./build.sh -s`: Bỏ qua biên dịch Frontend khi chỉ sửa backend Go (build trong ~3 giây).
-- `./build.sh -d <path>`: Xuất ra thư mục khác nếu muốn.
 
-File `.exe` thành phẩm sẽ tự động được biên dịch bên trong WSL và sao chép trực tiếp ra `D:\App\Build\deskmation.exe` để chạy trên Windows.
+That command copies the executable to `D:\App\Build` by default. Use `./deskmation/build.sh -d <path>` to select another destination. Use `-s` to reuse the existing frontend build.
+
+Native build and runtime checks require the platform toolchain. Browser and unit tests do not verify notifications, file dialogs, or platform shells.

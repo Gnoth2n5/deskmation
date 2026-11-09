@@ -38,3 +38,10 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "recursive", DisplayName: "Watch subfolders", Type: "boolean", Default: false},
+		model.PropertyDefinition{Name: "maxDepth", DisplayName: "Maximum folder depth", Type: "number", Default: 3, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"recursive": {true}}}},
+		model.PropertyDefinition{Name: "ignorePatterns", DisplayName: "Ignore patterns", Type: "string", Placeholder: "*.tmp, .git", Description: "Comma-separated glob patterns for file and folder names."},
+	)
+}

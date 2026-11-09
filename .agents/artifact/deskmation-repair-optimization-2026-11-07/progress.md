@@ -39,3 +39,17 @@
 - Added typed conditions, dynamic Switch outputs, explicit connection migration/reordering guards, nested typed Set Fields, Item Lists field retention/sort keys/typed duplicate keys/summary, SQL parameters/CRUD/transactions, and File System per-item mode.
 - SQL and typed condition/Switch/Set Fields tests passed. Added context-aware atomic file writing and binary Compression input/output.
 - Backend execution reuse now keeps server-side input snapshots so step tests do not round-trip large integer data through the renderer.
+
+## November 9, 2026
+
+- Resumed from commit `95f14abe`. The working tree was clean.
+- Existing code implements much of Stages 0 through 4. The stage table was stale.
+- Started Go and frontend checks. Go cannot compile the three messaging packages because the previous HTTP refactor left unused imports.
+- Found an undefined `listen` variable in the whole-workflow handler and an unused output empty-state prop in DataPane.
+- Remaining work includes messaging features, catalog coverage, editor result validity, trigger controls, and service/browser checks.
+- Regression tests reproduced the whole-workflow `listen` error and incorrect output guidance. Fixed both.
+- Added Telegram document/photo uploads and reply/keyboard JSON, Discord embeds/files/mentions, Slack blocks, and opt-in rate-limit retries. Loopback tests cover the new payloads.
+- Regression tests reproduced stale upstream reuse and old results being labeled as refreshed. Added server-side input signatures and kept cached data separate from new step results.
+- Added email reply-to, multiple binary attachments, text/HTML alternatives, and explicit TLS modes. MIME and service checks remain in progress.
+- Docker is available. PostgreSQL 16 and MySQL 8.4 images are cached.
+- Web tool returned HTTP 404 again. Direct requests downloaded the official Telegram and Slack reference pages.

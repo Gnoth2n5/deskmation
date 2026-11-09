@@ -6,8 +6,11 @@ import (
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/smtp"
+	"net/textproto"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -18,61 +21,104 @@ import (
 	"deskmation/internal/model"
 )
 
-// BuildMIMEMessage formats headers, body and optional attachments into RFC 822 MIME bytes
-func BuildMIMEMessage(from string, toList, ccList []string, subject, bodyType, body, attachmentPath string) ([]byte, error) {
-	var buf bytes.Buffer
-
-	buf.WriteString(fmt.Sprintf("From: %s\r\n", from))
-	buf.WriteString(fmt.Sprintf("To: %s\r\n", strings.Join(toList, ", ")))
-	if len(ccList) > 0 {
-		buf.WriteString(fmt.Sprintf("Cc: %s\r\n", strings.Join(ccList, ", ")))
+// BuildMIMEMessage keeps BCC recipients out of message headers.
+func BuildMIMEMessage(from string, toList, ccList []string, subject, bodyType, body, plainBody, replyTo string, attachments []model.BinaryData) ([]byte, error) {
+	for _, value := range append([]string{from, subject, replyTo}, append(toList, ccList...)...) {
+		if strings.ContainsAny(value, "\r\n") {
+			return nil, fmt.Errorf("Email headers must use one line")
+		}
 	}
-	buf.WriteString(fmt.Sprintf("Subject: %s\r\n", subject))
-	buf.WriteString("MIME-Version: 1.0\r\n")
-
+	var buf bytes.Buffer
+	fmt.Fprintf(&buf, "From: %s\r\nTo: %s\r\n", from, strings.Join(toList, ", "))
+	if len(ccList) > 0 {
+		fmt.Fprintf(&buf, "Cc: %s\r\n", strings.Join(ccList, ", "))
+	}
+	if replyTo != "" {
+		fmt.Fprintf(&buf, "Reply-To: %s\r\n", replyTo)
+	}
+	fmt.Fprintf(&buf, "Subject: %s\r\nMIME-Version: 1.0\r\n", mime.QEncoding.Encode("UTF-8", subject))
 	contentType := "text/html"
 	if bodyType == "plain" {
 		contentType = "text/plain"
 	}
-
-	if attachmentPath != "" {
-		fileData, err := os.ReadFile(attachmentPath)
-		if err != nil {
-			return nil, fmt.Errorf("failed to read attachment file at %s: %w", attachmentPath, err)
+	var content bytes.Buffer
+	if bodyType == "both" {
+		alternative := multipart.NewWriter(&content)
+		contentType = mime.FormatMediaType("multipart/alternative", map[string]string{"boundary": alternative.Boundary()})
+		for _, part := range []struct{ mime, text string }{{"text/plain", plainBody}, {"text/html", body}} {
+			header := textproto.MIMEHeader{"Content-Type": {part.mime + `; charset="UTF-8"`}}
+			writer, err := alternative.CreatePart(header)
+			if err != nil {
+				return nil, err
+			}
+			if _, err := writer.Write([]byte(part.text)); err != nil {
+				return nil, err
+			}
 		}
-		fileName := filepath.Base(attachmentPath)
-		boundary := fmt.Sprintf("boundary_%d", time.Now().UnixNano())
-
-		buf.WriteString(fmt.Sprintf("Content-Type: multipart/mixed; boundary=\"%s\"\r\n\r\n", boundary))
-
-		// Body part
-		buf.WriteString(fmt.Sprintf("--%s\r\n", boundary))
-		buf.WriteString(fmt.Sprintf("Content-Type: %s; charset=\"UTF-8\"\r\n", contentType))
-		buf.WriteString("Content-Transfer-Encoding: 7bit\r\n\r\n")
-		buf.WriteString(body)
-		buf.WriteString("\r\n\r\n")
-
-		// Attachment part
-		buf.WriteString(fmt.Sprintf("--%s\r\n", boundary))
-		buf.WriteString(fmt.Sprintf("Content-Type: application/octet-stream; name=\"%s\"\r\n", fileName))
-		buf.WriteString("Content-Transfer-Encoding: base64\r\n")
-		buf.WriteString(fmt.Sprintf("Content-Disposition: attachment; filename=\"%s\"\r\n\r\n", fileName))
-
-		b64 := base64.StdEncoding.EncodeToString(fileData)
-		for i := 0; i < len(b64); i += 76 {
-			buf.WriteString(b64[i:min(i+76, len(b64))] + "\r\n")
+		if err := alternative.Close(); err != nil {
+			return nil, err
 		}
-		buf.WriteString(fmt.Sprintf("--%s--\r\n", boundary))
 	} else {
-		buf.WriteString(fmt.Sprintf("Content-Type: %s; charset=\"UTF-8\"\r\n\r\n", contentType))
-		buf.WriteString(body)
+		content.WriteString(body)
+		contentType += `; charset="UTF-8"`
 	}
-
+	if len(attachments) == 0 {
+		fmt.Fprintf(&buf, "Content-Type: %s\r\n\r\n", contentType)
+		buf.Write(content.Bytes())
+		return buf.Bytes(), nil
+	}
+	mixed := multipart.NewWriter(&buf)
+	fmt.Fprintf(&buf, "Content-Type: multipart/mixed; boundary=%q\r\n\r\n", mixed.Boundary())
+	part, err := mixed.CreatePart(textproto.MIMEHeader{"Content-Type": {contentType}})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := part.Write(content.Bytes()); err != nil {
+		return nil, err
+	}
+	for _, attachment := range attachments {
+		data, err := os.ReadFile(attachment.FilePath)
+		if err != nil {
+			return nil, fmt.Errorf("Attachment could not be read: %w", err)
+		}
+		name := attachment.FileName
+		if name == "" {
+			name = filepath.Base(attachment.FilePath)
+		}
+		kind := attachment.MimeType
+		if kind == "" {
+			kind = "application/octet-stream"
+		}
+		part, err := mixed.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {mime.FormatMediaType(kind, map[string]string{"name": name})},
+			"Content-Disposition":       {mime.FormatMediaType("attachment", map[string]string{"filename": name})},
+			"Content-Transfer-Encoding": {"base64"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		encoded := base64.StdEncoding.EncodeToString(data)
+		for offset := 0; offset < len(encoded); offset += 76 {
+			if _, err := fmt.Fprint(part, encoded[offset:min(offset+76, len(encoded))]+"\r\n"); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err := mixed.Close(); err != nil {
+		return nil, err
+	}
 	return buf.Bytes(), nil
 }
 
 // sendMailSMTP handles sending email via standard smtp.SendMail or direct TLS connection
-func sendMailSMTP(ctx context.Context, host string, port int, user, password string, secure bool, from string, recipients []string, msg []byte) error {
+func sendMailSMTP(ctx context.Context, host string, port int, user, password string, secure bool, tlsMode string, from string, recipients []string, msg []byte) error {
+	if tlsMode == "" {
+		tlsMode = "auto"
+	}
+	if tlsMode != "auto" && tlsMode != "tls" && tlsMode != "starttls" && tlsMode != "none" {
+		return fmt.Errorf("Select a supported TLS mode")
+	}
+	encryptedConnection := tlsMode == "tls" || (tlsMode == "auto" && (secure || port == 465))
 	address := net.JoinHostPort(host, strconv.Itoa(port))
 	connection, err := (&net.Dialer{Timeout: 30 * time.Second}).DialContext(ctx, "tcp", address)
 	if err != nil {
@@ -90,7 +136,7 @@ func sendMailSMTP(ctx context.Context, host string, port int, user, password str
 		return err
 	}
 	config := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
-	if secure || port == 465 {
+	if encryptedConnection {
 		encrypted := tls.Client(connection, config)
 		if err := encrypted.HandshakeContext(ctx); err != nil {
 			return err
@@ -102,8 +148,12 @@ func sendMailSMTP(ctx context.Context, host string, port int, user, password str
 		return err
 	}
 	defer client.Close()
-	if !secure && port != 465 {
-		if available, _ := client.Extension("STARTTLS"); available {
+	if !encryptedConnection && tlsMode != "none" {
+		available, _ := client.Extension("STARTTLS")
+		if tlsMode == "starttls" && !available {
+			return fmt.Errorf("The SMTP server does not support STARTTLS")
+		}
+		if available {
 			if err := client.StartTLS(config); err != nil {
 				return err
 			}
@@ -266,7 +316,33 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		}
 		attachPath = strings.TrimSpace(attachPath)
 
-		msgBytes, err := BuildMIMEMessage(from, toList, ccList, subject, bodyType, body, attachPath)
+		attachments := []model.BinaryData{}
+		if attachPath != "" {
+			attachments = append(attachments, model.BinaryData{FilePath: attachPath})
+		}
+		rawProperties, _ := node.Parameters["binaryProperties"].(string)
+		for _, field := range strings.Split(rawProperties, ",") {
+			field = strings.TrimSpace(field)
+			if field == "" {
+				continue
+			}
+			file, exists := item.Binary[field]
+			if !exists {
+				return nil, fmt.Errorf("Input binary field %q is unavailable", field)
+			}
+			attachments = append(attachments, file)
+		}
+		rawReply, _ := node.Parameters["replyTo"].(string)
+		replyTo, err := expr.EvaluateString(rawReply, item, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		rawPlain, _ := node.Parameters["plainBody"].(string)
+		plainBody, err := expr.EvaluateString(rawPlain, item, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		msgBytes, err := BuildMIMEMessage(from, toList, ccList, subject, bodyType, body, plainBody, replyTo, attachments)
 		if err != nil {
 			return nil, fmt.Errorf("failed to construct email message: %w", err)
 		}
@@ -276,7 +352,7 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		allRecipients = append(allRecipients, ccList...)
 		allRecipients = append(allRecipients, bccList...)
 
-		if err := sendMailSMTP(ctx, host, port, user, password, secure, from, allRecipients, msgBytes); err != nil {
+		if err := sendMailSMTP(ctx, host, port, user, password, secure, getVal("tlsMode", "auto"), from, allRecipients, msgBytes); err != nil {
 			return nil, fmt.Errorf("failed to send email via SMTP (%s:%d): %w", host, port, err)
 		}
 

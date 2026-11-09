@@ -67,3 +67,7 @@ var Properties = []model.PropertyDefinition{
 }
 
 func init() { Properties = sqlutil.Properties(Properties) }
+
+func init() {
+	Properties = append(Properties, model.PropertyDefinition{Name: "tlsMode", DisplayName: "TLS mode", Type: "options", Default: "false", Options: []model.PropertyOption{{Name: "Disabled", Value: "false"}, {Name: "Require verified TLS", Value: "true"}, {Name: "Use TLS when available", Value: "preferred"}}})
+}

@@ -35,3 +35,18 @@ var Properties = []model.PropertyDefinition{
 		Description: "HTTP status code returned after execution",
 	},
 }
+
+func init() {
+	Properties[1].Options = append(Properties[1].Options, model.PropertyOption{Name: "PATCH", Value: "PATCH"}, model.PropertyOption{Name: "DELETE", Value: "DELETE"}, model.PropertyOption{Name: "HEAD", Value: "HEAD"})
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "authentication", DisplayName: "Authentication", Type: "options", Default: "none", Options: []model.PropertyOption{{Name: "None", Value: "none"}, {Name: "Basic authentication", Value: "basic"}, {Name: "Header authentication", Value: "header"}}},
+		model.PropertyDefinition{Name: "user", DisplayName: "Username", Type: "string", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"authentication": {"basic"}}}},
+		model.PropertyDefinition{Name: "password", DisplayName: "Password", Type: "password", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"authentication": {"basic"}}}},
+		model.PropertyDefinition{Name: "name", DisplayName: "Header name", Type: "string", Default: "X-API-KEY", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"authentication": {"header"}}}},
+		model.PropertyDefinition{Name: "value", DisplayName: "Header value", Type: "password", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"authentication": {"header"}}}},
+		model.PropertyDefinition{Name: "rawBody", DisplayName: "Keep raw body", Type: "boolean", Default: false},
+		model.PropertyDefinition{Name: "responseMode", DisplayName: "Response", Type: "options", Default: "execution", Options: []model.PropertyOption{{Name: "Execution results", Value: "execution"}, {Name: "Custom JSON", Value: "custom"}}},
+		model.PropertyDefinition{Name: "responseBody", DisplayName: "Response body", Type: "json", Default: `{"status":"success"}`, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}}}},
+		model.PropertyDefinition{Name: "responseHeaders", DisplayName: "Response headers", Type: "json", Placeholder: `{"X-Workflow":"completed"}`, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}}}},
+	)
+}

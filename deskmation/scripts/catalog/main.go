@@ -2,20 +2,38 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
+	"strings"
 
 	"deskmation/internal/model"
 	"deskmation/internal/nodes"
 )
 
+var check = flag.Bool("check", false, "Check generated catalogs without writing files")
+
 func main() {
+	flag.Parse()
 	path := "../packages/frontend/@n8n/i18n/src/locales/deskmation.en.json"
 	catalog := map[string]string{}
 	if data, err := os.ReadFile(path); err == nil {
 		if err := json.Unmarshal(data, &catalog); err != nil {
 			panic(err)
+		}
+	}
+	prefixes := []string{"nodes."}
+	for _, credential := range model.CredentialTypes() {
+		prefixes = append(prefixes, "credentials."+credential.Type+".")
+	}
+	for key := range catalog {
+		for _, prefix := range prefixes {
+			if strings.HasPrefix(key, prefix) {
+				delete(catalog, key)
+				break
+			}
 		}
 	}
 	descriptors := nodes.DefaultRegistry().ListDescriptors()
@@ -58,6 +76,23 @@ func writeJSON(path string, value interface{}) {
 	data, err := json.MarshalIndent(value, "", "  ")
 	if err != nil {
 		panic(err)
+	}
+	if *check {
+		existing, err := os.ReadFile(path)
+		if err != nil {
+			panic(err)
+		}
+		var actual, expected interface{}
+		if err := json.Unmarshal(existing, &actual); err != nil {
+			panic(err)
+		}
+		if err := json.Unmarshal(data, &expected); err != nil {
+			panic(err)
+		}
+		if !reflect.DeepEqual(actual, expected) {
+			panic("Catalog is stale: " + path + ". Run go run ./scripts/catalog")
+		}
+		return
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		panic(err)

@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"deskmation/internal/nodes"
+	"deskmation/internal/nodes/wait"
 	"github.com/tiendc/go-deepcopy"
 )
 
@@ -47,6 +49,7 @@ type executionGraph struct {
 	parents  map[string][]inputLink
 	children map[string][]string
 	order    []string
+	topology []string
 }
 
 func NewEngine(registry *nodes.Registry) *Engine                    { return &Engine{registry: registry} }
@@ -116,6 +119,7 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 		id := queue[0]
 		queue = queue[1:]
 		seen++
+		g.topology = append(g.topology, id)
 		for _, child := range g.children[id] {
 			pending[child]--
 			if pending[child] == 0 {
@@ -127,6 +131,39 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 		return nil, fmt.Errorf("This workflow contains a cycle. Remove the repeated connection before running it")
 	}
 	return g, nil
+}
+
+// ExecutionSignatures use parent results to track configuration changes in graph order.
+func (e *Engine) ExecutionSignatures(wf *model.Workflow) (map[string]string, map[string]string, error) {
+	g, err := e.graph(wf)
+	if err != nil {
+		return nil, nil, err
+	}
+	inputs, outputs := map[string]string{}, map[string]string{}
+	hash := func(value interface{}) (string, error) {
+		data, err := json.Marshal(value)
+		if err != nil {
+			return "", err
+		}
+		return fmt.Sprintf("%x", sha256.Sum256(data)), nil
+	}
+	for _, id := range g.topology {
+		parents := []interface{}{}
+		for _, link := range g.parents[id] {
+			parents = append(parents, []interface{}{link.source, link.output, link.target.Type, link.target.Index, outputs[link.source]})
+		}
+		inputs[id], err = hash([]interface{}{wf.ID, wf.Settings, parents})
+		if err != nil {
+			return nil, nil, err
+		}
+		current := g.nodes[id]
+		current.Position = model.Position{}
+		outputs[id], err = hash([]interface{}{inputs[id], current, wf.PinData[id]})
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return inputs, outputs, nil
 }
 
 func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions) (*model.ExecutionResult, error) {
@@ -150,12 +187,25 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 		if _, exists := g.nodes[id]; !exists {
 			return fail(fmt.Errorf("Cached output refers to a missing node"))
 		}
-		execCtx.SetNodeOutput(id, output)
+		var snapshot [][]model.Item
+		if err := deepcopy.Copy(&snapshot, output); err != nil {
+			return fail(err)
+		}
+		execCtx.SetNodeOutput(id, snapshot)
 	}
 	if options.NodeID != "" && !options.PreviousOnly {
 		current, exists := g.nodes[options.NodeID]
 		if !exists {
 			return fail(fmt.Errorf("The selected node does not exist"))
+		}
+		for _, source := range options.InputSources {
+			valid := false
+			for _, link := range g.parents[current.ID] {
+				valid = valid || (link.source == source.NodeID && link.output == source.OutputIndex && link.target.Index == source.InputIndex)
+			}
+			if !valid {
+				return fail(fmt.Errorf("Input source does not match the selected node's connections"))
+			}
 		}
 		res := e.executeNode(ctx, execCtx, current, options.InputData, options.InputSources, options)
 		result.NodeResults[current.ID] = res
@@ -253,7 +303,8 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 			}
 		}
 		current := g.nodes[id]
-		if roots[id] || len(input) > 0 {
+		_, cached := options.SeedOutputs[id]
+		if (!options.PreviousOnly || !cached) && (roots[id] || len(input) > 0) {
 			res := e.executeNode(ctx, execCtx, current, input, sources, options)
 			result.NodeResults[id] = res
 			execCtx.SetNodeOutput(id, res.Data)
@@ -262,8 +313,12 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 				result.Error = res.Error
 				return result, nil
 			}
-		} else if options.OnNode != nil {
-			options.OnNode(model.NodeExecutionResult{NodeID: id, Status: "skipped"})
+		} else if !options.PreviousOnly || !cached {
+			res := model.NodeExecutionResult{NodeID: id, NodeName: current.Name, Status: "skipped", InputData: []model.Item{}}
+			result.NodeResults[id] = res
+			if options.OnNode != nil {
+				options.OnNode(res)
+			}
 		}
 		for _, child := range g.children[id] {
 			if included[child] {
@@ -346,13 +401,19 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 	if options.Manual {
 		if pinned, exists := execCtx.Workflow.PinData[current.ID]; exists {
 			result.Status = "success"
-			result.Data = pinned
+			if err := deepcopy.Copy(&result.Data, pinned); err != nil {
+				result.Status = "error"
+				result.Error = "Pinned data could not be copied"
+				notify()
+				return result
+			}
 			result.Pinned = true
 			notify()
 			return result
 		}
 	}
-	for _, credID := range current.Credentials {
+	hasCredential := false
+	for credType, credID := range current.Credentials {
 		if credID == "" {
 			continue
 		}
@@ -365,18 +426,26 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 			err = fmt.Errorf("Credential %q could not be loaded. Select a valid credential", credID)
 			break
 		}
+		if cred.Type != credType {
+			err = fmt.Errorf("The selected credential has a different type. Select a %s credential", credType)
+			break
+		}
 		execCtx.SetCredential(credID, cred.Data)
+		hasCredential = true
 	}
 	if err == nil {
 		handler, lookupErr := e.registry.Get(current.Type)
 		err = lookupErr
 		if err == nil {
-			current.Parameters, err = node.PrepareParameters(handler.Descriptor().Properties, current.Parameters, len(current.Credentials) > 0)
+			current.Parameters, err = node.PrepareParameters(handler.Descriptor().Properties, current.Parameters, hasCredential)
 		}
 		if err == nil {
 			notify()
 			if current.Type == "deskmation.wait" {
 				result.Status = "waiting"
+				if duration, err := wait.Duration(ctx, execCtx, &current, input); err == nil {
+					result.WaitingUntil = time.Now().Add(max(0, duration)).Format(time.RFC3339Nano)
+				}
 				notify()
 			}
 			attempts := 1

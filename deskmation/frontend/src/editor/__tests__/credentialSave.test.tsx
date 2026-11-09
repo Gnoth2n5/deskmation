@@ -10,6 +10,7 @@ vi.mock('react', async (importOriginal) => {
 	return {
 		...actual,
 		useEffect: () => {},
+		useRef: (initial: unknown) => ({ current: initial }),
 		useState: (initial: unknown) => {
 			const index = hooks.index++;
 			if (!(index in hooks.values)) hooks.values[index] = initial;

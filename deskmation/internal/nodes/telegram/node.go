@@ -13,13 +13,13 @@ type TelegramNode struct{}
 
 func (n *TelegramNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{
-		Type:        "deskmation.telegram",
-		Name:        "Telegram",
-		Category:    "action",
-		Description: "Send messages with a Telegram bot",
-		Icon:        "Send",
-		Outputs:     []string{"main"},
-		Properties:  Properties,
+		Type:                 "deskmation.telegram",
+		Name:                 "Telegram",
+		Category:             "action",
+		Description:          "Send messages with a Telegram bot",
+		Icon:                 "Send",
+		Outputs:              []string{"main"},
+		Properties:           Properties,
+		SupportedCredentials: []string{"telegramApi"},
 	}
 }
-

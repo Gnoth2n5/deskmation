@@ -10,7 +10,7 @@ import (
 	"deskmation/internal/expr"
 	"deskmation/internal/model"
 	"deskmation/internal/nodes/sqlutil"
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/go-sql-driver/mysql"
 )
 
 // BuildDSN builds a MySQL DSN from credentials or parameters
@@ -44,15 +44,17 @@ func BuildDSN(execCtx *model.ExecutionContext, node *model.Node, currentItem mod
 	user := sqlutil.ResolveParamOrCred("user", "root", credData, node, currentItem, allItems, execCtx)
 	password := sqlutil.ResolveParamOrCred("password", "", credData, node, currentItem, allItems, execCtx)
 
-	var auth string
-	if user != "" && password != "" {
-		auth = fmt.Sprintf("%s:%s@", user, password)
-	} else if user != "" {
-		auth = fmt.Sprintf("%s@", user)
+	tlsMode := sqlutil.ResolveParamOrCred("tlsMode", "false", credData, node, currentItem, allItems, execCtx)
+	if tlsMode != "false" && tlsMode != "true" && tlsMode != "preferred" {
+		return "", fmt.Errorf("Select a supported MySQL TLS mode")
 	}
+	config := mysql.NewConfig()
+	config.User, config.Passwd, config.Net, config.Addr, config.DBName, config.ParseTime = user, password, "tcp", net.JoinHostPort(host, port), database, true
+	if tlsMode != "false" {
+		config.TLSConfig = tlsMode
+	}
+	dsn := config.FormatDSN()
 
-	addr := net.JoinHostPort(host, port)
-	dsn := fmt.Sprintf("%stcp(%s)/%s?parseTime=true", auth, addr, database)
 	return dsn, nil
 }
 
@@ -80,4 +82,3 @@ func (n *MySQLNode) Execute(ctx context.Context, execCtx *model.ExecutionContext
 
 	return sqlutil.Run(ctx, execCtx, node, inputItems, db)
 }
-

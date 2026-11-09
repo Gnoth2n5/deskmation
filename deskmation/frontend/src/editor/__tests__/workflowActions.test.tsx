@@ -36,6 +36,7 @@ vi.mock('react', async (importOriginal) => {
 });
 
 interface Actions {
+	onRun: () => Promise<void>;
 	onSave: () => Promise<void>;
 	onBackToDashboard: () => Promise<void>;
 	onImport: (text: string) => Promise<void>;
@@ -119,10 +120,25 @@ beforeEach(() => {
 		setItem: (key: string, value: string) => storage.set(key, value),
 	});
 	vi.stubGlobal('alert', vi.fn());
+	render();
 });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('actual workflow editor handlers', () => {
+	it('runs the current workflow and shows its results', async () => {
+		const run = vi
+			.fn()
+			.mockResolvedValue({
+				executionId: 'execution',
+				workflowId: stored.id,
+				status: 'success',
+				nodeResults: {},
+			});
+		window.go.main.App.RunWorkflow = run;
+		await render().onRun();
+		expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: stored.id, name: 'Live name' }));
+		expect(hooks.values[9]).toEqual(expect.objectContaining({ executionId: 'execution' }));
+	});
 	it('keeps the current workflow, canvas, and backend untouched for invalid import', async () => {
 		const before = [...hooks.values];
 		await render().onImport('{"nodes":[{}]}');

@@ -136,4 +136,3 @@ func TestRun_WithExpressionsAndMultiItems(t *testing.T) {
 		t.Errorf("Expected Alice and Bob, got %v and %v", res[0].JSON["name"], res[1].JSON["name"])
 	}
 }
-

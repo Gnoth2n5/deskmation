@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 )
 
@@ -55,10 +56,18 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 			continue
 		}
 		value := values[property.Name]
-  if text, ok := value.(string); ok {
-   if property.Type == "boolean" && (text == "true" || text == "false") { value = text == "true"; values[property.Name] = value }
-   if property.Type == "number" { if number, err := strconv.ParseFloat(text, 64); err == nil { value = number; values[property.Name] = value } }
-  }
+		if text, ok := value.(string); ok {
+			if property.Type == "boolean" && (text == "true" || text == "false") {
+				value = text == "true"
+				values[property.Name] = value
+			}
+			if property.Type == "number" {
+				if number, err := strconv.ParseFloat(text, 64); err == nil {
+					value = number
+					values[property.Name] = value
+				}
+			}
+		}
 		credentialField := false
 		if hasCredential {
 			switch property.Name {
@@ -101,4 +110,19 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 		}
 	}
 	return values, nil
+}
+
+func ResolveJSON(value interface{}, item model.Item, all []model.Item, ctx *model.ExecutionContext) (interface{}, error) {
+	if text, ok := value.(string); ok {
+		if strings.HasPrefix(strings.TrimSpace(text), "{{") {
+			return expr.EvaluateValue(text, item, all, ctx)
+		}
+		if text == "" {
+			return nil, nil
+		}
+		if err := json.Unmarshal([]byte(text), &value); err != nil {
+			return nil, fmt.Errorf("Data must contain valid JSON: %w", err)
+		}
+	}
+	return expr.EvaluateValue(value, item, all, ctx)
 }

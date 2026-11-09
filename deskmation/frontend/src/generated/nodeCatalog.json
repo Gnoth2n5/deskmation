@@ -82,7 +82,14 @@
         "default": "",
         "placeholder": "/path/to/source.txt",
         "description": "Source file or folder path",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "path"
+            ]
+          }
+        }
       },
       {
         "name": "destinationPath",
@@ -91,7 +98,43 @@
         "default": "",
         "placeholder": "/path/to/archive.zip",
         "description": "Destination file or folder path",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "path"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sourceMode",
+        "displayName": "Input source",
+        "type": "options",
+        "default": "path",
+        "options": [
+          {
+            "name": "File path",
+            "value": "path"
+          },
+          {
+            "name": "Binary input",
+            "value": "binary"
+          }
+        ]
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "binary"
+            ]
+          }
+        }
       }
     ]
   },
@@ -172,12 +215,19 @@
         "default": "",
         "placeholder": "{{ $json.value }}",
         "description": "Value to compare or transform. Expressions are supported.",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "hide": {
+            "binaryData": [
+              true
+            ]
+          }
+        }
       },
       {
         "name": "secretKey",
         "displayName": "Secret Key",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "HMAC secret key",
         "description": "Secret key for the HMAC",
@@ -210,6 +260,37 @@
             "action": [
               "hash",
               "hmac"
+            ]
+          }
+        }
+      },
+      {
+        "name": "outputField",
+        "displayName": "Result field",
+        "type": "string",
+        "default": "result"
+      },
+      {
+        "name": "keepInput",
+        "displayName": "Keep input fields",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "binaryData",
+        "displayName": "Hash binary data",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "binaryData": [
+              true
             ]
           }
         }
@@ -246,6 +327,14 @@
           {
             "name": "Time Between Two Dates",
             "value": "timeBetween"
+          },
+          {
+            "name": "Extract date part",
+            "value": "extractPart"
+          },
+          {
+            "name": "Round a date",
+            "value": "roundDate"
           }
         ]
       },
@@ -418,6 +507,83 @@
         "default": "date",
         "placeholder": "date",
         "description": "JSON field for the result"
+      },
+      {
+        "name": "inputFormat",
+        "displayName": "Input format",
+        "type": "string",
+        "placeholder": "DD/MM/YYYY",
+        "description": "Leave empty to detect the date format. Dates without offsets use UTC."
+      },
+      {
+        "name": "part",
+        "displayName": "Date part",
+        "type": "options",
+        "default": "year",
+        "options": [
+          {
+            "name": "Year",
+            "value": "year"
+          },
+          {
+            "name": "Month",
+            "value": "month"
+          },
+          {
+            "name": "Day",
+            "value": "day"
+          },
+          {
+            "name": "Weekday",
+            "value": "weekday"
+          },
+          {
+            "name": "Hour",
+            "value": "hour"
+          },
+          {
+            "name": "Minute",
+            "value": "minute"
+          },
+          {
+            "name": "Second",
+            "value": "second"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "extractPart"
+            ]
+          }
+        }
+      },
+      {
+        "name": "roundMode",
+        "displayName": "Round",
+        "type": "options",
+        "default": "down",
+        "options": [
+          {
+            "name": "Down",
+            "value": "down"
+          },
+          {
+            "name": "Up",
+            "value": "up"
+          },
+          {
+            "name": "Nearest",
+            "value": "nearest"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "action": [
+              "roundDate"
+            ]
+          }
+        }
       }
     ]
   },
@@ -468,12 +634,14 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "discordWebhook"
+    ],
     "properties": [
       {
         "name": "webhookUrl",
         "displayName": "Webhook URL",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "https://discord.com/api/webhooks/...",
         "description": "Incoming webhook URL. A saved credential is recommended.",
@@ -485,8 +653,7 @@
         "type": "string",
         "default": "",
         "placeholder": "Text to write",
-        "description": "Text to write. Expressions are supported.",
-        "required": true
+        "description": "Text to write. Expressions are supported."
       },
       {
         "name": "username",
@@ -510,6 +677,44 @@
         "type": "boolean",
         "default": false,
         "description": "Read the message aloud"
+      },
+      {
+        "name": "embeds",
+        "displayName": "Embeds",
+        "type": "json",
+        "placeholder": "[{\"title\":\"Report\",\"description\":\"Execution completed\"}]"
+      },
+      {
+        "name": "allowedMentions",
+        "displayName": "Allowed mentions",
+        "type": "json",
+        "placeholder": "{\"parse\":[]}"
+      },
+      {
+        "name": "sendBinary",
+        "displayName": "Send binary file",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sendBinary": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "retryOnRateLimit",
+        "displayName": "Retry rate limits",
+        "type": "boolean",
+        "default": false,
+        "description": "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."
       }
     ]
   },
@@ -522,7 +727,9 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "smtp"
+    ],
     "properties": [
       {
         "name": "host",
@@ -612,6 +819,10 @@
           {
             "name": "Plain Text",
             "value": "plain"
+          },
+          {
+            "name": "Text and HTML",
+            "value": "both"
           }
         ]
       },
@@ -637,6 +848,55 @@
         "displayName": "BCC",
         "type": "string",
         "description": "Recipients that do not appear in the message headers"
+      },
+      {
+        "name": "replyTo",
+        "displayName": "Reply to",
+        "type": "string",
+        "placeholder": "reply@example.com"
+      },
+      {
+        "name": "binaryProperties",
+        "displayName": "Binary attachments",
+        "type": "string",
+        "placeholder": "report, image",
+        "description": "Input binary fields, separated by commas. Files remain on disk."
+      },
+      {
+        "name": "plainBody",
+        "displayName": "Plain text body",
+        "type": "textarea",
+        "displayOptions": {
+          "show": {
+            "bodyType": [
+              "both"
+            ]
+          }
+        }
+      },
+      {
+        "name": "tlsMode",
+        "displayName": "TLS mode",
+        "type": "options",
+        "default": "auto",
+        "options": [
+          {
+            "name": "Automatic",
+            "value": "auto"
+          },
+          {
+            "name": "TLS",
+            "value": "tls"
+          },
+          {
+            "name": "Require STARTTLS",
+            "value": "starttls"
+          },
+          {
+            "name": "None",
+            "value": "none"
+          }
+        ]
       }
     ]
   },
@@ -805,6 +1065,35 @@
             ]
           }
         }
+      },
+      {
+        "name": "executeMode",
+        "displayName": "Execution mode",
+        "type": "options",
+        "default": "once",
+        "options": [
+          {
+            "name": "First input item",
+            "value": "once"
+          },
+          {
+            "name": "Each input item",
+            "value": "eachItem"
+          }
+        ]
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "writeBinary"
+            ]
+          }
+        }
       }
     ]
   },
@@ -855,7 +1144,7 @@
             "displayName": "Operation",
             "type": "options",
             "default": "equals",
-            "description": "Phép so sánh logic",
+            "description": "Comparison operation",
             "required": true,
             "options": [
               {
@@ -909,6 +1198,30 @@
               {
                 "name": "Is Not Empty",
                 "value": "isNotEmpty"
+              },
+              {
+                "name": "Greater than or equal",
+                "value": "greaterOrEqual"
+              },
+              {
+                "name": "Less than or equal",
+                "value": "lessOrEqual"
+              },
+              {
+                "name": "Exists",
+                "value": "exists"
+              },
+              {
+                "name": "Does not exist",
+                "value": "notExists"
+              },
+              {
+                "name": "Starts with",
+                "value": "startsWith"
+              },
+              {
+                "name": "Ends with",
+                "value": "endsWith"
               }
             ]
           },
@@ -918,24 +1231,45 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported.",
-            "displayOptions": {
-              "show": {
-                "operation": [
-                  "equals",
-                  "notEquals",
-                  "contains",
-                  "notContains",
-                  "regex",
-                  "notRegex",
-                  "greaterThan",
-                  "lessThan",
-                  "isBefore",
-                  "isAfter",
-                  "arrayContains"
-                ]
+            "description": "Value to compare or transform. Expressions are supported."
+          },
+          {
+            "name": "type",
+            "displayName": "Data type",
+            "type": "options",
+            "default": "auto",
+            "options": [
+              {
+                "name": "Auto",
+                "value": "auto"
+              },
+              {
+                "name": "String",
+                "value": "string"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Boolean",
+                "value": "boolean"
+              },
+              {
+                "name": "Object",
+                "value": "object"
+              },
+              {
+                "name": "Array",
+                "value": "array"
               }
-            }
+            ]
+          },
+          {
+            "name": "ignoreCase",
+            "displayName": "Ignore case",
+            "type": "boolean",
+            "default": false
           }
         ]
       }
@@ -959,7 +1293,14 @@
         "default": "{{ $json.data }}",
         "placeholder": "\u003chtml\u003e...\u003c/html\u003e",
         "description": "HTML text or an expression that returns HTML",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "expression"
+            ]
+          }
+        }
       },
       {
         "name": "extractionValues",
@@ -1005,6 +1346,10 @@
               {
                 "name": "Class (class)",
                 "value": "class"
+              },
+              {
+                "name": "Custom attribute",
+                "value": "custom"
               }
             ]
           },
@@ -1022,6 +1367,86 @@
             "type": "boolean",
             "default": false,
             "description": "Return every matching element as an array"
+          },
+          {
+            "name": "customAttribute",
+            "displayName": "Attribute name",
+            "type": "string",
+            "displayOptions": {
+              "show": {
+                "attribute": [
+                  "custom"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "sourceMode",
+        "displayName": "Input source",
+        "type": "options",
+        "default": "expression",
+        "options": [
+          {
+            "name": "HTML expression",
+            "value": "expression"
+          },
+          {
+            "name": "JSON field",
+            "value": "json"
+          },
+          {
+            "name": "Binary file",
+            "value": "binary"
+          }
+        ]
+      },
+      {
+        "name": "dataProperty",
+        "displayName": "HTML field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "json"
+            ]
+          }
+        }
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "binary"
+            ]
+          }
+        }
+      },
+      {
+        "name": "trimValues",
+        "displayName": "Trim whitespace",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "name": "missingMatch",
+        "displayName": "When no elements match",
+        "type": "options",
+        "default": "empty",
+        "options": [
+          {
+            "name": "Return empty values",
+            "value": "empty"
+          },
+          {
+            "name": "Stop with an error",
+            "value": "error"
           }
         ]
       }
@@ -1109,6 +1534,14 @@
           {
             "name": "PATCH",
             "value": "PATCH"
+          },
+          {
+            "name": "HEAD",
+            "value": "HEAD"
+          },
+          {
+            "name": "OPTIONS",
+            "value": "OPTIONS"
           }
         ]
       },
@@ -1126,6 +1559,10 @@
           {
             "name": "File / Binary (Download Stream)",
             "value": "file"
+          },
+          {
+            "name": "Text",
+            "value": "text"
           }
         ]
       },
@@ -1313,6 +1750,90 @@
             ]
           }
         }
+      },
+      {
+        "name": "bodyContentType",
+        "displayName": "Body format",
+        "type": "options",
+        "default": "json",
+        "options": [
+          {
+            "name": "JSON",
+            "value": "json"
+          },
+          {
+            "name": "Raw text",
+            "value": "raw"
+          },
+          {
+            "name": "Form URL encoded",
+            "value": "form"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "sendBody": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "contentType",
+        "displayName": "Content type",
+        "type": "string",
+        "default": "text/plain",
+        "displayOptions": {
+          "show": {
+            "bodyContentType": [
+              "raw"
+            ]
+          }
+        }
+      },
+      {
+        "name": "timeoutMs",
+        "displayName": "Timeout (ms)",
+        "type": "number",
+        "default": 30000
+      },
+      {
+        "name": "errorOnStatus",
+        "displayName": "Fail on HTTP error status",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "inputBinaryField",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sendBinary": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "outputBinaryField",
+        "displayName": "Output binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "responseFormat": [
+              "file"
+            ]
+          }
+        }
+      },
+      {
+        "name": "itemsPath",
+        "displayName": "Response item field",
+        "type": "string",
+        "description": "Array path in the response, such as data.items"
       }
     ]
   },
@@ -1364,7 +1885,7 @@
             "displayName": "Operation",
             "type": "options",
             "default": "equals",
-            "description": "Phép so sánh logic",
+            "description": "Comparison operation",
             "required": true,
             "options": [
               {
@@ -1418,6 +1939,30 @@
               {
                 "name": "Is Not Empty",
                 "value": "isNotEmpty"
+              },
+              {
+                "name": "Greater than or equal",
+                "value": "greaterOrEqual"
+              },
+              {
+                "name": "Less than or equal",
+                "value": "lessOrEqual"
+              },
+              {
+                "name": "Exists",
+                "value": "exists"
+              },
+              {
+                "name": "Does not exist",
+                "value": "notExists"
+              },
+              {
+                "name": "Starts with",
+                "value": "startsWith"
+              },
+              {
+                "name": "Ends with",
+                "value": "endsWith"
               }
             ]
           },
@@ -1427,24 +1972,45 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported.",
-            "displayOptions": {
-              "show": {
-                "operation": [
-                  "equals",
-                  "notEquals",
-                  "contains",
-                  "notContains",
-                  "regex",
-                  "notRegex",
-                  "greaterThan",
-                  "lessThan",
-                  "isBefore",
-                  "isAfter",
-                  "arrayContains"
-                ]
+            "description": "Value to compare or transform. Expressions are supported."
+          },
+          {
+            "name": "type",
+            "displayName": "Data type",
+            "type": "options",
+            "default": "auto",
+            "options": [
+              {
+                "name": "Auto",
+                "value": "auto"
+              },
+              {
+                "name": "String",
+                "value": "string"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Boolean",
+                "value": "boolean"
+              },
+              {
+                "name": "Object",
+                "value": "object"
+              },
+              {
+                "name": "Array",
+                "value": "array"
               }
-            }
+            ]
+          },
+          {
+            "name": "ignoreCase",
+            "displayName": "Ignore case",
+            "type": "boolean",
+            "default": false
           }
         ]
       }
@@ -1488,6 +2054,10 @@
           {
             "name": "Remove Duplicates",
             "value": "removeDuplicates"
+          },
+          {
+            "name": "Summarize",
+            "value": "summarize"
           }
         ]
       },
@@ -1640,6 +2210,103 @@
             ]
           }
         }
+      },
+      {
+        "name": "keepOtherFields",
+        "displayName": "Keep other fields when splitting",
+        "type": "boolean",
+        "default": false,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "splitOutItems"
+            ]
+          }
+        }
+      },
+      {
+        "name": "aggregateFields",
+        "displayName": "Fields to aggregate",
+        "type": "string",
+        "description": "Comma-separated paths. Leave empty to aggregate all fields.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "concatenateItems"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sortFields",
+        "displayName": "Sort fields",
+        "type": "collection",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "sort"
+            ]
+          }
+        },
+        "properties": [
+          {
+            "name": "field",
+            "displayName": "Field",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "order",
+            "displayName": "Order",
+            "type": "options",
+            "default": "asc",
+            "options": [
+              {
+                "name": "Ascending",
+                "value": "asc"
+              },
+              {
+                "name": "Descending",
+                "value": "desc"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "summaryField",
+        "displayName": "Field to summarize",
+        "type": "string",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "summarize"
+            ]
+          }
+        }
+      },
+      {
+        "name": "aggregation",
+        "displayName": "Aggregation",
+        "type": "options",
+        "default": "count",
+        "options": [
+          {
+            "name": "Count",
+            "value": "count"
+          },
+          {
+            "name": "Sum",
+            "value": "sum"
+          }
+        ],
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "summarize"
+            ]
+          }
+        }
       }
     ]
   },
@@ -1685,6 +2352,32 @@
         "type": "number",
         "default": 500,
         "description": "Wait for file changes to settle, in milliseconds"
+      },
+      {
+        "name": "recursive",
+        "displayName": "Watch subfolders",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "maxDepth",
+        "displayName": "Maximum folder depth",
+        "type": "number",
+        "default": 3,
+        "displayOptions": {
+          "show": {
+            "recursive": [
+              true
+            ]
+          }
+        }
+      },
+      {
+        "name": "ignorePatterns",
+        "displayName": "Ignore patterns",
+        "type": "string",
+        "placeholder": "*.tmp, .git",
+        "description": "Comma-separated glob patterns for file and folder names."
       }
     ]
   },
@@ -1709,8 +2402,42 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "mysqlAuth"
+    ],
     "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "executeQuery",
+        "options": [
+          {
+            "name": "Execute query",
+            "value": "executeQuery"
+          },
+          {
+            "name": "Select",
+            "value": "select"
+          },
+          {
+            "name": "Insert",
+            "value": "insert"
+          },
+          {
+            "name": "Update",
+            "value": "update"
+          },
+          {
+            "name": "Insert or update",
+            "value": "upsert"
+          },
+          {
+            "name": "Delete rows",
+            "value": "delete"
+          }
+        ]
+      },
       {
         "name": "connectionString",
         "displayName": "DSN / Connection String (Optional)",
@@ -1754,7 +2481,7 @@
       {
         "name": "password",
         "displayName": "Password",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "••••••••",
         "description": "Account password. A saved credential is recommended."
@@ -1766,7 +2493,171 @@
         "default": "SELECT 1;",
         "placeholder": "SELECT * FROM orders WHERE status = 'pending';",
         "description": "SQL statement to execute",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryParameters",
+        "displayName": "Query parameters",
+        "type": "json",
+        "default": "[]",
+        "description": "Values for placeholders, such as $1 for PostgreSQL or ? for SQLite and MySQL",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryBatching",
+        "displayName": "Query batching",
+        "type": "options",
+        "default": "independent",
+        "options": [
+          {
+            "name": "Each item independently",
+            "value": "independent"
+          },
+          {
+            "name": "First item only",
+            "value": "single"
+          },
+          {
+            "name": "Transaction",
+            "value": "transaction"
+          }
+        ]
+      },
+      {
+        "name": "table",
+        "displayName": "Table",
+        "type": "string",
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "insert",
+              "update",
+              "upsert",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "data",
+        "displayName": "Row data",
+        "type": "json",
+        "default": "{{ $json }}",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "insert",
+              "update",
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "where",
+        "displayName": "Where filters",
+        "type": "json",
+        "default": "{}",
+        "description": "Fields and values to match. Updates and deletes require at least one filter.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "update",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "columns",
+        "displayName": "Columns",
+        "type": "string",
+        "default": "*",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "limit",
+        "displayName": "Limit",
+        "type": "number",
+        "default": 100,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "conflictColumns",
+        "displayName": "Conflict columns",
+        "type": "string",
+        "default": "id",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "largeNumbersOutput",
+        "displayName": "Large number format",
+        "type": "options",
+        "default": "numbers",
+        "options": [
+          {
+            "name": "Numbers",
+            "value": "numbers"
+          },
+          {
+            "name": "Text",
+            "value": "text"
+          }
+        ]
+      },
+      {
+        "name": "tlsMode",
+        "displayName": "TLS mode",
+        "type": "options",
+        "default": "false",
+        "options": [
+          {
+            "name": "Disabled",
+            "value": "false"
+          },
+          {
+            "name": "Require verified TLS",
+            "value": "true"
+          },
+          {
+            "name": "Use TLS when available",
+            "value": "preferred"
+          }
+        ]
       }
     ]
   },
@@ -1779,8 +2670,42 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "postgresAuth"
+    ],
     "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "executeQuery",
+        "options": [
+          {
+            "name": "Execute query",
+            "value": "executeQuery"
+          },
+          {
+            "name": "Select",
+            "value": "select"
+          },
+          {
+            "name": "Insert",
+            "value": "insert"
+          },
+          {
+            "name": "Update",
+            "value": "update"
+          },
+          {
+            "name": "Insert or update",
+            "value": "upsert"
+          },
+          {
+            "name": "Delete rows",
+            "value": "delete"
+          }
+        ]
+      },
       {
         "name": "connectionString",
         "displayName": "Connection URL (Optional)",
@@ -1824,7 +2749,7 @@
       {
         "name": "password",
         "displayName": "Password",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "••••••••",
         "description": "Account password. A saved credential is recommended."
@@ -1861,7 +2786,151 @@
         "default": "SELECT 1;",
         "placeholder": "SELECT * FROM users WHERE active = true;",
         "description": "SQL statement to execute",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryParameters",
+        "displayName": "Query parameters",
+        "type": "json",
+        "default": "[]",
+        "description": "Values for placeholders, such as $1 for PostgreSQL or ? for SQLite and MySQL",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryBatching",
+        "displayName": "Query batching",
+        "type": "options",
+        "default": "independent",
+        "options": [
+          {
+            "name": "Each item independently",
+            "value": "independent"
+          },
+          {
+            "name": "First item only",
+            "value": "single"
+          },
+          {
+            "name": "Transaction",
+            "value": "transaction"
+          }
+        ]
+      },
+      {
+        "name": "table",
+        "displayName": "Table",
+        "type": "string",
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "insert",
+              "update",
+              "upsert",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "data",
+        "displayName": "Row data",
+        "type": "json",
+        "default": "{{ $json }}",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "insert",
+              "update",
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "where",
+        "displayName": "Where filters",
+        "type": "json",
+        "default": "{}",
+        "description": "Fields and values to match. Updates and deletes require at least one filter.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "update",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "columns",
+        "displayName": "Columns",
+        "type": "string",
+        "default": "*",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "limit",
+        "displayName": "Limit",
+        "type": "number",
+        "default": 100,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "conflictColumns",
+        "displayName": "Conflict columns",
+        "type": "string",
+        "default": "id",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "largeNumbersOutput",
+        "displayName": "Large number format",
+        "type": "options",
+        "default": "numbers",
+        "options": [
+          {
+            "name": "Numbers",
+            "value": "numbers"
+          },
+          {
+            "name": "Text",
+            "value": "text"
+          }
+        ]
       }
     ]
   },
@@ -1899,6 +2968,14 @@
           {
             "name": "Custom Cron Expression",
             "value": "customCron"
+          },
+          {
+            "name": "Every day",
+            "value": "everyDay"
+          },
+          {
+            "name": "Every week",
+            "value": "everyWeek"
           }
         ]
       },
@@ -1913,6 +2990,54 @@
           "show": {
             "rule": [
               "customCron"
+            ]
+          }
+        }
+      },
+      {
+        "name": "timezone",
+        "displayName": "Timezone",
+        "type": "string",
+        "placeholder": "Asia/Bangkok",
+        "description": "Leave empty to use the workflow timezone or the system timezone."
+      },
+      {
+        "name": "hour",
+        "displayName": "Hour",
+        "type": "number",
+        "default": 0,
+        "displayOptions": {
+          "show": {
+            "rule": [
+              "everyDay",
+              "everyWeek"
+            ]
+          }
+        }
+      },
+      {
+        "name": "minute",
+        "displayName": "Minute",
+        "type": "number",
+        "default": 0,
+        "displayOptions": {
+          "show": {
+            "rule": [
+              "everyDay",
+              "everyWeek"
+            ]
+          }
+        }
+      },
+      {
+        "name": "weekday",
+        "displayName": "Weekday (0 = Sunday)",
+        "type": "number",
+        "default": 0,
+        "displayOptions": {
+          "show": {
+            "rule": [
+              "everyWeek"
             ]
           }
         }
@@ -1962,6 +3087,111 @@
         "default": "",
         "placeholder": "{\"status\": \"processed\", \"flag\": true}",
         "description": "Additional fields as a JSON object"
+      },
+      {
+        "name": "includeFields",
+        "displayName": "Keep input fields",
+        "type": "string",
+        "description": "Comma-separated field paths. Leave empty to keep all input fields."
+      },
+      {
+        "name": "excludeFields",
+        "displayName": "Remove input fields",
+        "type": "string"
+      },
+      {
+        "name": "assignments",
+        "displayName": "Typed assignments",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "name",
+            "displayName": "Field path",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "type",
+            "displayName": "Type",
+            "type": "options",
+            "default": "string",
+            "options": [
+              {
+                "name": "String",
+                "value": "string"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Boolean",
+                "value": "boolean"
+              },
+              {
+                "name": "Object",
+                "value": "object"
+              },
+              {
+                "name": "Array",
+                "value": "array"
+              }
+            ]
+          },
+          {
+            "name": "stringValue",
+            "displayName": "Value",
+            "type": "string",
+            "default": "",
+            "displayOptions": {
+              "show": {
+                "type": [
+                  "string"
+                ]
+              }
+            }
+          },
+          {
+            "name": "numberValue",
+            "displayName": "Value",
+            "type": "number",
+            "default": 0,
+            "displayOptions": {
+              "show": {
+                "type": [
+                  "number"
+                ]
+              }
+            }
+          },
+          {
+            "name": "booleanValue",
+            "displayName": "Value",
+            "type": "boolean",
+            "default": false,
+            "displayOptions": {
+              "show": {
+                "type": [
+                  "boolean"
+                ]
+              }
+            }
+          },
+          {
+            "name": "jsonValue",
+            "displayName": "Value",
+            "type": "json",
+            "default": "{}",
+            "displayOptions": {
+              "show": {
+                "type": [
+                  "object",
+                  "array"
+                ]
+              }
+            }
+          }
+        ]
       }
     ]
   },
@@ -1974,12 +3204,14 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "slackWebhook"
+    ],
     "properties": [
       {
         "name": "webhookUrl",
         "displayName": "Webhook URL",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "https://hooks.slack.com/services/...",
         "description": "Incoming webhook URL. A saved credential is recommended.",
@@ -1991,8 +3223,7 @@
         "type": "string",
         "default": "",
         "placeholder": "Message text with Slack formatting or expressions",
-        "description": "Message text. Expressions are supported.",
-        "required": true
+        "description": "Message text. Expressions are supported."
       },
       {
         "name": "channel",
@@ -2017,6 +3248,20 @@
         "default": ":robot_face:",
         "placeholder": ":rocket:",
         "description": "Emoji for the webhook message"
+      },
+      {
+        "name": "blocks",
+        "displayName": "Blocks",
+        "type": "json",
+        "placeholder": "[{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"Execution completed\"}}]",
+        "description": "Use Block Kit JSON. Incoming webhooks keep their configured channel, name, and icon."
+      },
+      {
+        "name": "retryOnRateLimit",
+        "displayName": "Retry rate limits",
+        "type": "boolean",
+        "default": false,
+        "description": "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."
       }
     ]
   },
@@ -2056,7 +3301,14 @@
         "default": "",
         "placeholder": "/path/to/data.xlsx",
         "description": "Local file or folder path",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "path"
+            ]
+          }
+        }
       },
       {
         "name": "fileFormat",
@@ -2101,6 +3353,63 @@
         "type": "number",
         "default": 1,
         "description": "Row containing column names. The first row is 1."
+      },
+      {
+        "name": "sourceMode",
+        "displayName": "File source",
+        "type": "options",
+        "default": "path",
+        "options": [
+          {
+            "name": "File path",
+            "value": "path"
+          },
+          {
+            "name": "Binary data",
+            "value": "binary"
+          }
+        ]
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data"
+      },
+      {
+        "name": "delimiter",
+        "displayName": "CSV delimiter",
+        "type": "string",
+        "default": ","
+      },
+      {
+        "name": "encoding",
+        "displayName": "CSV encoding",
+        "type": "options",
+        "default": "utf8",
+        "options": [
+          {
+            "name": "UTF-8",
+            "value": "utf8"
+          },
+          {
+            "name": "UTF-8 with BOM",
+            "value": "utf8bom"
+          }
+        ]
+      },
+      {
+        "name": "readAsString",
+        "displayName": "Keep cell values as strings",
+        "type": "boolean",
+        "default": false,
+        "description": "Keep identifiers, leading zeros, and original text"
+      },
+      {
+        "name": "range",
+        "displayName": "Excel range",
+        "type": "string",
+        "placeholder": "A1:D100"
       }
     ]
   },
@@ -2115,6 +3424,38 @@
     ],
     "supportedCredentials": null,
     "properties": [
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "executeQuery",
+        "options": [
+          {
+            "name": "Execute query",
+            "value": "executeQuery"
+          },
+          {
+            "name": "Select",
+            "value": "select"
+          },
+          {
+            "name": "Insert",
+            "value": "insert"
+          },
+          {
+            "name": "Update",
+            "value": "update"
+          },
+          {
+            "name": "Insert or update",
+            "value": "upsert"
+          },
+          {
+            "name": "Delete rows",
+            "value": "delete"
+          }
+        ]
+      },
       {
         "name": "databasePath",
         "displayName": "Database File Path",
@@ -2131,7 +3472,151 @@
         "default": "SELECT 1;",
         "placeholder": "SELECT * FROM users WHERE active = 1;",
         "description": "SQL statement to execute",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryParameters",
+        "displayName": "Query parameters",
+        "type": "json",
+        "default": "[]",
+        "description": "Values for placeholders, such as $1 for PostgreSQL or ? for SQLite and MySQL",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "executeQuery"
+            ]
+          }
+        }
+      },
+      {
+        "name": "queryBatching",
+        "displayName": "Query batching",
+        "type": "options",
+        "default": "independent",
+        "options": [
+          {
+            "name": "Each item independently",
+            "value": "independent"
+          },
+          {
+            "name": "First item only",
+            "value": "single"
+          },
+          {
+            "name": "Transaction",
+            "value": "transaction"
+          }
+        ]
+      },
+      {
+        "name": "table",
+        "displayName": "Table",
+        "type": "string",
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "insert",
+              "update",
+              "upsert",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "data",
+        "displayName": "Row data",
+        "type": "json",
+        "default": "{{ $json }}",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "insert",
+              "update",
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "where",
+        "displayName": "Where filters",
+        "type": "json",
+        "default": "{}",
+        "description": "Fields and values to match. Updates and deletes require at least one filter.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select",
+              "update",
+              "delete"
+            ]
+          }
+        }
+      },
+      {
+        "name": "columns",
+        "displayName": "Columns",
+        "type": "string",
+        "default": "*",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "limit",
+        "displayName": "Limit",
+        "type": "number",
+        "default": 100,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "select"
+            ]
+          }
+        }
+      },
+      {
+        "name": "conflictColumns",
+        "displayName": "Conflict columns",
+        "type": "string",
+        "default": "id",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "upsert"
+            ]
+          }
+        }
+      },
+      {
+        "name": "largeNumbersOutput",
+        "displayName": "Large number format",
+        "type": "options",
+        "default": "numbers",
+        "options": [
+          {
+            "name": "Numbers",
+            "value": "numbers"
+          },
+          {
+            "name": "Text",
+            "value": "text"
+          }
+        ]
       }
     ]
   },
@@ -2151,7 +3636,43 @@
         "default": "Workflow stopped with an error",
         "placeholder": "Order #{{ $json.orderId }} is not valid",
         "description": "Error message that stops this execution. Expressions are supported.",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "errorType": [
+              "message"
+            ]
+          }
+        }
+      },
+      {
+        "name": "errorType",
+        "displayName": "Error type",
+        "type": "options",
+        "default": "message",
+        "options": [
+          {
+            "name": "Message",
+            "value": "message"
+          },
+          {
+            "name": "Error object",
+            "value": "object"
+          }
+        ]
+      },
+      {
+        "name": "errorObject",
+        "displayName": "Error object",
+        "type": "json",
+        "default": "{\"message\":\"Workflow stopped\"}",
+        "displayOptions": {
+          "show": {
+            "errorType": [
+              "object"
+            ]
+          }
+        }
       }
     ]
   },
@@ -2169,6 +3690,7 @@
       "fallback"
     ],
     "supportedCredentials": null,
+    "defaultVersion": 2,
     "properties": [
       {
         "name": "mode",
@@ -2202,7 +3724,7 @@
             "displayName": "Operation",
             "type": "options",
             "default": "equals",
-            "description": "Phép so sánh logic",
+            "description": "Comparison operation",
             "required": true,
             "options": [
               {
@@ -2256,6 +3778,30 @@
               {
                 "name": "Is Not Empty",
                 "value": "isNotEmpty"
+              },
+              {
+                "name": "Greater than or equal",
+                "value": "greaterOrEqual"
+              },
+              {
+                "name": "Less than or equal",
+                "value": "lessOrEqual"
+              },
+              {
+                "name": "Exists",
+                "value": "exists"
+              },
+              {
+                "name": "Does not exist",
+                "value": "notExists"
+              },
+              {
+                "name": "Starts with",
+                "value": "startsWith"
+              },
+              {
+                "name": "Ends with",
+                "value": "endsWith"
               }
             ]
           },
@@ -2265,32 +3811,68 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported.",
-            "displayOptions": {
-              "show": {
-                "operation": [
-                  "equals",
-                  "notEquals",
-                  "contains",
-                  "notContains",
-                  "regex",
-                  "notRegex",
-                  "greaterThan",
-                  "lessThan",
-                  "isBefore",
-                  "isAfter",
-                  "arrayContains"
-                ]
+            "description": "Value to compare or transform. Expressions are supported."
+          },
+          {
+            "name": "type",
+            "displayName": "Data type",
+            "type": "options",
+            "default": "auto",
+            "options": [
+              {
+                "name": "Auto",
+                "value": "auto"
+              },
+              {
+                "name": "String",
+                "value": "string"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Boolean",
+                "value": "boolean"
+              },
+              {
+                "name": "Object",
+                "value": "object"
+              },
+              {
+                "name": "Array",
+                "value": "array"
               }
-            }
+            ]
+          },
+          {
+            "name": "ignoreCase",
+            "displayName": "Ignore case",
+            "type": "boolean",
+            "default": false
           },
           {
             "name": "output",
             "displayName": "Output",
-            "type": "number",
-            "default": 0
+            "type": "number"
+          },
+          {
+            "name": "id",
+            "displayName": "Rule ID",
+            "type": "hidden"
+          },
+          {
+            "name": "label",
+            "displayName": "Output name",
+            "type": "string"
           }
         ]
+      },
+      {
+        "name": "allMatchingOutputs",
+        "displayName": "Send to all matching outputs",
+        "type": "boolean",
+        "default": false
       }
     ]
   },
@@ -2303,12 +3885,14 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "telegramApi"
+    ],
     "properties": [
       {
         "name": "botToken",
         "displayName": "Bot Token",
-        "type": "string",
+        "type": "password",
         "default": "",
         "placeholder": "123456789:ABCdefGHIjklMNOpqrSTUvwxYZ",
         "description": "Telegram bot token from BotFather. A saved credential is recommended."
@@ -2328,8 +3912,7 @@
         "type": "string",
         "default": "",
         "placeholder": "Message text with HTML, Markdown, or expressions",
-        "description": "Message text. Expressions are supported.",
-        "required": true
+        "description": "Message text. Expressions are supported."
       },
       {
         "name": "parseMode",
@@ -2362,6 +3945,58 @@
         "type": "boolean",
         "default": false,
         "description": "Send the message without a notification sound"
+      },
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "sendMessage",
+        "options": [
+          {
+            "name": "Send text",
+            "value": "sendMessage"
+          },
+          {
+            "name": "Send document",
+            "value": "sendDocument"
+          },
+          {
+            "name": "Send photo",
+            "value": "sendPhoto"
+          }
+        ]
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "hide": {
+            "operation": [
+              "sendMessage"
+            ]
+          }
+        }
+      },
+      {
+        "name": "replyParameters",
+        "displayName": "Reply parameters",
+        "type": "json",
+        "placeholder": "{\"message_id\":42}"
+      },
+      {
+        "name": "replyMarkup",
+        "displayName": "Keyboard",
+        "type": "json",
+        "placeholder": "{\"inline_keyboard\":[[{\"text\":\"Open\",\"url\":\"https://example.com\"}]]}"
+      },
+      {
+        "name": "retryOnRateLimit",
+        "displayName": "Retry rate limits",
+        "type": "boolean",
+        "default": false,
+        "description": "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."
       }
     ]
   },
@@ -2404,6 +4039,35 @@
             "value": "minutes"
           }
         ]
+      },
+      {
+        "name": "mode",
+        "displayName": "Wait for",
+        "type": "options",
+        "default": "interval",
+        "options": [
+          {
+            "name": "Time interval",
+            "value": "interval"
+          },
+          {
+            "name": "Specific date",
+            "value": "until"
+          }
+        ]
+      },
+      {
+        "name": "dateTime",
+        "displayName": "Wait until",
+        "type": "string",
+        "placeholder": "2026-11-08T09:00:00+07:00",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "until"
+            ]
+          }
+        }
       }
     ]
   },
@@ -2416,7 +4080,10 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "httpBasicAuth",
+      "httpHeaderAuth"
+    ],
     "properties": [
       {
         "name": "path",
@@ -2450,6 +4117,18 @@
           {
             "name": "ANY",
             "value": "ANY"
+          },
+          {
+            "name": "PATCH",
+            "value": "PATCH"
+          },
+          {
+            "name": "DELETE",
+            "value": "DELETE"
+          },
+          {
+            "name": "HEAD",
+            "value": "HEAD"
           }
         ]
       },
@@ -2459,6 +4138,123 @@
         "type": "number",
         "default": 200,
         "description": "HTTP status code returned after execution"
+      },
+      {
+        "name": "authentication",
+        "displayName": "Authentication",
+        "type": "options",
+        "default": "none",
+        "options": [
+          {
+            "name": "None",
+            "value": "none"
+          },
+          {
+            "name": "Basic authentication",
+            "value": "basic"
+          },
+          {
+            "name": "Header authentication",
+            "value": "header"
+          }
+        ]
+      },
+      {
+        "name": "user",
+        "displayName": "Username",
+        "type": "string",
+        "displayOptions": {
+          "show": {
+            "authentication": [
+              "basic"
+            ]
+          }
+        }
+      },
+      {
+        "name": "password",
+        "displayName": "Password",
+        "type": "password",
+        "displayOptions": {
+          "show": {
+            "authentication": [
+              "basic"
+            ]
+          }
+        }
+      },
+      {
+        "name": "name",
+        "displayName": "Header name",
+        "type": "string",
+        "default": "X-API-KEY",
+        "displayOptions": {
+          "show": {
+            "authentication": [
+              "header"
+            ]
+          }
+        }
+      },
+      {
+        "name": "value",
+        "displayName": "Header value",
+        "type": "password",
+        "displayOptions": {
+          "show": {
+            "authentication": [
+              "header"
+            ]
+          }
+        }
+      },
+      {
+        "name": "rawBody",
+        "displayName": "Keep raw body",
+        "type": "boolean",
+        "default": false
+      },
+      {
+        "name": "responseMode",
+        "displayName": "Response",
+        "type": "options",
+        "default": "execution",
+        "options": [
+          {
+            "name": "Execution results",
+            "value": "execution"
+          },
+          {
+            "name": "Custom JSON",
+            "value": "custom"
+          }
+        ]
+      },
+      {
+        "name": "responseBody",
+        "displayName": "Response body",
+        "type": "json",
+        "default": "{\"status\":\"success\"}",
+        "displayOptions": {
+          "show": {
+            "responseMode": [
+              "custom"
+            ]
+          }
+        }
+      },
+      {
+        "name": "responseHeaders",
+        "displayName": "Response headers",
+        "type": "json",
+        "placeholder": "{\"X-Workflow\":\"completed\"}",
+        "displayOptions": {
+          "show": {
+            "responseMode": [
+              "custom"
+            ]
+          }
+        }
       }
     ]
   }

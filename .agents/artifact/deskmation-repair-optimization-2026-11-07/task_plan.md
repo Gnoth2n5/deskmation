@@ -71,11 +71,11 @@ The boxes below track implementation. Separate native platform checks from sourc
 | Stage | Status |
 | --- | --- |
 | 0. Correctness and forms | in_progress |
-| 1. Global English | pending |
-| 2. Canvas | pending |
-| 3A. Execution data and step API | pending |
-| 3B. Three-pane editor | pending |
-| 4. Useful node features | pending |
+| 1. Global English | in_progress |
+| 2. Canvas | in_progress |
+| 3A. Execution data and step API | in_progress |
+| 3B. Three-pane editor | in_progress |
+| 4. Useful node features | in_progress |
 | 5. Performance and desktop checks | pending |
 
 ```mermaid
@@ -265,7 +265,7 @@ Implementation is complete when P0 and P1 pass their focused checks, all nodes h
 
 ## Next step
 
-Add regression tests for deterministic input routing. Implement the shared execution path.
+Repair the incomplete messaging integration. Verify the execution editor and finish the remaining acceptance checks.
 
 ## Errors encountered
 
@@ -277,3 +277,7 @@ Add regression tests for deterministic input routing. Implement the shared execu
 | Combined delete/add patch rejected | Replace the plan with one file-write operation. |
 | Whitespace checks found line-break spaces and a final blank line | Remove trailing spaces and normalize the final newline. |
 | Document checker misread the no-index status | Accept the new-file difference status only when the check has no error output. |
+| Messaging packages do not compile because of unused imports | Complete their shared HTTP integration and run the owning tests. |
+| Frontend build found two Switch test type errors | Give the migration result an explicit workflow-node type. Check optional edge metadata. |
+| Old tests assumed absent skipped results and the old details pane | Assert skipped status and the current accessible configuration pane. |
+| New messaging append statements omitted struct type names | Use explicit PropertyDefinition literals. Owning packages compile after correction. |

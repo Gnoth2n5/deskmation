@@ -85,7 +85,7 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		}
 		data := model.Item{JSON: map[string]interface{}{"success": true, "operation": operation, "sourcePath": source, "destinationPath": destination, "filesCount": count, "size": size}}
 		if operation != "unzip" {
-			data.Binary = fileBinary(destination)
+			data.Binary = fileBinary(destination, sourceMode == "binary")
 			output = append(output, data)
 		} else if sourceMode == "binary" {
 			err = filepath.WalkDir(destination, func(path string, entry os.DirEntry, err error) error {
@@ -95,7 +95,7 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 				if entry.IsDir() {
 					return nil
 				}
-				output = append(output, model.Item{JSON: map[string]interface{}{"filePath": path}, Binary: fileBinary(path)})
+				output = append(output, model.Item{JSON: map[string]interface{}{"filePath": path}, Binary: fileBinary(path, true)})
 				return nil
 			})
 			if err != nil {
@@ -108,12 +108,12 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	return [][]model.Item{output}, nil
 }
 
-func fileBinary(path string) map[string]model.BinaryData {
+func fileBinary(path string, temporary bool) map[string]model.BinaryData {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil
 	}
-	return map[string]model.BinaryData{"data": {FileName: filepath.Base(path), FilePath: path, MimeType: mime.TypeByExtension(filepath.Ext(path)), FileSize: info.Size()}}
+	return map[string]model.BinaryData{"data": {FileName: filepath.Base(path), FilePath: path, MimeType: mime.TypeByExtension(filepath.Ext(path)), FileSize: info.Size(), Temporary: temporary}}
 }
 
 func zipPath(ctx context.Context, source, destination string) (int, int64, error) {
@@ -144,7 +144,9 @@ func zipPath(ctx context.Context, source, destination string) (int, int64, error
 			if absolute == target || (temporaryInfo != nil && os.SameFile(info, temporaryInfo)) {
 				return nil
 			}
-			if info.IsDir() && path == source { return nil }
+			if info.IsDir() && path == source {
+				return nil
+			}
 			relative, err := filepath.Rel(base, path)
 			if err != nil {
 				return err
@@ -154,13 +156,17 @@ func zipPath(ctx context.Context, source, destination string) (int, int64, error
 				return err
 			}
 			header.Name = filepath.ToSlash(relative)
- if info.IsDir() { header.Name += "/" }
+			if info.IsDir() {
+				header.Name += "/"
+			}
 			header.Method = zip.Deflate
 			entry, err := archive.CreateHeader(header)
 			if err != nil {
 				return err
 			}
-			if info.IsDir() { return nil }
+			if info.IsDir() {
+				return nil
+			}
 			file, err := os.Open(path)
 			if err != nil {
 				return err

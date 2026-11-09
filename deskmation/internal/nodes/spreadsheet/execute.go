@@ -127,7 +127,7 @@ func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.Executi
 				"filePath":    filePath,
 				"rowsWritten": len(inputItems),
 			},
-			Binary: map[string]model.BinaryData{"data": {FileName: filepath.Base(filePath), FilePath: filePath, FileSize: info.Size()}},
+			Binary: map[string]model.BinaryData{"data": {FileName: filepath.Base(filePath), FilePath: filePath, FileSize: info.Size(), Temporary: sourceMode == "binary"}},
 		}}}, nil
 
 	default:

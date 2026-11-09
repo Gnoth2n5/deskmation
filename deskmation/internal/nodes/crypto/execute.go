@@ -55,6 +55,10 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
+		secretStr, err := expr.EvaluateString(rawSecret, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		valStr, err := expr.EvaluateString(rawVal, item, itemsToProcess, execCtx)
 		if err != nil {
 			return nil, err
@@ -75,7 +79,7 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 			}
 			digest := hasher()
 			if action == "hmac" {
-				digest = hmac.New(hasher, []byte(rawSecret))
+				digest = hmac.New(hasher, []byte(secretStr))
 			}
 			_, err = nodeutil.CopyContext(ctx, digest, file)
 			file.Close()
@@ -100,7 +104,6 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 			outputItems = append(outputItems, model.Item{JSON: data, Binary: item.Binary})
 			continue
 		}
-		secretStr, _ := expr.EvaluateString(rawSecret, item, itemsToProcess, execCtx)
 
 		var resultStr string
 

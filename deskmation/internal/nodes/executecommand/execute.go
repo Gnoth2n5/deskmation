@@ -72,9 +72,9 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 		execArgs := append(append([]string(nil), flagArgs...), cmdStr)
 
 		cmdCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec)*time.Second)
-		defer cancel()
 
 		cmd := exec.CommandContext(cmdCtx, execName, execArgs...)
+		cmd.WaitDelay = time.Second
 		setSysProcAttr(cmd)
 		if cwdStr != "" {
 			cmd.Dir = cwdStr
@@ -87,6 +87,8 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 
 		startTime := time.Now()
 		err := cmd.Run()
+		contextError := cmdCtx.Err()
+		cancel()
 		durationMs := time.Since(startTime).Milliseconds()
 
 		exitCode := 0
@@ -97,9 +99,6 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 				exitCode = -1
 			}
 
-			if !continueOnError {
-				return nil, fmt.Errorf("Executecommand operation failed: %d %s %v", exitCode, stderrBuf.String(), err)
-			}
 		}
 
 		outputItems = append(outputItems, model.Item{
@@ -112,6 +111,12 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 				"stderrTruncated": stderrBuf.truncated,
 			},
 		})
+		if contextError != nil {
+			return [][]model.Item{outputItems}, contextError
+		}
+		if err != nil && !continueOnError {
+			return [][]model.Item{outputItems}, fmt.Errorf("Command failed with exit code %d: %w", exitCode, err)
+		}
 	}
 
 	return [][]model.Item{outputItems}, nil

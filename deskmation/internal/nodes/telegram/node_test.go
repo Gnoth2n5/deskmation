@@ -186,4 +186,3 @@ func TestTelegramNode_MissingParameters(t *testing.T) {
 		t.Errorf("Expected missing chatId error, got %v", err)
 	}
 }
-

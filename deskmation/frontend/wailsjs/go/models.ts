@@ -5,6 +5,7 @@ export namespace model {
 	    mimeType: string;
 	    filePath: string;
 	    fileSize: number;
+	    temporary?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new BinaryData(source);
@@ -16,6 +17,7 @@ export namespace model {
 	        this.mimeType = source["mimeType"];
 	        this.filePath = source["filePath"];
 	        this.fileSize = source["fileSize"];
+	        this.temporary = source["temporary"];
 	    }
 	}
 	export class ConnectionTarget {
@@ -318,6 +320,7 @@ export namespace model {
 	    inputData: Item[];
 	    inputSources?: InputSource[];
 	    pinned?: boolean;
+	    waitingUntil?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new NodeExecutionResult(source);
@@ -337,6 +340,7 @@ export namespace model {
 	        this.inputData = this.convertValues(source["inputData"], Item);
 	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
 	        this.pinned = source["pinned"];
+	        this.waitingUntil = source["waitingUntil"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

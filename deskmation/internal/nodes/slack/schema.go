@@ -48,3 +48,14 @@ var Properties = []model.PropertyDefinition{
 	},
 }
 
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "text" || Properties[i].Name == "content" {
+			Properties[i].Required = false
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "blocks", DisplayName: "Blocks", Type: "json", Placeholder: `[{"type":"section","text":{"type":"mrkdwn","text":"Execution completed"}}]`, Description: "Use Block Kit JSON. Incoming webhooks keep their configured channel, name, and icon."},
+		model.PropertyDefinition{Name: "retryOnRateLimit", DisplayName: "Retry rate limits", Type: "boolean", Default: false, Description: "Retry only a rate-limit response. Wait for the service delay. Other errors stop execution."},
+	)
+}

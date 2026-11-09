@@ -411,7 +411,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 					FileName: fileName,
 					MimeType: mimeType,
 					FilePath: savedPath,
-					FileSize: written,
+					FileSize: written, Temporary: true,
 				},
 			},
 		}, nil

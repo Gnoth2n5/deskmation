@@ -16,6 +16,7 @@ import (
 	"deskmation/internal/core"
 	"deskmation/internal/model"
 	"deskmation/internal/node"
+	"deskmation/internal/nodes/scheduletrigger"
 	"deskmation/internal/storage"
 	"github.com/fsnotify/fsnotify"
 	"github.com/robfig/cron/v3"
@@ -41,6 +42,7 @@ type testListener struct {
 	method string
 	items  chan []model.Item
 	ctx    context.Context
+	node   model.Node
 }
 
 // SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
@@ -176,19 +178,17 @@ func (m *Manager) ReloadWorkflows() {
 			}
 
 			if node.Type == "deskmation.scheduleTrigger" {
-				cronExpr, _ := node.Parameters["cronExpression"].(string)
 				rule, _ := node.Parameters["rule"].(string)
-
-				if rule != "customCron" {
-					cronExpr = ruleToCron(rule)
-				}
-				if cronExpr == "" {
+				schedule, cronExpr, err := scheduletrigger.ParseSchedule(node, wf.Settings)
+				if err != nil {
+					// Report after ReloadWorkflows releases the manager lock.
+					go m.notify("Schedule", wf.Name, err, nil, "")
 					continue
 				}
 
 				targetWf := wf
 				triggerID := node.ID
-				entryID, err := m.cron.AddFunc(cronExpr, func() {
+				entryID := m.cron.Schedule(schedule, cron.FuncJob(func() {
 					now := time.Now()
 					item := model.Item{
 						JSON: map[string]interface{}{
@@ -203,11 +203,8 @@ func (m *Manager) ReloadWorkflows() {
 						_ = m.storage.SaveExecution(res)
 					}
 					m.notify("Cron", targetWf.Name, err, res, "Scheduled execution completed")
-				})
-
-				if err == nil {
-					m.cronEntries[wf.ID+":"+node.ID] = entryID
-				}
+				}))
+				m.cronEntries[wf.ID+":"+node.ID] = entryID
 			}
 
 			if node.Type == "deskmation.localFileTrigger" {
@@ -233,7 +230,7 @@ func (m *Manager) ReloadWorkflows() {
 				if err != nil {
 					continue
 				}
-				if err := watcher.Add(folderPath); err != nil {
+				if err := watchFolders(watcher, folderPath, folderPath, node.Parameters); err != nil {
 					_ = watcher.Close()
 					continue
 				}
@@ -250,6 +247,8 @@ func (m *Manager) ReloadWorkflows() {
 
 func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher, wf *model.Workflow, triggerID, folderPath, eventsStr, fileFilter string, debounceMs int, onEvent func([]model.Item)) {
 	defer watcher.Close()
+	parameters := watchParameters(wf, triggerID)
+	patterns, _ := parameters["ignorePatterns"].(string)
 	type pendingEvent struct {
 		event fsnotify.Event
 		due   time.Time
@@ -303,6 +302,21 @@ func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher,
 		case event, ok := <-watcher.Events:
 			if !ok {
 				return
+			}
+			ignored, err := ignoredPath(event.Name, folderPath, patterns)
+			if err != nil {
+				m.notify("File watcher", wf.Name, err, nil, "")
+				continue
+			}
+			if ignored {
+				continue
+			}
+			if event.Has(fsnotify.Create) {
+				if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
+					if err := watchFolders(watcher, folderPath, event.Name, parameters); err != nil {
+						m.notify("File watcher", wf.Name, err, nil, "")
+					}
+				}
 			}
 			name := eventName(event)
 			if name == "" {
@@ -368,7 +382,7 @@ func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string)
 			break
 		}
 	}
-	if selected == nil {
+	if selected == nil || selected.Disabled {
 		return nil, fmt.Errorf("The selected trigger does not exist")
 	}
 	items := make(chan []model.Item, 1)
@@ -388,7 +402,7 @@ func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string)
 			m.mu.Unlock()
 			return nil, fmt.Errorf("A test listener already uses this path")
 		}
-		m.listeners[path] = testListener{method: method, items: items, ctx: ctx}
+		m.listeners[path] = testListener{method: method, items: items, ctx: ctx, node: *selected}
 		m.mu.Unlock()
 		defer func() { m.mu.Lock(); delete(m.listeners, path); m.mu.Unlock() }()
 	case "deskmation.localFileTrigger":
@@ -397,7 +411,7 @@ func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string)
 		if err != nil {
 			return nil, err
 		}
-		if err := watcher.Add(folder); err != nil {
+		if err := watchFolders(watcher, folder, folder, selected.Parameters); err != nil {
 			watcher.Close()
 			return nil, err
 		}
@@ -490,7 +504,10 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 				http.Error(w, "HTTP method does not match the trigger", http.StatusMethodNotAllowed)
 				return
 			}
-			item := model.Item{JSON: map[string]interface{}{"headers": headers, "query": query, "body": bodyData, "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
+			if !m.authenticateWebhook(w, r, listener.node) {
+				return
+			}
+			item := model.Item{JSON: map[string]interface{}{"headers": headers, "query": query, "body": webhookBody(listener.node, bodyBytes, bodyData), "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
 			select {
 			case listener.items <- []model.Item{item}:
 				w.WriteHeader(http.StatusAccepted)
@@ -555,12 +572,16 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 			return
 		}
 
-		// Khởi tạo Item truyền vào Trigger Node
+		if !m.authenticateWebhook(w, r, triggerNode) {
+			return
+		}
+
+		// Capture the accepted request.
 		triggerItem := model.Item{
 			JSON: map[string]interface{}{
 				"headers":   headers,
 				"query":     query,
-				"body":      bodyData,
+				"body":      webhookBody(triggerNode, bodyBytes, bodyData),
 				"method":    r.Method,
 				"path":      r.URL.Path,
 				"timestamp": time.Now().Format(time.RFC3339),
@@ -577,9 +598,13 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
 
 		w.Header().Set("Content-Type", "application/json")
-		if err != nil || result.Status == "error" || result.Status == "cancelled" {
+		if err != nil || result == nil || result.Status == "error" || result.Status == "cancelled" {
 			if err == nil {
-				err = fmt.Errorf("%s", result.Error)
+				if result == nil {
+					err = fmt.Errorf("Execution did not return a result")
+				} else {
+					err = fmt.Errorf("%s", result.Error)
+				}
 			}
 			w.WriteHeader(http.StatusInternalServerError)
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
@@ -596,6 +621,43 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		if code < 200 || code > 599 {
 			code = 200
 		}
+		mode, _ := triggerNode.Parameters["responseMode"].(string)
+		if mode == "custom" {
+			items := []model.Item{triggerItem}
+			execution := model.NewExecutionContext(targetWorkflow)
+			for _, current := range targetWorkflow.Nodes {
+				if value, exists := result.NodeResults[current.ID]; exists {
+					execution.SetNodeOutput(current.ID, value.Data)
+					if len(value.Data) > 0 && len(value.Data[0]) > 0 {
+						items = value.Data[0]
+					}
+				}
+			}
+			body, err := node.ResolveJSON(triggerNode.Parameters["responseBody"], items[0], items, execution)
+			if err != nil {
+				http.Error(w, "Response body could not be evaluated", 500)
+				return
+			}
+			rawHeaders, err := node.ResolveJSON(triggerNode.Parameters["responseHeaders"], items[0], items, execution)
+			if err != nil {
+				http.Error(w, "Response headers could not be evaluated", 500)
+				return
+			}
+			headers, err := webhookHeaders(rawHeaders)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			for key, value := range headers {
+				w.Header().Set(key, value)
+			}
+			w.WriteHeader(code)
+			if r.Method != "HEAD" && code != 204 && code != 304 {
+				_ = json.NewEncoder(w).Encode(body)
+			}
+			return
+		}
+
 		w.WriteHeader(code)
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"status":      "success",

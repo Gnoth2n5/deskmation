@@ -140,7 +140,7 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 		dateStr, _ := expr.EvaluateString(rawDate, item, itemsToProcess, execCtx)
 		t, err := parseDate(dateStr)
 		if inputFormat, _ := node.Parameters["inputFormat"].(string); inputFormat != "" {
-			t, err = time.ParseInLocation(convertFormatPattern(inputFormat), dateStr, loc)
+			t, err = time.ParseInLocation(convertFormatPattern(inputFormat), dateStr, time.UTC)
 		}
 		if err != nil {
 			return nil, err
@@ -246,7 +246,13 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			case "days":
 				duration = 24 * time.Hour
 			}
-			floor := local.Truncate(duration)
+			floor := local.Add(-time.Duration(local.Nanosecond()))
+			if duration >= time.Minute {
+				floor = floor.Add(-time.Duration(local.Second()) * time.Second)
+			}
+			if duration >= time.Hour {
+				floor = floor.Add(-time.Duration(local.Minute()) * time.Minute)
+			}
 			ceiling := floor.Add(duration)
 			if unit == "days" {
 				floor = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
@@ -257,7 +263,7 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			if round == "up" && !local.Equal(floor) {
 				target = ceiling
 			}
-			if round == "nearest" && local.Sub(floor) >= ceiling.Sub(local)/1 {
+			if round == "nearest" && local.Sub(floor) >= ceiling.Sub(local) {
 				target = ceiling
 			}
 			resItem[outputField] = target.Format(layout)

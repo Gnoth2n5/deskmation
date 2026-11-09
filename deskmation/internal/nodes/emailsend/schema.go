@@ -116,3 +116,17 @@ func init() {
 		}
 	}
 }
+
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "bodyType" {
+			Properties[i].Options = append(Properties[i].Options, model.PropertyOption{Name: "Text and HTML", Value: "both"})
+		}
+	}
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "replyTo", DisplayName: "Reply to", Type: "string", Placeholder: "reply@example.com"},
+		model.PropertyDefinition{Name: "binaryProperties", DisplayName: "Binary attachments", Type: "string", Placeholder: "report, image", Description: "Input binary fields, separated by commas. Files remain on disk."},
+		model.PropertyDefinition{Name: "plainBody", DisplayName: "Plain text body", Type: "textarea", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"bodyType": {"both"}}}},
+		model.PropertyDefinition{Name: "tlsMode", DisplayName: "TLS mode", Type: "options", Default: "auto", Options: []model.PropertyOption{{Name: "Automatic", Value: "auto"}, {Name: "TLS", Value: "tls"}, {Name: "Require STARTTLS", Value: "starttls"}, {Name: "None", Value: "none"}}},
+	)
+}

@@ -36,21 +36,6 @@ func quoteIdentifier(value, dialect string) (string, error) {
 	return strings.Join(parts, "."), nil
 }
 
-func resolveJSON(value interface{}, item model.Item, all []model.Item, ctx *model.ExecutionContext) (interface{}, error) {
-	if text, ok := value.(string); ok {
-		if strings.HasPrefix(strings.TrimSpace(text), "{{") {
-			return expr.EvaluateValue(text, item, all, ctx)
-		}
-		if text == "" {
-			return nil, nil
-		}
-		if err := json.Unmarshal([]byte(text), &value); err != nil {
-			return nil, fmt.Errorf("Query data must contain valid JSON: %w", err)
-		}
-	}
-	return expr.EvaluateValue(value, item, all, ctx)
-}
-
 func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *model.ExecutionContext) (string, []interface{}, error) {
 	operation, _ := current.Parameters["operation"].(string)
 	if operation == "" || operation == "executeQuery" {
@@ -62,7 +47,7 @@ func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *mod
 		if err != nil {
 			return "", nil, err
 		}
-		raw, err := resolveJSON(current.Parameters["queryParameters"], item, all, ctx)
+		raw, err := node.ResolveJSON(current.Parameters["queryParameters"], item, all, ctx)
 		if err != nil {
 			return "", nil, err
 		}
@@ -96,7 +81,7 @@ func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *mod
 		}
 		return "?"
 	}
-	rawData, err := resolveJSON(current.Parameters["data"], item, all, ctx)
+	rawData, err := node.ResolveJSON(current.Parameters["data"], item, all, ctx)
 	if err != nil {
 		return "", nil, err
 	}
@@ -106,7 +91,7 @@ func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *mod
 	} else if !ok {
 		return "", nil, fmt.Errorf("Row data must be an object")
 	}
-	rawWhere, err := resolveJSON(current.Parameters["where"], item, all, ctx)
+	rawWhere, err := node.ResolveJSON(current.Parameters["where"], item, all, ctx)
 	if err != nil {
 		return "", nil, err
 	}
