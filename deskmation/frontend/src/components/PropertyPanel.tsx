@@ -118,9 +118,12 @@ function NodeConfiguration({
 											id={`credential-${type}`}
 											className="form-input"
 											value={node.credentials?.[type] ?? ''}
-											onChange={(event) =>
-												update({ credentials: { ...node.credentials, [type]: event.target.value } })
-											}
+											onChange={(event) => {
+												const next = { ...node.credentials };
+												if (event.target.value) next[type] = event.target.value;
+												else delete next[type];
+												update({ credentials: next });
+											}}
 										>
 											<option value="">{t('credentials.none')}</option>
 											{credentials

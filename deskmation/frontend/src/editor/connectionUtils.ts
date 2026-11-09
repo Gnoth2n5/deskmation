@@ -15,7 +15,7 @@ import { Connections, ConnectionTarget, WorkflowNode } from '../types/workflow';
  * - outputIndex !== 1: màu xanh neon (#38bdf8) - mặc định cho True / Main / Switch ports.
  */
 export function getEdgeStrokeColor(outputIndex: number, nodeType?: string): string {
-  return outputIndex === 1 && nodeType === 'deskmation.if' ? '#f43f5e' : '#38bdf8';
+	return outputIndex === 1 && nodeType === 'deskmation.if' ? '#f43f5e' : '#38bdf8';
 }
 
 /**
@@ -28,17 +28,17 @@ export function getEdgeStrokeColor(outputIndex: number, nodeType?: string): stri
  * @returns Chỉ số integer >= 0 của output port
  */
 export function getOutputIndex(sourceHandle?: string | null): number {
-  if (!sourceHandle || typeof sourceHandle !== 'string') {
-    return 0;
-  }
+	if (!sourceHandle || typeof sourceHandle !== 'string') {
+		return 0;
+	}
 
-  const match = sourceHandle.match(/^output-(\d+)$/);
-  if (!match) {
-    return 0;
-  }
+	const match = sourceHandle.match(/^output-(\d+)$/);
+	if (!match) {
+		return 0;
+	}
 
-  const index = parseInt(match[1], 10);
-  return Number.isSafeInteger(index) && index >= 0 ? index : 0;
+	const index = parseInt(match[1], 10);
+	return Number.isSafeInteger(index) && index >= 0 ? index : 0;
 }
 
 /**
@@ -57,63 +57,61 @@ export function getOutputIndex(sourceHandle?: string | null): number {
  * @returns Đối tượng Connections hoàn chỉnh
  */
 export function serializeConnections(edges: Edge[]): Connections {
-  const connections: Connections = {};
+	const connections: Connections = {};
 
-  if (!Array.isArray(edges) || edges.length === 0) {
-    return connections;
-  }
+	if (!Array.isArray(edges) || edges.length === 0) {
+		return connections;
+	}
 
-  for (const edge of edges) {
-    if (!edge.source || !edge.target) {
-      continue;
-    }
+	for (const edge of edges) {
+		if (!edge.source || !edge.target) {
+			continue;
+		}
 
-    const outputIndex = getOutputIndex(edge.sourceHandle);
-    const sourceId = edge.source;
+		const outputIndex = getOutputIndex(edge.sourceHandle);
+		const sourceId = edge.source;
 
-    const sourceType = typeof edge.data?.sourceConnectionType === 'string'
-      ? edge.data.sourceConnectionType : 'main';
-    const storedTarget = edge.data?.connectionTarget;
-    const targetType = isRecord(storedTarget) && typeof storedTarget.type === 'string'
-      ? storedTarget.type : 'main';
-    const targetIndex = isRecord(storedTarget) && typeof storedTarget.index === 'number'
-      ? storedTarget.index : 0;
-    if (!Object.hasOwn(connections, sourceId)) {
-      // Imported IDs can match inherited object keys.
-      Object.defineProperty(connections, sourceId, { value: {}, enumerable: true });
-    }
-    const sourceMap = connections[sourceId];
-    if (!Object.hasOwn(sourceMap, sourceType)) {
-      Object.defineProperty(sourceMap, sourceType, { value: [], enumerable: true });
-    }
-    const sourceMain = sourceMap[sourceType];
+		const sourceType =
+			typeof edge.data?.sourceConnectionType === 'string' ? edge.data.sourceConnectionType : 'main';
+		const storedTarget = edge.data?.connectionTarget;
+		const targetType =
+			isRecord(storedTarget) && typeof storedTarget.type === 'string' ? storedTarget.type : 'main';
+		const targetIndex =
+			isRecord(storedTarget) && typeof storedTarget.index === 'number' ? storedTarget.index : 0;
+		if (!Object.hasOwn(connections, sourceId)) {
+			// Imported IDs can match inherited object keys.
+			Object.defineProperty(connections, sourceId, { value: {}, enumerable: true });
+		}
+		const sourceMap = connections[sourceId];
+		if (!Object.hasOwn(sourceMap, sourceType)) {
+			Object.defineProperty(sourceMap, sourceType, { value: [], enumerable: true });
+		}
+		const sourceMain = sourceMap[sourceType];
 
-    // Mở rộng mảng bằng các mảng rỗng [] cho các slot trung gian chưa kết nối
-    while (sourceMain.length <= outputIndex) {
-      sourceMain.push([]);
-    }
+		// Mở rộng mảng bằng các mảng rỗng [] cho các slot trung gian chưa kết nối
+		while (sourceMain.length <= outputIndex) {
+			sourceMain.push([]);
+		}
 
-    const targetList = sourceMain[outputIndex];
+		const targetList = sourceMain[outputIndex];
 
-    // Phòng ngừa trùng lặp kết nối giữa cùng source port và target node
-    const exists = targetList.some(
-      (target: ConnectionTarget) =>
-        target.node === edge.target &&
-        target.type === targetType &&
-        target.index === targetIndex
-    );
+		// Phòng ngừa trùng lặp kết nối giữa cùng source port và target node
+		const exists = targetList.some(
+			(target: ConnectionTarget) =>
+				target.node === edge.target && target.type === targetType && target.index === targetIndex,
+		);
 
-    if (!exists) {
-      targetList.push({
-        ...(isRecord(storedTarget) ? storedTarget : {}),
-        node: edge.target,
-        type: targetType,
-        index: targetIndex,
-      });
-    }
-  }
+		if (!exists) {
+			targetList.push({
+				...(isRecord(storedTarget) ? storedTarget : {}),
+				node: edge.target,
+				type: targetType,
+				index: targetIndex,
+			});
+		}
+	}
 
-  return connections;
+	return connections;
 }
 
 /**
@@ -125,56 +123,62 @@ export function serializeConnections(edges: Edge[]): Connections {
  * @param connections Đối tượng Connections từ Workflow nạp vào
  * @returns Mảng Edge[] sẵn sàng đưa vào React Flow state
  */
-export function deserializeConnections(connections?: Connections | null, nodes: WorkflowNode[] = []): Edge[] {
-  const edges: Edge[] = [];
-  const edgeIds = new Set<string>();
+export function deserializeConnections(
+	connections?: Connections | null,
+	nodes: WorkflowNode[] = [],
+): Edge[] {
+	const edges: Edge[] = [];
+	const edgeIds = new Set<string>();
 
-  if (!connections || typeof connections !== 'object') {
-    return edges;
-  }
+	if (!connections || typeof connections !== 'object') {
+		return edges;
+	}
 
-  for (const [sourceNode, outputMap] of Object.entries(connections)) {
-    if (!outputMap || typeof outputMap !== 'object') {
-      continue;
-    }
+	for (const [sourceNode, outputMap] of Object.entries(connections)) {
+		if (!outputMap || typeof outputMap !== 'object') {
+			continue;
+		}
 
-    for (const [outputType, targetLists] of Object.entries(outputMap)) {
-      if (!Array.isArray(targetLists)) {
-        continue;
-      }
+		for (const [outputType, targetLists] of Object.entries(outputMap)) {
+			if (!Array.isArray(targetLists)) {
+				continue;
+			}
 
-      targetLists.forEach((targets, outputIndex) => {
-        if (!Array.isArray(targets)) {
-          return;
-        }
+			targetLists.forEach((targets, outputIndex) => {
+				if (!Array.isArray(targets)) {
+					return;
+				}
 
-        targets.forEach((target: ConnectionTarget) => {
-          if (!target || !target.node) {
-            return;
-          }
+				targets.forEach((target: ConnectionTarget) => {
+					if (!target || !target.node) {
+						return;
+					}
 
-          let edgeId = `e-${sourceNode}-${outputIndex}-${target.node}${outputType === 'main' && target.type === 'main' && target.index === 0 ? '' : `-${JSON.stringify([outputType, target.type, target.index])}`}`;
-          let collision = 0;
-          while (edgeIds.has(edgeId)) {
-            edgeId = `e-${JSON.stringify([sourceNode, outputType, outputIndex, target.node, target.type, target.index, ++collision])}`;
-          }
-          edgeIds.add(edgeId);
-          edges.push({
-            id: edgeId,
-            data: { sourceConnectionType: outputType, connectionTarget: target },
-            source: sourceNode,
-            sourceHandle: `output-${outputIndex}`,
-            target: target.node,
-            animated: false,
-            style: {
-              stroke: getEdgeStrokeColor(outputIndex, nodes.find((node) => node.id === sourceNode)?.type),
-              strokeWidth: 2,
-            },
-          });
-        });
-      });
-    }
-  }
+					let edgeId = `e-${sourceNode}-${outputIndex}-${target.node}${outputType === 'main' && target.type === 'main' && target.index === 0 ? '' : `-${JSON.stringify([outputType, target.type, target.index])}`}`;
+					let collision = 0;
+					while (edgeIds.has(edgeId)) {
+						edgeId = `e-${JSON.stringify([sourceNode, outputType, outputIndex, target.node, target.type, target.index, ++collision])}`;
+					}
+					edgeIds.add(edgeId);
+					edges.push({
+						id: edgeId,
+						data: { sourceConnectionType: outputType, connectionTarget: target },
+						source: sourceNode,
+						sourceHandle: `output-${outputIndex}`,
+						target: target.node,
+						animated: false,
+						style: {
+							stroke: getEdgeStrokeColor(
+								outputIndex,
+								nodes.find((node) => node.id === sourceNode)?.type,
+							),
+							strokeWidth: 2,
+						},
+					});
+				});
+			});
+		}
+	}
 
-  return edges;
+	return edges;
 }

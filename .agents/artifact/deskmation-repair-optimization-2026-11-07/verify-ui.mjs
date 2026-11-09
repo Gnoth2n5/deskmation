@@ -118,7 +118,9 @@ try {
 							GetDefaultWorkflow: async () => load(),
 							GetAvailableNodes: async () => catalog,
 							GetCredentialTypes: async () => credentials,
-							ListCredentials: async () => [],
+							ListCredentials: async () => [
+								{ id: 'fixture-db', name: 'Test database', type: 'postgresAuth' },
+							],
 							ListExecutions: async () => [],
 							IsAutoStartEnabled: async () => false,
 							SaveWorkflow: async (value) =>
@@ -189,6 +191,8 @@ try {
 			await page.locator('[data-id="node-2"] .node-body').press('Enter');
 			const editor = page.getByRole('dialog').first();
 			await editor.waitFor();
+			await editor.locator('#credential-postgresAuth').selectOption('fixture-db');
+			await editor.locator('#credential-postgresAuth').selectOption('');
 			await editor.getByRole('button', { name: 'Create credential', exact: true }).click();
 			const credentialDialog = page.getByRole('dialog', { name: 'Credentials', exact: true });
 			await credentialDialog.waitFor();
@@ -236,6 +240,8 @@ try {
 		await page.getByText('Set Fields', { exact: true }).click();
 		await page.getByRole('button', { name: 'Save workflow', exact: true }).click();
 		await page.waitForFunction(() => localStorage.getItem('acceptance-workflow'));
+		await page.reload();
+		await page.getByRole('button', { name: 'Open workflow UI acceptance', exact: true }).click();
 		const saved = await page.evaluate(() =>
 			JSON.parse(localStorage.getItem('acceptance-workflow')),
 		);
