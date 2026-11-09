@@ -12,6 +12,7 @@ import {
 	OnNodesChange,
 	OnEdgesChange,
 	OnConnect,
+	OnBeforeDelete,
 	OnConnectStart,
 	OnConnectEnd,
 	NodeMouseHandler,
@@ -50,6 +51,7 @@ export interface CanvasProps {
 	descriptors?: NodeDescriptor[];
 	onNodesChange: OnNodesChange;
 	onEdgesChange: OnEdgesChange;
+	onBeforeDelete?: OnBeforeDelete;
 	onConnect: OnConnect;
 	onNodeClick: NodeMouseHandler;
 	onOpenNode?: (id: string) => void;
@@ -72,6 +74,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
 	descriptors = [],
 	onNodesChange,
 	onEdgesChange,
+	onBeforeDelete,
 	onConnect,
 	onNodeClick,
 	onOpenNode,
@@ -264,6 +267,7 @@ export const FlowCanvas: React.FC<CanvasProps> = ({
 					edges={displayEdges}
 					onNodesChange={onNodesChange}
 					onEdgesChange={onEdgesChange}
+					onBeforeDelete={onBeforeDelete}
 					onConnect={onConnect}
 					onConnectStart={onConnectStart}
 					onConnectEnd={onConnectEnd}

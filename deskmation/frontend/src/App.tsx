@@ -2,6 +2,7 @@ import { localizeNode, t } from './i18n';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import { NodeEditor } from './components/editor/NodeEditor';
 import { getDefaultParameters } from './editor/formUtils';
+import { CanvasHistory, getCanvasSnapshotKey, type CanvasSnapshot } from './editor/canvasHistory';
 import { getNodeInputSignature, getNodeResultSignature } from './editor/executionData';
 import nodeCatalog from './generated/nodeCatalog.json';
 import { isNodeDescriptor } from './editor/nodePorts';
@@ -17,6 +18,7 @@ import {
 	OnNodesChange,
 	OnEdgesChange,
 	OnConnect,
+	OnBeforeDelete,
 	NodeMouseHandler,
 	ReactFlowInstance,
 } from '@xyflow/react';
@@ -114,6 +116,94 @@ export default function App() {
 	const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const flowRef = useRef<ReactFlowInstance | null>(null);
+	const canvasHistory = useRef(new CanvasHistory());
+	const previousCanvas = useRef<{ key: string; snapshot: CanvasSnapshot } | null>(null);
+	const deleting = useRef<{ nodes: Set<string>; edges: Set<string> } | null>(null);
+	const canvasSnapshot = useMemo(
+		() => ({ nodes, edges, pinData: workflow.pinData }),
+		[nodes, edges, workflow.pinData],
+	);
+	const canvasKey = getCanvasSnapshotKey(canvasSnapshot);
+	const dragging = nodes.some((node) => node.dragging);
+	const syncCanvasHistory = useCallback(() => {
+		if (dragging) return;
+		if (deleting.current) {
+			if (
+				nodes.some((node) => deleting.current?.nodes.has(node.id)) ||
+				edges.some((edge) => deleting.current?.edges.has(edge.id))
+			)
+				return;
+			deleting.current = null;
+			previousCanvas.current = { key: canvasKey, snapshot: canvasSnapshot };
+			return;
+		}
+		if (previousCanvas.current && previousCanvas.current.key !== canvasKey) {
+			canvasHistory.current.record(previousCanvas.current.snapshot);
+		}
+		previousCanvas.current = { key: canvasKey, snapshot: canvasSnapshot };
+	}, [canvasKey, canvasSnapshot, dragging, nodes, edges]);
+	useEffect(syncCanvasHistory, [syncCanvasHistory]);
+	useEffect(() => {
+		const keyboard = (event: KeyboardEvent) => {
+			if (
+				currentView !== 'editor' ||
+				dragging ||
+				event.defaultPrevented ||
+				event.altKey ||
+				event.isComposing ||
+				!(event.ctrlKey || event.metaKey)
+			)
+				return;
+			const key = event.key.toLowerCase();
+			if (key !== 'z' && key !== 'y') return;
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				target.closest(
+					'input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable]:not([contenteditable="false"])',
+				)
+			)
+				return;
+			const dialog = target instanceof HTMLElement ? target.closest('[role="dialog"]') : null;
+			if (dialog && !dialog.classList.contains('node-editor')) return;
+			syncCanvasHistory();
+			if (deleting.current) return;
+			const next =
+				key === 'y' || event.shiftKey
+					? canvasHistory.current.redo(canvasSnapshot)
+					: canvasHistory.current.undo(canvasSnapshot);
+			if (!next) return;
+			event.preventDefault();
+			previousCanvas.current = { key: getCanvasSnapshotKey(next), snapshot: next };
+			const restoredNodes: Node[] = next.nodes.map((node) => ({
+				...node,
+				data: { ...node.data, status: undefined, outputCounts: undefined, waitingUntil: undefined },
+			}));
+			setNodes(restoredNodes);
+			setEdges(next.edges);
+			setWorkflow((prior) => ({
+				...prior,
+				pinData: next.pinData,
+				nodes: restoredNodes.flatMap((node) =>
+					isWorkflowNode(node.data.nodeData)
+						? [{ ...node.data.nodeData, position: node.position }]
+						: [],
+				),
+			}));
+			const selected =
+				restoredNodes.find((node) => node.id === selectedNode?.id) ??
+				restoredNodes.find((node) => node.selected);
+			setSelectedNode(
+				selected && isWorkflowNode(selected.data.nodeData) ? selected.data.nodeData : null,
+			);
+			if (!selected) setNodeEditorOpen(false);
+			setPendingConnection(null);
+			setSwitchUndo(null);
+			setNodeError('');
+		};
+		window.addEventListener('keydown', keyboard);
+		return () => window.removeEventListener('keydown', keyboard);
+	}, [currentView, dragging, canvasSnapshot, selectedNode, syncCanvasHistory]);
 
 	// Escape key cancels pending connect-to-create (TC-T2-F1.8-1)
 	useEffect(() => {
@@ -201,6 +291,9 @@ export default function App() {
 	// Convert Workflow Model to React Flow Nodes & Edges
 	const loadWorkflowToCanvas = useCallback(
 		(wf: Workflow) => {
+			canvasHistory.current.clear();
+			previousCanvas.current = null;
+			deleting.current = null;
 			const flowNodes: Node[] = (wf.nodes || []).map((n) => ({
 				id: n.id,
 				type: 'custom',
@@ -462,12 +555,25 @@ export default function App() {
 	};
 
 	// Canvas change handlers
+	const onBeforeDelete: OnBeforeDelete = useCallback(
+		async ({ nodes: removedNodes, edges: removedEdges }) => {
+			if (!removedNodes.length && !removedEdges.length) return true;
+			syncCanvasHistory();
+			canvasHistory.current.record(canvasSnapshot);
+			deleting.current = {
+				nodes: new Set(removedNodes.map((node) => node.id)),
+				edges: new Set(removedEdges.map((edge) => edge.id)),
+			};
+			return true;
+		},
+		[canvasSnapshot, syncCanvasHistory],
+	);
 	const onNodesChange: OnNodesChange = useCallback(
 		(changes) => {
 			setNodes((nds) => applyNodeChanges(changes, nds));
 			if (changes.some((change) => change.type === 'remove' && change.id === selectedNode?.id)) {
 				setSelectedNode(null);
-				setRightDockMode('catalog');
+				setNodeEditorOpen(false);
 			}
 			if (
 				changes.some(
@@ -984,6 +1090,7 @@ export default function App() {
 						descriptors={descriptors}
 						onNodesChange={onNodesChange}
 						onEdgesChange={onEdgesChange}
+						onBeforeDelete={onBeforeDelete}
 						onConnect={onConnect}
 						onNodeClick={onNodeClick}
 						onOpenNode={handleOpenNode}

@@ -180,12 +180,15 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
 				}}
 			>
 				{!isTrigger && (
-					<Handle
-						type="target"
-						position={Position.Left}
-						className="node-input-handle"
-						aria-label={t('customNode.nodeInput')}
-					/>
+					<div className="node-input-port">
+						<span className="node-input-line" />
+						<Handle
+							type="target"
+							position={Position.Left}
+							className="node-input-handle"
+							aria-label={t('customNode.nodeInput')}
+						/>
+					</div>
 				)}
 				{renderNodeIcon(node?.type ?? '', 'node-icon', descriptor?.icon)}
 				{isTrigger && <Play className="node-trigger-mark" aria-label={t('customNode.trigger')} />}

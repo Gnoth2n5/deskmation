@@ -444,6 +444,22 @@ body,
 .node-port-add {
 	color: currentColor;
 }
+.node-input-port {
+	position: absolute;
+	left: calc(0rem - var(--editor-space));
+	top: 50%;
+	width: var(--editor-space);
+	height: var(--node-port-hit);
+	transform: translateY(-50%);
+	color: var(--editor-accent);
+}
+.node-input-line {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	border-top: 1px solid currentColor;
+}
 .compact-node .react-flow__handle {
 	width: var(--node-port-hit);
 	height: var(--node-port-hit);
@@ -465,7 +481,17 @@ body,
 .compact-node .node-output-handle {
 	left: 0;
 	right: auto;
-	transform: translate(-50%, -50%);
+	transform: translate(-100%, -50%);
+}
+.compact-node .node-output-handle::after {
+	left: 100%;
+}
+.compact-node .node-input-handle {
+	left: 0;
+	transform: translateY(-50%);
+}
+.compact-node .node-input-handle::after {
+	left: 0;
 }
 .node-port.is-false .react-flow__handle::after {
 	background: var(--color-rose-400);
