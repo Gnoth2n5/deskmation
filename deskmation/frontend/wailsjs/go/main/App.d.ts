@@ -23,6 +23,8 @@ export function GetDefaultWorkflow():Promise<model.Workflow>;
 
 export function GetExecution(arg1:string):Promise<model.ExecutionResult>;
 
+export function GetStartupError():Promise<string>;
+
 export function GetWorkflow(arg1:string):Promise<model.Workflow>;
 
 export function HideWindow():Promise<void>;

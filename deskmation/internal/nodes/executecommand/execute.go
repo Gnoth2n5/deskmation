@@ -60,13 +60,19 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		cmdStr, _ := expr.EvaluateString(rawCmd, item, itemsToProcess, execCtx)
+		cmdStr, err := expr.EvaluateString(rawCmd, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		cmdStr = strings.TrimSpace(cmdStr)
 		if cmdStr == "" {
 			return nil, fmt.Errorf("Command is required")
 		}
 
-		cwdStr, _ := expr.EvaluateString(rawCwd, item, itemsToProcess, execCtx)
+		cwdStr, err := expr.EvaluateString(rawCwd, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		cwdStr = strings.TrimSpace(cwdStr)
 
 		execArgs := append(append([]string(nil), flagArgs...), cmdStr)
@@ -86,7 +92,7 @@ func (n *ExecuteCommandNode) Execute(ctx context.Context, execCtx *model.Executi
 		cmd.Stderr = &stderrBuf
 
 		startTime := time.Now()
-		err := cmd.Run()
+		err = cmd.Run()
 		contextError := cmdCtx.Err()
 		cancel()
 		durationMs := time.Since(startTime).Milliseconds()

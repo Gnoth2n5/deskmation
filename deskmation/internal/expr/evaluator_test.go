@@ -1,7 +1,10 @@
 package expr
 
 import (
+	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"deskmation/internal/model"
 )
@@ -92,6 +95,33 @@ func TestEvaluateString(t *testing.T) {
 				t.Errorf("Expected '%s', got '%s'", tt.expected, got)
 			}
 		})
+	}
+}
+
+func TestExpressionUsesExecutionDeadline(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	execution := model.NewExecutionContext(&model.Workflow{})
+	execution.Context = ctx
+	done := make(chan error, 1)
+	go func() {
+		_, err := EvaluateValue("{{ (() => { while (true) {} })() }}", model.Item{}, nil, execution)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("Expected the execution deadline error: %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("The expression did not stop at the execution deadline")
+	}
+}
+
+func TestExpressionHasDefaultTimeLimit(t *testing.T) {
+	_, err := EvaluateString("{{ (() => { while (true) {} })() }}", model.Item{}, nil, nil)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("Expected the expression time limit error: %v", err)
 	}
 }
 

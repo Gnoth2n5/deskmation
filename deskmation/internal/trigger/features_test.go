@@ -2,6 +2,9 @@ package trigger
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
+	"net"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -39,6 +42,89 @@ func TestWebhookAuthenticationAndCustomResponse(t *testing.T) {
 	manager.handleWebhook(false).ServeHTTP(response, request)
 	if response.Code != 201 || response.Header().Get("X-Test") != "completed" || !strings.Contains(response.Body.String(), "sample body") {
 		t.Fatalf("incorrect custom response: %d, %s", response.Code, response.Body)
+	}
+}
+
+func TestWebhookReportsHistoryFailure(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	store, err := storage.NewStorage(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	wf := &model.Workflow{ID: "test", Name: "Test", Active: true, Nodes: []model.Node{{ID: "trigger", Type: "deskmation.webhookTrigger", Parameters: map[string]interface{}{"path": "test", "httpMethod": "POST"}}}}
+	if err := store.SaveWorkflow(wf); err != nil {
+		t.Fatal(err)
+	}
+	other, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	tx, err := other.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("UPDATE workflows SET name = name"); err != nil {
+		t.Fatal(err)
+	}
+	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	defer manager.Stop(context.Background())
+	var notification string
+	manager.SetNotifier(func(title, message string) { notification = title + " " + message })
+	response := httptest.NewRecorder()
+	manager.handleWebhook(false).ServeHTTP(response, httptest.NewRequest("POST", "/webhook/test", strings.NewReader(`{}`)))
+	var body struct {
+		Status string `json:"status"`
+		Error  string `json:"error"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if response.Code != 200 || body.Status != "success" || !strings.Contains(body.Error, "history could not be saved") {
+		t.Fatalf("Keep the execution outcome and report the history error: %d, %+v", response.Code, body)
+	}
+	if !strings.Contains(notification, "history not saved") || !strings.Contains(notification, "history could not be saved") {
+		t.Fatal("The notification must report the history error")
+	}
+}
+
+func TestWebhookUsesLocalDefault(t *testing.T) {
+	manager := NewManager(nil, nil, "")
+	defer manager.Stop(context.Background())
+	host, port, err := net.SplitHostPort(manager.webhookAddr)
+	if err != nil || host != "127.0.0.1" || port != "5679" {
+		t.Fatalf("Expected the local default address: %s", manager.webhookAddr)
+	}
+	manager.webhookAddr = net.JoinHostPort(host, "0")
+	if err := manager.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	host, _, err = net.SplitHostPort(manager.server.Addr)
+	if err != nil || host != "127.0.0.1" {
+		t.Fatalf("The server must listen on loopback: %s", manager.server.Addr)
+	}
+	if manager.server.ReadHeaderTimeout == 0 || manager.server.ReadTimeout == 0 {
+		t.Fatal("The server must limit request read time")
+	}
+	explicit := NewManager(nil, nil, "0.0.0.0:9090")
+	defer explicit.Stop(context.Background())
+	if explicit.webhookAddr != "0.0.0.0:9090" {
+		t.Fatal("Keep an explicit webhook address")
+	}
+}
+
+func TestWebhookStartReportsAddressError(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	manager := NewManager(nil, nil, listener.Addr().String())
+	defer manager.Stop(context.Background())
+	if err := manager.Start(context.Background()); err == nil {
+		t.Fatal("An occupied address must return a startup error")
 	}
 }
 

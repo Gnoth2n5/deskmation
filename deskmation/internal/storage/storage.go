@@ -33,6 +33,7 @@ func NewStorage(dbPath string) (*Storage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("Storage operation failed: %w", err)
 	}
+	db.SetMaxOpenConns(1)
 
 	s := &Storage{db: db}
 	if err := s.initSchema(); err != nil {
@@ -84,24 +85,27 @@ func (s *Storage) SetVault(v *vault.Vault) {
 
 // SaveCredential mã hóa và lưu credential vào SQLite
 func (s *Storage) SaveCredential(c *model.Credential) error {
+	if c == nil || c.Data == nil {
+		return fmt.Errorf("Credential data is missing. Enter the credential fields and try again")
+	}
+	if s.vault == nil {
+		return fmt.Errorf("The credential vault is unavailable. Restart Deskmation and try again")
+	}
 	now := time.Now()
 	if c.CreatedAt.IsZero() {
 		c.CreatedAt = now
 	}
 	c.UpdatedAt = now
 
-	// Mã hóa c.Data sang c.DataEncrypted nếu có Vault
-	if s.vault != nil && c.Data != nil {
-		rawBytes, err := json.Marshal(c.Data)
-		if err != nil {
-			return fmt.Errorf("Storage operation failed: %w", err)
-		}
-		encrypted, err := s.vault.Encrypt(rawBytes)
-		if err != nil {
-			return fmt.Errorf("Storage operation failed: %w", err)
-		}
-		c.DataEncrypted = encrypted
+	rawBytes, err := json.Marshal(c.Data)
+	if err != nil {
+		return fmt.Errorf("Storage operation failed: %w", err)
 	}
+	encrypted, err := s.vault.Encrypt(rawBytes)
+	if err != nil {
+		return fmt.Errorf("Storage operation failed: %w", err)
+	}
+	c.DataEncrypted = encrypted
 
 	query := `
 	INSERT INTO credentials (id, name, type, data_encrypted, created_at, updated_at)
@@ -112,7 +116,7 @@ func (s *Storage) SaveCredential(c *model.Credential) error {
 		data_encrypted = excluded.data_encrypted,
 		updated_at = excluded.updated_at;
 	`
-	_, err := s.db.Exec(query, c.ID, c.Name, c.Type, c.DataEncrypted, c.CreatedAt, c.UpdatedAt)
+	_, err = s.db.Exec(query, c.ID, c.Name, c.Type, c.DataEncrypted, c.CreatedAt, c.UpdatedAt)
 	return err
 }
 
@@ -127,15 +131,15 @@ func (s *Storage) GetCredential(id string) (*model.Credential, error) {
 		return nil, err
 	}
 
-	// Giải mã DataEncrypted về c.Data nếu có Vault
-	if s.vault != nil && c.DataEncrypted != "" {
-		decryptedBytes, err := s.vault.Decrypt(c.DataEncrypted)
-		if err == nil {
-			var data map[string]interface{}
-			if err := json.Unmarshal(decryptedBytes, &data); err == nil {
-				c.Data = data
-			}
-		}
+	if s.vault == nil {
+		return nil, fmt.Errorf("The credential vault is unavailable. Restart Deskmation and try again")
+	}
+	decryptedBytes, err := s.vault.Decrypt(c.DataEncrypted)
+	if err != nil {
+		return nil, fmt.Errorf("Credential data could not be read. Restore the original vault key: %w", err)
+	}
+	if err := json.Unmarshal(decryptedBytes, &c.Data); err != nil || c.Data == nil {
+		return nil, fmt.Errorf("Credential data is invalid. Restore this credential from a backup")
 	}
 
 	return &c, nil
@@ -152,11 +156,12 @@ func (s *Storage) ListCredentials() ([]*model.CredentialSummary, error) {
 	var list []*model.CredentialSummary
 	for rows.Next() {
 		var item model.CredentialSummary
-		if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.CreatedAt, &item.UpdatedAt); err == nil {
-			list = append(list, &item)
+		if err := rows.Scan(&item.ID, &item.Name, &item.Type, &item.CreatedAt, &item.UpdatedAt); err != nil {
+			return nil, err
 		}
+		list = append(list, &item)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 // DeleteCredential xóa credential theo ID
@@ -226,14 +231,15 @@ func (s *Storage) ListWorkflows() ([]*model.Workflow, error) {
 	for rows.Next() {
 		var dataJSON string
 		if err := rows.Scan(&dataJSON); err != nil {
-			continue
+			return nil, err
 		}
 		var wf model.Workflow
-		if err := json.Unmarshal([]byte(dataJSON), &wf); err == nil {
-			list = append(list, &wf)
+		if err := json.Unmarshal([]byte(dataJSON), &wf); err != nil {
+			return nil, fmt.Errorf("Workflow data could not be read: %w", err)
 		}
+		list = append(list, &wf)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 // DeleteWorkflow removes a workflow by its ID
@@ -280,12 +286,13 @@ func (s *Storage) ListExecutions(limit int) ([]*model.ExecutionSummary, error) {
 	var list []*model.ExecutionSummary
 	for rows.Next() {
 		var item model.ExecutionSummary
-		if err := rows.Scan(&item.ExecutionID, &item.WorkflowID, &item.WorkflowName, &item.Status, &item.StartedAt, &item.FinishedAt); err == nil {
-			item.DurationMs = item.FinishedAt.Sub(item.StartedAt).Milliseconds()
-			list = append(list, &item)
+		if err := rows.Scan(&item.ExecutionID, &item.WorkflowID, &item.WorkflowName, &item.Status, &item.StartedAt, &item.FinishedAt); err != nil {
+			return nil, err
 		}
+		item.DurationMs = item.FinishedAt.Sub(item.StartedAt).Milliseconds()
+		list = append(list, &item)
 	}
-	return list, nil
+	return list, rows.Err()
 }
 
 // GetExecution returns the full execution result by ID

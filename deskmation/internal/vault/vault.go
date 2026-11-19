@@ -32,8 +32,11 @@ func NewVaultWithKeyFile(keyPath string) (*Vault, error) {
 	}
 
 	key, err := os.ReadFile(keyPath)
-	if err == nil && len(key) == 32 {
+	if err == nil {
 		return NewVault(key)
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return nil, fmt.Errorf("failed to read vault key: %w", err)
 	}
 
 	// Tự sinh khóa 32 bytes ngẫu nhiên
@@ -42,8 +45,20 @@ func NewVaultWithKeyFile(keyPath string) (*Vault, error) {
 		return nil, fmt.Errorf("failed to generate random vault key: %w", err)
 	}
 
-	if err := os.WriteFile(keyPath, newKey, 0600); err != nil {
+	file, err := os.OpenFile(keyPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
 		return nil, fmt.Errorf("failed to persist vault key: %w", err)
+	}
+	_, writeErr := file.Write(newKey)
+	if writeErr == nil {
+		writeErr = file.Sync()
+	}
+	closeErr := file.Close()
+	if writeErr != nil {
+		return nil, fmt.Errorf("failed to persist vault key: %w", writeErr)
+	}
+	if closeErr != nil {
+		return nil, fmt.Errorf("failed to close vault key: %w", closeErr)
 	}
 
 	return NewVault(newKey)

@@ -54,7 +54,10 @@ func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.Executi
 		currentItem = inputItems[0]
 	}
 
-	filePath, _ := expr.EvaluateString(rawPath, currentItem, inputItems, execCtx)
+	filePath, err := expr.EvaluateString(rawPath, currentItem, inputItems, execCtx)
+	if err != nil {
+		return nil, err
+	}
 	filePath = strings.TrimSpace(filePath)
 	sourceMode, _ := node.Parameters["sourceMode"].(string)
 	if sourceMode == "binary" {

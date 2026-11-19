@@ -5,6 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -103,6 +107,40 @@ func TestEngineDAGWithIfCondition(t *testing.T) {
 	// Kiểm tra: node_false_action KHÔNG ĐƯỢC CHẠY (vì điều kiện true)
 	if res, ok := result.NodeResults["node_false_action"]; !ok || res.Status != "skipped" {
 		t.Errorf("Expected node_false_action to be skipped, but it was executed")
+	}
+}
+
+func TestExpressionFailureKeepsDestinationFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "output.txt")
+	if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	wf := &model.Workflow{ID: "test", Nodes: []model.Node{{ID: "write", Type: "deskmation.fileSystem", Parameters: map[string]interface{}{
+		"operation": "write", "filePath": path, "content": "Updated {{ missingValue() }}",
+	}}}}
+	result, _ := NewEngine(nodes.DefaultRegistry()).Execute(context.Background(), wf)
+	if result.Status != "error" || !strings.Contains(result.Error, "Expression") {
+		t.Fatalf("An expression error must stop the write: %+v", result)
+	}
+	stored, err := os.ReadFile(path)
+	if err != nil || string(stored) != "original" {
+		t.Fatal("The destination file must stay unchanged")
+	}
+}
+
+func TestExpressionFailureStopsHTTPRequest(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	wf := &model.Workflow{ID: "test", Nodes: []model.Node{{ID: "request", Type: "deskmation.httpRequest", Parameters: map[string]interface{}{
+		"url": server.URL, "method": "POST", "sendBody": true, "body": "Updated {{ missingValue() }}",
+	}}}}
+	result, _ := NewEngine(nodes.DefaultRegistry()).Execute(context.Background(), wf)
+	if result.Status != "error" || !strings.Contains(result.Error, "Expression") || requests.Load() != 0 {
+		t.Fatalf("An expression error must stop the request: %+v, %d requests", result, requests.Load())
 	}
 }
 

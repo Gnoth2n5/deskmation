@@ -55,3 +55,18 @@ func TestVault_EncryptDecrypt(t *testing.T) {
 		t.Fatalf("Mismatch with reloaded vault: %s vs %s", string(secret), string(decrypted2))
 	}
 }
+
+func TestVaultKeepsInvalidKeyFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".vault.key")
+	key := []byte("incomplete key")
+	if err := os.WriteFile(path, key, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewVaultWithKeyFile(path); err == nil {
+		t.Fatal("An invalid key must return an error")
+	}
+	stored, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(stored, key) {
+		t.Fatal("The existing key file must stay unchanged")
+	}
+}

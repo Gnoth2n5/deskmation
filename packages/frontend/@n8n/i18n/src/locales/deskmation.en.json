@@ -1,4 +1,7 @@
 {
+	"app.startupFailed": "Deskmation could not start",
+	"app.startupRecovery": "Resolve the error above, then restart Deskmation. If you restore a backup, restore both the database and its original vault key.",
+	"app.closeDeskmation": "Close Deskmation",
 	"app.closeExecutionOutput": "Close execution output",
 	"app.executionOutput": "Execution Output",
 	"app.executionOutputJson": "Execution output JSON",

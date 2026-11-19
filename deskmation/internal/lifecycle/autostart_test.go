@@ -13,15 +13,9 @@ func TestAutoStartLifecycle(t *testing.T) {
 		t.Skip("Testing on Linux platform only")
 	}
 
-	home, err := os.UserHomeDir()
-	if err != nil {
-		t.Fatalf("Failed to get home dir: %v", err)
-	}
-
-	desktopFile := filepath.Join(home, ".config", "autostart", strings.ToLower(AppName)+".desktop")
-
-	// Ensure clean state
-	_ = os.Remove(desktopFile)
+	configDir := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", configDir)
+	desktopFile := filepath.Join(configDir, "autostart", strings.ToLower(AppName)+".desktop")
 
 	if IsAutoStartEnabled() {
 		t.Fatalf("Expected autostart to be disabled initially")
@@ -34,6 +28,9 @@ func TestAutoStartLifecycle(t *testing.T) {
 
 	if !IsAutoStartEnabled() {
 		t.Fatalf("Expected autostart to be enabled after SetAutoStart(true)")
+	}
+	if _, err := os.Stat(desktopFile); err != nil {
+		t.Fatalf("Autostart must use the test folder: %v", err)
 	}
 
 	// Disable autostart

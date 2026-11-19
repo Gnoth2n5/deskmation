@@ -182,6 +182,7 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 		return fail(err)
 	}
 	execCtx := model.NewExecutionContext(wf)
+	execCtx.Context = ctx
 	execCtx.TriggerData = options.TriggerData
 	for id, output := range options.SeedOutputs {
 		if _, exists := g.nodes[id]; !exists {
@@ -483,6 +484,9 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 				}
 			}
 		}
+	}
+	if ctx.Err() != nil {
+		err = ctx.Err()
 	}
 	if err == nil {
 		if _, outputErr := json.Marshal(result.Data); outputErr != nil {

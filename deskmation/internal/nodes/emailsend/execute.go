@@ -201,34 +201,53 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		}
 	}
 
-	getVal := func(key, def string) string {
+	getVal := func(key, def string) (string, error) {
 		if credData != nil {
 			if v, ok := credData[key]; ok && v != nil {
 				if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
-					return strings.TrimSpace(s)
+					return strings.TrimSpace(s), nil
 				}
 			}
 		}
 		if v, ok := node.Parameters[key]; ok && v != nil {
 			if s := fmt.Sprintf("%v", v); strings.TrimSpace(s) != "" {
 				eval, err := expr.EvaluateString(s, currentItem, inputItems, execCtx)
-				if err == nil && strings.TrimSpace(eval) != "" {
-					return strings.TrimSpace(eval)
+				if err != nil {
+					return "", err
 				}
-				return strings.TrimSpace(s)
+				if strings.TrimSpace(eval) != "" {
+					return strings.TrimSpace(eval), nil
+				}
+				return strings.TrimSpace(s), nil
 			}
 		}
-		return def
+		return def, nil
 	}
 
-	host := getVal("host", "smtp.gmail.com")
-	portStr := getVal("port", "587")
+	host, err := getVal("host", "smtp.gmail.com")
+	if err != nil {
+		return nil, err
+	}
+	portStr, err := getVal("port", "587")
+	if err != nil {
+		return nil, err
+	}
 	port, _ := strconv.Atoi(portStr)
 	if port <= 0 {
 		port = 587
 	}
-	user := getVal("user", "")
-	password := getVal("password", "")
+	user, err := getVal("user", "")
+	if err != nil {
+		return nil, err
+	}
+	password, err := getVal("password", "")
+	if err != nil {
+		return nil, err
+	}
+	tlsMode, err := getVal("tlsMode", "auto")
+	if err != nil {
+		return nil, err
+	}
 
 	secure := false
 	if credData != nil {
@@ -249,7 +268,10 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 
 	var outputItems []model.Item
 	for _, item := range itemsToProcess {
-		from := getVal("from", user)
+		from, err := getVal("from", user)
+		if err != nil {
+			return nil, err
+		}
 		if from == "" {
 			return nil, fmt.Errorf("sender 'from' email is required")
 		}
@@ -257,7 +279,7 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		rawTo, _ := node.Parameters["to"].(string)
 		evalTo, err := expr.EvaluateString(rawTo, item, inputItems, execCtx)
 		if err != nil {
-			evalTo = rawTo
+			return nil, err
 		}
 		if strings.TrimSpace(evalTo) == "" {
 			return nil, fmt.Errorf("recipient 'to' email is required")
@@ -273,7 +295,10 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		var ccList []string
 		rawCC, _ := node.Parameters["cc"].(string)
 		if rawCC != "" {
-			evalCC, _ := expr.EvaluateString(rawCC, item, inputItems, execCtx)
+			evalCC, err := expr.EvaluateString(rawCC, item, inputItems, execCtx)
+			if err != nil {
+				return nil, err
+			}
 			for _, e := range strings.Split(evalCC, ",") {
 				if trimmed := strings.TrimSpace(e); trimmed != "" {
 					ccList = append(ccList, trimmed)
@@ -284,7 +309,10 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		var bccList []string
 		rawBCC, _ := node.Parameters["bcc"].(string)
 		if rawBCC != "" {
-			evalBCC, _ := expr.EvaluateString(rawBCC, item, inputItems, execCtx)
+			evalBCC, err := expr.EvaluateString(rawBCC, item, inputItems, execCtx)
+			if err != nil {
+				return nil, err
+			}
 			for _, e := range strings.Split(evalBCC, ",") {
 				if trimmed := strings.TrimSpace(e); trimmed != "" {
 					bccList = append(bccList, trimmed)
@@ -295,7 +323,7 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		rawSub, _ := node.Parameters["subject"].(string)
 		subject, err := expr.EvaluateString(rawSub, item, inputItems, execCtx)
 		if err != nil {
-			subject = rawSub
+			return nil, err
 		}
 
 		bodyType, _ := node.Parameters["bodyType"].(string)
@@ -306,13 +334,13 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		rawBody, _ := node.Parameters["body"].(string)
 		body, err := expr.EvaluateString(rawBody, item, inputItems, execCtx)
 		if err != nil {
-			body = rawBody
+			return nil, err
 		}
 
 		rawAttach, _ := node.Parameters["attachmentPath"].(string)
 		attachPath, err := expr.EvaluateString(rawAttach, item, inputItems, execCtx)
 		if err != nil {
-			attachPath = rawAttach
+			return nil, err
 		}
 		attachPath = strings.TrimSpace(attachPath)
 
@@ -352,7 +380,7 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		allRecipients = append(allRecipients, ccList...)
 		allRecipients = append(allRecipients, bccList...)
 
-		if err := sendMailSMTP(ctx, host, port, user, password, secure, getVal("tlsMode", "auto"), from, allRecipients, msgBytes); err != nil {
+		if err := sendMailSMTP(ctx, host, port, user, password, secure, tlsMode, from, allRecipients, msgBytes); err != nil {
 			return nil, fmt.Errorf("failed to send email via SMTP (%s:%d): %w", host, port, err)
 		}
 

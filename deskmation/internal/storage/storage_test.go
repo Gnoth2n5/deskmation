@@ -1,8 +1,11 @@
 package storage
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -162,5 +165,116 @@ func TestStorageCRUD(t *testing.T) {
 	_, err = store.GetWorkflow("wf_test_1")
 	if err == nil {
 		t.Fatal("Expected error getting deleted workflow, got nil")
+	}
+}
+
+func TestConcurrentExecutionWrites(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	start := make(chan struct{})
+	errors := make(chan error, 8)
+	var workers sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			<-start
+			errors <- store.SaveExecution(&model.ExecutionResult{
+				ExecutionID: fmt.Sprintf("execution_%d", i), WorkflowID: "test", Status: "success",
+				StartedAt: time.Now(), FinishedAt: time.Now(),
+			})
+		}()
+	}
+	close(start)
+	workers.Wait()
+	close(errors)
+	for err := range errors {
+		if err != nil {
+			t.Errorf("Execution history must be saved: %v", err)
+		}
+	}
+	list, err := store.ListExecutions(8)
+	if err != nil || len(list) != 8 {
+		t.Fatalf("Expected eight execution records, got %d: %v", len(list), err)
+	}
+}
+
+func TestCredentialReadReportsDecodeErrors(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	key, err := vault.NewVault(bytes.Repeat([]byte{1}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetVault(key)
+	credential := &model.Credential{ID: "test", Name: "Test", Type: "httpBearerAuth", Data: map[string]interface{}{"token": "sample"}}
+	if err := store.SaveCredential(credential); err != nil {
+		t.Fatal(err)
+	}
+	wrongKey, err := vault.NewVault(bytes.Repeat([]byte{2}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, current := range map[string]*vault.Vault{"different key": wrongKey, "missing vault": nil} {
+		t.Run(name, func(t *testing.T) {
+			store.SetVault(current)
+			if _, err := store.GetCredential(credential.ID); err == nil {
+				t.Fatal("A failed credential read must return an error")
+			}
+		})
+	}
+}
+
+func TestCredentialWriteKeepsStoredDataOnFailure(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	key, err := vault.NewVault(bytes.Repeat([]byte{1}, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetVault(key)
+	credential := &model.Credential{ID: "test", Name: "Test", Type: "httpBearerAuth", Data: map[string]interface{}{"token": "sample"}}
+	if err := store.SaveCredential(credential); err != nil {
+		t.Fatal(err)
+	}
+	credential.Data = nil
+	if err := store.SaveCredential(credential); err == nil {
+		t.Fatal("Missing data must return an error")
+	}
+	credential.Data = map[string]interface{}{"token": "replacement"}
+	store.SetVault(nil)
+	if err := store.SaveCredential(credential); err == nil {
+		t.Fatal("A missing vault must return an error")
+	}
+	store.SetVault(key)
+	stored, err := store.GetCredential(credential.ID)
+	if err != nil || stored.Data["token"] != "sample" {
+		t.Fatalf("The stored credential must stay unchanged: %v", err)
+	}
+}
+
+func TestWorkflowListReportsInvalidData(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	if err := store.SaveWorkflow(&model.Workflow{ID: "test", Name: "Test"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.Exec("UPDATE workflows SET data_json = ? WHERE id = ?", "invalid", "test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.ListWorkflows(); err == nil {
+		t.Fatal("Invalid stored data must return an error")
 	}
 }

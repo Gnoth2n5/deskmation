@@ -40,8 +40,14 @@ func (n *DesktopNotificationNode) Execute(ctx context.Context, execCtx *model.Ex
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		title, _ := expr.EvaluateString(rawTitle, item, itemsToProcess, execCtx)
-		msg, _ := expr.EvaluateString(rawMsg, item, itemsToProcess, execCtx)
+		title, err := expr.EvaluateString(rawTitle, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
+		msg, err := expr.EvaluateString(rawMsg, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		title = strings.TrimSpace(title)
 		msg = strings.TrimSpace(msg)
 
@@ -49,7 +55,7 @@ func (n *DesktopNotificationNode) Execute(ctx context.Context, execCtx *model.Ex
 			return nil, fmt.Errorf("Notification message is required")
 		}
 
-		err := notifyFn(title, msg, sound)
+		err = notifyFn(title, msg, sound)
 		if err != nil {
 			return nil, fmt.Errorf("Notification could not be sent: %w", err)
 		}

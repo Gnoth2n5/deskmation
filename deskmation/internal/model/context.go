@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"slices"
 	"sync"
 )
@@ -8,6 +9,7 @@ import (
 // ExecutionContext lưu trữ trạng thái chạy và dữ liệu đầu ra của các node theo từng cổng ra
 type ExecutionContext struct {
 	mu          sync.RWMutex
+	Context     context.Context
 	Workflow    *Workflow
 	NodeOutputs map[string][][]Item               // map[NodeID][outputIndex] -> []Item
 	Credentials map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
@@ -18,6 +20,7 @@ type ExecutionContext struct {
 // NewExecutionContext khởi tạo context mới cho lượt chạy
 func NewExecutionContext(wf *Workflow) *ExecutionContext {
 	return &ExecutionContext{
+		Context:     context.Background(),
 		Workflow:    wf,
 		NodeOutputs: make(map[string][][]Item),
 		Credentials: make(map[string]map[string]interface{}),

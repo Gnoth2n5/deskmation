@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -61,10 +62,21 @@ func (m *Manager) notify(prefix, wfName string, err error, res *model.ExecutionR
 	}
 	if err != nil {
 		notifier(fmt.Sprintf("%s: %s failed", prefix, wfName), err.Error())
-	} else if res != nil && res.Status == "error" {
+	} else if res != nil && res.Status == "success" && res.Error != "" {
+		notifier(fmt.Sprintf("%s: %s history not saved", prefix, wfName), res.Error)
+	} else if res != nil && res.Error != "" {
 		notifier(fmt.Sprintf("%s: %s failed", prefix, wfName), res.Error)
 	} else {
 		notifier(fmt.Sprintf("%s: %s completed", prefix, wfName), successMsg)
+	}
+}
+
+func (m *Manager) saveExecution(result *model.ExecutionResult) {
+	if result == nil || m.storage == nil {
+		return
+	}
+	if err := m.storage.SaveExecution(result); err != nil {
+		result.Error = strings.TrimSpace(result.Error + " Execution history could not be saved: " + err.Error())
 	}
 }
 
@@ -83,7 +95,7 @@ func flatten(values map[string][]string) map[string]interface{} {
 // NewManager khởi tạo TriggerManager với cổng webhook và engine
 func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string) *Manager {
 	if webhookAddr == "" {
-		webhookAddr = ":5679"
+		webhookAddr = "127.0.0.1:5679"
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Manager{
@@ -99,21 +111,28 @@ func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string)
 
 // Start kích hoạt HTTP server và cron runner
 func (m *Manager) Start(ctx context.Context) error {
-	m.cron.Start()
-	m.ReloadWorkflows()
-
 	mux := http.NewServeMux()
 	mux.HandleFunc("/webhook/", m.handleWebhook(false))
 	mux.HandleFunc("/webhook-test/", m.handleWebhook(true))
 
 	m.server = &http.Server{
-		Addr:    m.webhookAddr,
-		Handler: mux,
+		Addr:              m.webhookAddr,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
+	listener, err := net.Listen("tcp", m.webhookAddr)
+	if err != nil {
+		return err
+	}
+	m.server.Addr = listener.Addr().String()
+	m.cron.Start()
+	m.ReloadWorkflows()
 
 	go func() {
-		fmt.Printf("[Deskmation] Webhook server listening at http://localhost%s\n", m.webhookAddr)
-		if err := m.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		fmt.Printf("[Deskmation] Webhook server listening at http://%s\n", m.server.Addr)
+		if err := m.server.Serve(listener); err != nil && err != http.ErrServerClosed {
 			fmt.Printf("[Deskmation] Webhook server failed: %v\n", err)
 		}
 	}()
@@ -199,9 +218,7 @@ func (m *Manager) ReloadWorkflows() {
 						},
 					}
 					res, err := m.engine.Run(m.ctx, targetWf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
-					if err == nil && m.storage != nil && res != nil {
-						_ = m.storage.SaveExecution(res)
-					}
+					m.saveExecution(res)
 					m.notify("Cron", targetWf.Name, err, res, "Scheduled execution completed")
 				}))
 				m.cronEntries[wf.ID+":"+node.ID] = entryID
@@ -359,11 +376,7 @@ func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher,
 					continue
 				}
 				result, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: items})
-				if result != nil && m.storage != nil {
-					if saveErr := m.storage.SaveExecution(result); saveErr != nil && err == nil {
-						err = saveErr
-					}
-				}
+				m.saveExecution(result)
 				m.notify("File watcher", wf.Name, err, result, "File event processed")
 			}
 			arm()
@@ -592,9 +605,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		defer cancel()
 
 		result, err := m.engine.Run(runCtx, targetWorkflow, core.RunOptions{TriggerID: triggerNode.ID, TriggerData: []model.Item{triggerItem}})
-		if result != nil && m.storage != nil {
-			_ = m.storage.SaveExecution(result)
-		}
+		m.saveExecution(result)
 		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
 
 		w.Header().Set("Content-Type", "application/json")
@@ -625,6 +636,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		if mode == "custom" {
 			items := []model.Item{triggerItem}
 			execution := model.NewExecutionContext(targetWorkflow)
+			execution.Context = runCtx
 			for _, current := range targetWorkflow.Nodes {
 				if value, exists := result.NodeResults[current.ID]; exists {
 					execution.SetNodeOutput(current.ID, value.Data)
@@ -659,10 +671,14 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		}
 
 		w.WriteHeader(code)
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		response := map[string]interface{}{
 			"status":      "success",
 			"executionId": result.ExecutionID,
 			"nodeResults": result.NodeResults,
-		})
+		}
+		if result.Error != "" {
+			response["error"] = result.Error
+		}
+		_ = json.NewEncoder(w).Encode(response)
 	}
 }

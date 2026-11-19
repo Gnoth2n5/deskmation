@@ -1,10 +1,12 @@
 package expr
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"deskmation/internal/model"
 	"github.com/dop251/goja"
@@ -90,7 +92,18 @@ func EvaluateValue(val interface{}, currentItem model.Item, allItems []model.Ite
 
 // evalCode khởi tạo môi trường Goja nhẹ và thực thi đoạn mã JS
 func evalCode(code string, currentItem model.Item, allItems []model.Item, execCtx *model.ExecutionContext) (interface{}, error) {
+	ctx := context.Background()
+	if execCtx != nil && execCtx.Context != nil {
+		ctx = execCtx.Context
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	vm := goja.New()
+	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
+	defer stop()
 
 	if currentItem.JSON == nil {
 		currentItem.JSON = make(map[string]interface{})
@@ -142,6 +155,9 @@ func evalCode(code string, currentItem model.Item, allItems []model.Item, execCt
 	_ = vm.Set("$node", nodeObj)
 
 	val, err := vm.RunString(code)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("Expression '{{ %s }}' failed: %w", code, err)
 	}

@@ -137,7 +137,10 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		dateStr, _ := expr.EvaluateString(rawDate, item, itemsToProcess, execCtx)
+		dateStr, err := expr.EvaluateString(rawDate, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		t, err := parseDate(dateStr)
 		if inputFormat, _ := node.Parameters["inputFormat"].(string); inputFormat != "" {
 			t, err = time.ParseInLocation(convertFormatPattern(inputFormat), dateStr, time.UTC)
@@ -187,7 +190,10 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 			resItem["iso"] = targetTime.Format(time.RFC3339)
 
 		case "timeBetween":
-			secondDateStr, _ := expr.EvaluateString(rawSecondDate, item, itemsToProcess, execCtx)
+			secondDateStr, err := expr.EvaluateString(rawSecondDate, item, itemsToProcess, execCtx)
+			if err != nil {
+				return nil, err
+			}
 			t2, err := parseDate(secondDateStr)
 			if err != nil {
 				return nil, err

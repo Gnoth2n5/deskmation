@@ -136,7 +136,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 	if url == "" {
 		url = "https://httpbin.org/json"
 	}
-	if evaluatedURL, err := expr.EvaluateString(url, currentItem, allItems, execCtx); err == nil && evaluatedURL != "" {
+	evaluatedURL, err := expr.EvaluateString(url, currentItem, allItems, execCtx)
+	if err != nil {
+		return model.Item{}, err
+	}
+	if evaluatedURL != "" {
 		url = evaluatedURL
 	}
 
@@ -160,7 +164,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			uploadField = "file"
 		}
 		uploadPath, _ := node.Parameters["binaryFilePath"].(string)
-		if evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx); err == nil && evalPath != "" {
+		evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx)
+		if err != nil {
+			return model.Item{}, err
+		}
+		if evalPath != "" {
 			uploadPath = evalPath
 		}
 		if uploadPath == "" {
@@ -191,11 +199,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		}
 	} else if sendBody, _ := node.Parameters["sendBody"].(bool); sendBody {
 		if rawBody, ok := node.Parameters["body"].(string); ok && rawBody != "" {
-			if evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx); err == nil {
-				bodyReader = strings.NewReader(evaluatedBody)
-			} else {
-				bodyReader = strings.NewReader(rawBody)
+			evaluatedBody, err := expr.EvaluateString(rawBody, currentItem, allItems, execCtx)
+			if err != nil {
+				return model.Item{}, err
 			}
+			bodyReader = strings.NewReader(evaluatedBody)
 		}
 	}
 
@@ -286,9 +294,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 					name, _ := itemMap["name"].(string)
 					val, _ := itemMap["value"].(string)
 					if name != "" {
-						if evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx); err == nil {
-							val = evalVal
+						evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx)
+						if err != nil {
+							return model.Item{}, err
 						}
+						val = evalVal
 						q.Add(name, val)
 					}
 				}
@@ -303,9 +313,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 					name, _ := itemMap["name"].(string)
 					val, _ := itemMap["value"].(string)
 					if name != "" {
-						if evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx); err == nil {
-							val = evalVal
+						evalVal, err := expr.EvaluateString(val, currentItem, allItems, execCtx)
+						if err != nil {
+							return model.Item{}, err
 						}
+						val = evalVal
 						req.Header.Set(name, val)
 					}
 				}
@@ -314,9 +326,11 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 		// 3. Headers từ JSON Text (fallback)
 		if headersRaw, ok := node.Parameters["headers"].(string); ok && headersRaw != "" {
-			if evalH, err := expr.EvaluateString(headersRaw, currentItem, allItems, execCtx); err == nil {
-				headersRaw = evalH
+			evalH, err := expr.EvaluateString(headersRaw, currentItem, allItems, execCtx)
+			if err != nil {
+				return model.Item{}, err
 			}
+			headersRaw = evalH
 			var customHeaders map[string]string
 			if err := json.Unmarshal([]byte(headersRaw), &customHeaders); err == nil {
 				for k, v := range customHeaders {

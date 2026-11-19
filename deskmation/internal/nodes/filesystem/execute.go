@@ -54,9 +54,19 @@ func (n *FileSystemNode) executeOne(ctx context.Context, execCtx *model.Executio
 	destPath, _ := current.Parameters["destinationPath"].(string)
 	content, _ := current.Parameters["content"].(string)
 
-	filePath, _ = expr.EvaluateString(filePath, currentItem, inputItems, execCtx)
-	destPath, _ = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
-	content, _ = expr.EvaluateString(content, currentItem, inputItems, execCtx)
+	var err error
+	filePath, err = expr.EvaluateString(filePath, currentItem, inputItems, execCtx)
+	if err != nil {
+		return nil, err
+	}
+	destPath, err = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
+	if err != nil {
+		return nil, err
+	}
+	content, err = expr.EvaluateString(content, currentItem, inputItems, execCtx)
+	if err != nil {
+		return nil, err
+	}
 
 	if filePath == "" {
 		return nil, fmt.Errorf("filePath is required")

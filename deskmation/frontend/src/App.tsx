@@ -114,6 +114,7 @@ export default function App() {
 	nodesRef.current = nodes;
 	const stepAction = useRef<(id: string) => void>(() => {});
 	const [pendingConnection, setPendingConnection] = useState<ConnectToCreateParams | null>(null);
+	const [startupError, setStartupError] = useState('');
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const flowRef = useRef<ReactFlowInstance | null>(null);
 	const canvasHistory = useRef(new CanvasHistory());
@@ -250,6 +251,7 @@ export default function App() {
 			}
 		} catch (err) {
 			console.warn('Failed to load workflows:', err);
+			throw err;
 		}
 		return [];
 	}, []);
@@ -260,13 +262,24 @@ export default function App() {
 			try {
 				// @ts-ignore
 				if (window.go?.main?.App) {
+					const error = await window.go.main.App.GetStartupError?.();
+					if (error) {
+						setStartupError(error);
+						return;
+					}
 					// @ts-ignore
 					const availableNodes = await window.go.main.App.GetAvailableNodes();
 					if (availableNodes?.length) setDescriptors(availableNodes.map(localizeNode));
 				}
 				await refreshWorkflowsList();
 			} catch (err) {
-				console.warn('Backend not ready yet:', err);
+				setStartupError(
+					err instanceof Error
+						? err.message
+						: typeof err === 'string'
+							? err
+							: t('app.startupFailed'),
+				);
 			}
 		}
 		initData();
@@ -1040,6 +1053,20 @@ export default function App() {
 	};
 
 	const waitingUntil = nodes.find((node) => node.id === selectedNode?.id)?.data.waitingUntil;
+	if (startupError) {
+		return (
+			<main className="flex flex-col items-center justify-center w-screen h-screen bg-slate-950 text-slate-100">
+				<div role="alert" className="flex flex-col gap-4 max-w-lg">
+					<h1 className="text-xl font-semibold">{t('app.startupFailed')}</h1>
+					<p>{startupError}</p>
+					<p>{t('app.startupRecovery')}</p>
+					<Button onClick={() => void window.go.main.App.QuitApp()}>
+						{t('app.closeDeskmation')}
+					</Button>
+				</div>
+			</main>
+		);
+	}
 	// Render Dashboard View (Default entry screen)
 	if (currentView === 'dashboard') {
 		return (

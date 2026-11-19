@@ -1,4 +1,5 @@
 import React, { type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../../App';
 import { Header } from '../../components/Header';
@@ -9,13 +10,17 @@ const hooks = vi.hoisted(() => ({
 	refs: [] as { current: unknown }[],
 	state: 0,
 	ref: 0,
+	effects: [] as (() => void)[],
 }));
+vi.mock('../../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn() }));
 vi.mock('react', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('react')>();
 	return {
 		...actual,
 		useId: () => 'workflow-menu',
-		useEffect: () => {},
+		useEffect: (effect: () => void) => {
+			hooks.effects.push(effect);
+		},
 		useMemo: (factory: () => unknown) => factory(),
 		useCallback: (callback: unknown) => callback,
 		useRef: (initial: unknown) => {
@@ -90,6 +95,7 @@ function render(): Actions {
 }
 
 beforeEach(() => {
+	hooks.effects = [];
 	hooks.values = [
 		'editor',
 		'workflows',
@@ -125,6 +131,40 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('actual workflow editor handlers', () => {
+	it.each(['startup', 'workflow loading'])(
+		'shows an error from %s and blocks the editor',
+		async (source) => {
+			const message = 'The database could not be opened. Check the application folder.';
+			const list = vi.fn().mockRejectedValue(new Error(message));
+			vi.stubGlobal('window', {
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				go: {
+					main: {
+						App: {
+							GetStartupError: vi.fn().mockResolvedValue(source === 'startup' ? message : ''),
+							ListWorkflows: list,
+							GetAvailableNodes: vi.fn().mockResolvedValue([]),
+							QuitApp: vi.fn(),
+						},
+					},
+				},
+			});
+			for (const effect of [...hooks.effects]) effect();
+			await vi.waitFor(() => expect(hooks.values).toContain(message));
+			hooks.state = 0;
+			hooks.ref = 0;
+			const tree = App();
+			const html = renderToStaticMarkup(tree);
+			expect(html).toContain('role="alert"');
+			expect(html).toContain('Deskmation could not start');
+			expect(html).toContain(message);
+			expect(findActions(tree)).toBeUndefined();
+			if (source === 'startup') expect(list).not.toHaveBeenCalled();
+			else expect(list).toHaveBeenCalledOnce();
+			expect(saves).not.toHaveBeenCalled();
+		},
+	);
 	it('runs the current workflow and shows its results', async () => {
 		const run = vi.fn().mockResolvedValue({
 			executionId: 'execution',

@@ -13,11 +13,11 @@ import (
 func isAutoStartEnabled() bool {
 	switch runtime.GOOS {
 	case "linux":
-		home, err := os.UserHomeDir()
+		configDir, err := os.UserConfigDir()
 		if err != nil {
 			return false
 		}
-		path := filepath.Join(home, ".config", "autostart", strings.ToLower(AppName)+".desktop")
+		path := filepath.Join(configDir, "autostart", strings.ToLower(AppName)+".desktop")
 		_, err = os.Stat(path)
 		return err == nil
 
@@ -44,11 +44,11 @@ func setAutoStart(enable bool) error {
 
 	switch runtime.GOOS {
 	case "linux":
-		home, err := os.UserHomeDir()
+		configDir, err := os.UserConfigDir()
 		if err != nil {
 			return err
 		}
-		autostartDir := filepath.Join(home, ".config", "autostart")
+		autostartDir := filepath.Join(configDir, "autostart")
 		desktopFile := filepath.Join(autostartDir, strings.ToLower(AppName)+".desktop")
 
 		if enable {
@@ -105,4 +105,3 @@ Terminal=false
 		return fmt.Errorf("Autostart is not supported on %s", runtime.GOOS)
 	}
 }
-

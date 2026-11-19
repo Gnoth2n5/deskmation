@@ -20,6 +20,10 @@ pnpm --dir deskmation/frontend dev
 
 Browser development uses the generated node catalog. Workflow execution and native file actions require the desktop app.
 
+The webhook server listens on `127.0.0.1:5679` by default. Set `DESKMATION_WEBHOOK_ADDR=0.0.0.0:5679` before you start the app to receive requests from other machines. Set authentication on these webhook nodes.
+
+Keep the database and its `.vault.key` file together when you make a backup. The app shows a startup error if it cannot open its storage or key. Restore the original key if it is missing or invalid. The app does not create a replacement database in the temporary directory.
+
 After you change node or credential schemas, update the catalogs:
 
 ```bash

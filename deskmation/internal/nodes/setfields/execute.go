@@ -57,9 +57,11 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 				val, _ := fMap["value"].(string)
 				name = strings.TrimSpace(name)
 				if name != "" {
-					if evalVal, err := expr.EvaluateString(val, item, itemsToProcess, execCtx); err == nil {
-						val = evalVal
+					evalVal, err := expr.EvaluateString(val, item, itemsToProcess, execCtx)
+					if err != nil {
+						return nil, err
 					}
+					val = evalVal
 					merged[name] = autoCast(val)
 				}
 			}
@@ -71,7 +73,11 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		// 2. Áp dụng raw JSON fields nếu có
 		if strings.TrimSpace(fieldsRaw) != "" {
 			evalRaw := fieldsRaw
-			if evaluated, err := expr.EvaluateString(fieldsRaw, item, itemsToProcess, execCtx); err == nil && evaluated != "" {
+			evaluated, err := expr.EvaluateString(fieldsRaw, item, itemsToProcess, execCtx)
+			if err != nil {
+				return nil, err
+			}
+			if evaluated != "" {
 				evalRaw = evaluated
 			}
 

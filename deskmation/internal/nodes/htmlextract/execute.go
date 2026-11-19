@@ -74,7 +74,10 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		sourceHTML, _ := expr.EvaluateString(rawSource, item, itemsToProcess, execCtx)
+		sourceHTML, err := expr.EvaluateString(rawSource, item, itemsToProcess, execCtx)
+		if err != nil {
+			return nil, err
+		}
 		sourceHTML = strings.TrimSpace(sourceHTML)
 		mode, _ := node.Parameters["sourceMode"].(string)
 		if mode == "json" {

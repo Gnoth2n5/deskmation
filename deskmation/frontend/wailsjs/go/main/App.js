@@ -42,6 +42,10 @@ export function GetExecution(arg1) {
   return window['go']['main']['App']['GetExecution'](arg1);
 }
 
+export function GetStartupError() {
+  return window['go']['main']['App']['GetStartupError']();
+}
+
 export function GetWorkflow(arg1) {
   return window['go']['main']['App']['GetWorkflow'](arg1);
 }
