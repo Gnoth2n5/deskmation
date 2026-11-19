@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -165,6 +166,92 @@ func TestStorageCRUD(t *testing.T) {
 	_, err = store.GetWorkflow("wf_test_1")
 	if err == nil {
 		t.Fatal("Expected error getting deleted workflow, got nil")
+	}
+}
+
+func BenchmarkExecutionHistory(b *testing.B) {
+	store, err := NewStorage(filepath.Join(b.TempDir(), "test.db"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer store.Close()
+	tx, err := store.db.Begin()
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer tx.Rollback()
+	statement, err := tx.Prepare("INSERT INTO executions (id, workflow_id, status, data_json, started_at, finished_at) VALUES (?, 'test', 'success', '{}', ?, ?)")
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer statement.Close()
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for i := 0; i < 30000; i++ {
+		stamp := start.Add(time.Duration(i) * time.Second)
+		if _, err := statement.Exec(fmt.Sprint(i), stamp, stamp); err != nil {
+			b.Fatal(err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		if _, err := store.ListExecutions(100); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestHistoryIndexPreservesExistingRecords(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	store, err := NewStorage(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.db.Exec("DROP INDEX IF EXISTS executions_started_at_idx"); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, i := range []int{2, 0, 1} {
+		stamp := start.Add(time.Duration(i) * time.Hour)
+		if err := store.SaveExecution(&model.ExecutionResult{ExecutionID: fmt.Sprint(i), WorkflowID: "test", Status: "success", StartedAt: stamp, FinishedAt: stamp}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	store, err = NewStorage(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	list, err := store.ListExecutions(2)
+	if err != nil || len(list) != 2 || list[0].ExecutionID != "2" || list[1].ExecutionID != "1" {
+		t.Fatalf("Keep history ordering and limit: %+v, %v", list, err)
+	}
+	if _, err := store.GetExecution("0"); err != nil {
+		t.Fatal("Older history must remain available:", err)
+	}
+	rows, err := store.db.Query("EXPLAIN QUERY PLAN SELECT id FROM executions ORDER BY started_at DESC LIMIT 100")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, parent, unused int
+		var detail string
+		if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(detail, "TEMP B-TREE") {
+			t.Fatal("History must use its time index:", detail)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
 	}
 }
 

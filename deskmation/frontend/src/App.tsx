@@ -2,7 +2,7 @@ import { localizeNode, t } from './i18n';
 import { EventsOn } from '../wailsjs/runtime/runtime';
 import { NodeEditor } from './components/editor/NodeEditor';
 import { getDefaultParameters } from './editor/formUtils';
-import { CanvasHistory, getCanvasSnapshotKey, type CanvasSnapshot } from './editor/canvasHistory';
+import { CanvasHistory, isSameCanvasSnapshot, type CanvasSnapshot } from './editor/canvasHistory';
 import { getNodeInputSignature, getNodeResultSignature } from './editor/executionData';
 import nodeCatalog from './generated/nodeCatalog.json';
 import { isNodeDescriptor } from './editor/nodePorts';
@@ -88,17 +88,7 @@ export default function App() {
 	);
 	const [nodes, setNodes] = useState<Node[]>([]);
 	const [edges, setEdges] = useState<Edge[]>([]);
-	const revisionKey = JSON.stringify([
-		workflow.id,
-		workflow.name,
-		workflow.active,
-		workflow.pinData,
-		nodes.map((node) => [node.data.nodeData, node.position]),
-		edges.map((edge) => [edge.source, edge.sourceHandle, edge.target, edge.data]),
-	]);
-	const workflowRevision = useMemo(() => ({}), [revisionKey]);
-	const workflowRevisionRef = useRef(workflowRevision);
-	workflowRevisionRef.current = workflowRevision;
+	const workflowRevisionRef = useRef({});
 	const [isRunning, setIsRunning] = useState(false);
 	const [executionResult, setExecutionResult] = useState<ExecutionResult | null>(null);
 	const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
@@ -118,13 +108,33 @@ export default function App() {
 	const canvasRef = useRef<HTMLDivElement>(null);
 	const flowRef = useRef<ReactFlowInstance | null>(null);
 	const canvasHistory = useRef(new CanvasHistory());
-	const previousCanvas = useRef<{ key: string; snapshot: CanvasSnapshot } | null>(null);
+	const previousCanvas = useRef<CanvasSnapshot | null>(null);
 	const deleting = useRef<{ nodes: Set<string>; edges: Set<string> } | null>(null);
 	const canvasSnapshot = useMemo(
 		() => ({ nodes, edges, pinData: workflow.pinData }),
 		[nodes, edges, workflow.pinData],
 	);
-	const canvasKey = getCanvasSnapshotKey(canvasSnapshot);
+	const previousWorkflow = useRef({
+		id: workflow.id,
+		name: workflow.name,
+		active: workflow.active,
+		snapshot: canvasSnapshot,
+	});
+	if (
+		previousWorkflow.current.id !== workflow.id ||
+		previousWorkflow.current.name !== workflow.name ||
+		previousWorkflow.current.active !== workflow.active ||
+		!isSameCanvasSnapshot(previousWorkflow.current.snapshot, canvasSnapshot)
+	) {
+		previousWorkflow.current = {
+			id: workflow.id,
+			name: workflow.name,
+			active: workflow.active,
+			snapshot: canvasSnapshot,
+		};
+		workflowRevisionRef.current = {};
+	}
+	const workflowRevision = workflowRevisionRef.current;
 	const dragging = nodes.some((node) => node.dragging);
 	const syncCanvasHistory = useCallback(() => {
 		if (dragging) return;
@@ -135,14 +145,14 @@ export default function App() {
 			)
 				return;
 			deleting.current = null;
-			previousCanvas.current = { key: canvasKey, snapshot: canvasSnapshot };
+			previousCanvas.current = canvasSnapshot;
 			return;
 		}
-		if (previousCanvas.current && previousCanvas.current.key !== canvasKey) {
-			canvasHistory.current.record(previousCanvas.current.snapshot);
+		if (previousCanvas.current && !isSameCanvasSnapshot(previousCanvas.current, canvasSnapshot)) {
+			canvasHistory.current.record(previousCanvas.current);
 		}
-		previousCanvas.current = { key: canvasKey, snapshot: canvasSnapshot };
-	}, [canvasKey, canvasSnapshot, dragging, nodes, edges]);
+		previousCanvas.current = canvasSnapshot;
+	}, [canvasSnapshot, dragging, nodes, edges]);
 	useEffect(syncCanvasHistory, [syncCanvasHistory]);
 	useEffect(() => {
 		const keyboard = (event: KeyboardEvent) => {
@@ -175,7 +185,7 @@ export default function App() {
 					: canvasHistory.current.undo(canvasSnapshot);
 			if (!next) return;
 			event.preventDefault();
-			previousCanvas.current = { key: getCanvasSnapshotKey(next), snapshot: next };
+			previousCanvas.current = next;
 			const restoredNodes: Node[] = next.nodes.map((node) => ({
 				...node,
 				data: { ...node.data, status: undefined, outputCounts: undefined, waitingUntil: undefined },
@@ -343,6 +353,13 @@ export default function App() {
 			updatedAt: new Date().toISOString(),
 		};
 	}, [edges, nodes, workflow]);
+	const selectedResultSignature = useMemo(
+		() =>
+			nodeEditorOpen && selectedNode
+				? getNodeResultSignature(getSerializedWorkflow(), selectedNode.id)
+				: '',
+		[workflowRevision, nodeEditorOpen, selectedNode, workflow.settings],
+	);
 
 	const persistWorkflow = async (savedWorkflow: Workflow) => {
 		if (persistencePending.current) {
@@ -1196,8 +1213,7 @@ export default function App() {
 					waitingUntil={typeof waitingUntil === 'string' ? waitingUntil : undefined}
 					stale={
 						!!executionResult?.nodeResults[selectedNode.id] &&
-						resultSignatures[selectedNode.id] !==
-							getNodeResultSignature(getSerializedWorkflow(), selectedNode.id)
+						resultSignatures[selectedNode.id] !== selectedResultSignature
 					}
 					externalError={nodeError}
 					workflowNodes={workflow.nodes}

@@ -64,6 +64,7 @@ func (s *Storage) initSchema() error {
 		started_at DATETIME NOT NULL,
 		finished_at DATETIME NOT NULL
 	);
+	CREATE INDEX IF NOT EXISTS executions_started_at_idx ON executions (started_at);
 
 	CREATE TABLE IF NOT EXISTS credentials (
 		id TEXT PRIMARY KEY,

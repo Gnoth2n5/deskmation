@@ -33,44 +33,66 @@ func PostJSON(ctx context.Context, endpoint string, payload interface{}, retry b
 
 func PostMultipart(ctx context.Context, endpoint string, fields map[string]string, fileField, path string, retry bool) (int, []byte, error) {
 	return postRequest(ctx, func() (*http.Request, error) {
+		return NewMultipartRequest(ctx, http.MethodPost, endpoint, fields, fileField, path)
+	}, retry)
+}
+
+func NewMultipartRequest(ctx context.Context, method, endpoint string, fields map[string]string, fileField, path string) (*http.Request, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		file.Close()
+		return nil, fmt.Errorf("Select a regular file to upload")
+	}
+	var buffer bytes.Buffer
+	form := multipart.NewWriter(&buffer)
+	for key, value := range fields {
+		if err := form.WriteField(key, value); err != nil {
+			file.Close()
+			return nil, err
+		}
+	}
+	if _, err := form.CreateFormFile(fileField, filepath.Base(path)); err != nil {
+		file.Close()
+		return nil, err
+	}
+	offset := buffer.Len()
+	if err := form.Close(); err != nil {
+		file.Close()
+		return nil, err
+	}
+	data := buffer.Bytes()
+	body := func(file *os.File) io.ReadCloser {
+		return struct {
+			io.Reader
+			io.Closer
+		}{
+			io.MultiReader(bytes.NewReader(data[:offset]), contextReader{ctx: ctx, reader: file}, bytes.NewReader(data[offset:])), file,
+		}
+	}
+	request, err := http.NewRequestWithContext(ctx, method, endpoint, body(file))
+	if err != nil {
+		file.Close()
+		return nil, err
+	}
+	request.ContentLength = int64(len(data)) + info.Size()
+	request.Header.Set("Content-Type", form.FormDataContentType())
+	// shortcut: Replays read the source file again, copy it first if it can change during upload.
+	request.GetBody = func() (io.ReadCloser, error) {
 		file, err := os.Open(path)
 		if err != nil {
 			return nil, err
 		}
-		reader, writer := io.Pipe()
-		form := multipart.NewWriter(writer)
-		request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, reader)
-		if err != nil {
-			file.Close()
-			reader.Close()
-			writer.Close()
-			return nil, err
-		}
-		request.Header.Set("Content-Type", form.FormDataContentType())
-		go func() {
-			defer file.Close()
-			var writeErr error
-			for key, value := range fields {
-				if err := form.WriteField(key, value); err != nil {
-					writeErr = err
-					break
-				}
-			}
-			if writeErr == nil {
-				part, err := form.CreateFormFile(fileField, filepath.Base(path))
-				writeErr = err
-				if err == nil {
-					_, writeErr = CopyContext(ctx, part, file)
-				}
-			}
-			closeErr := form.Close()
-			if writeErr == nil {
-				writeErr = closeErr
-			}
-			_ = writer.CloseWithError(writeErr)
-		}()
-		return request, nil
-	}, retry)
+		return body(file), nil
+	}
+	return request, nil
 }
 
 func postRequest(ctx context.Context, create func() (*http.Request, error), retry bool) (int, []byte, error) {

@@ -51,7 +51,9 @@ pnpm --dir deskmation/frontend test --maxWorkers=1
 pnpm --dir deskmation/frontend build > /tmp/deskmation-build.log 2>&1
 ```
 
-The tests under `src/__tests__/e2e` use Vitest. They do not launch a browser or the Wails runtime.
+The default frontend test command includes the tests under `src/__tests__/e2e`. These tests call production workflow and viewport helpers. They use Vitest. They do not launch a browser or the Wails runtime.
+
+Binary uploads stream the source file. Each retry reads the source file again. Keep the source file unchanged until the upload completes.
 
 Database service checks use `DESKMATION_POSTGRES_URL` and `DESKMATION_MYSQL_DSN`. Point these variables at disposable local databases. The checks create and remove their own table. Keep passwords in environment variables.
 

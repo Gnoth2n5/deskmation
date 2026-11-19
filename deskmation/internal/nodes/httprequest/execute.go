@@ -1,13 +1,11 @@
 package httprequest
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime"
-	"mime/multipart"
 	"net/http"
 	neturl "net/url"
 	"os"
@@ -152,18 +150,18 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 	// Body parsing với hỗ trợ biểu thức động hoặc Multipart Upload
 	var bodyReader io.Reader
-	var multipartContentType string
+	var uploadPath, uploadField string
 
 	if sendBinary, _ := node.Parameters["sendBinary"].(bool); sendBinary {
 		inputBinaryField, _ := node.Parameters["inputBinaryField"].(string)
 		if inputBinaryField == "" {
 			inputBinaryField = "data"
 		}
-		uploadField, _ := node.Parameters["binaryUploadField"].(string)
+		uploadField, _ = node.Parameters["binaryUploadField"].(string)
 		if uploadField == "" {
 			uploadField = "file"
 		}
-		uploadPath, _ := node.Parameters["binaryFilePath"].(string)
+		uploadPath, _ = node.Parameters["binaryFilePath"].(string)
 		evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx)
 		if err != nil {
 			return model.Item{}, err
@@ -179,23 +177,6 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 
 		if uploadPath == "" {
 			return model.Item{}, fmt.Errorf("Select a file or connect binary.data before uploading")
-		}
-		if uploadPath != "" {
-			fileData, err := os.ReadFile(uploadPath)
-			if err != nil {
-				return model.Item{}, fmt.Errorf("Upload file could not be read: %w", err)
-			}
-			if err == nil {
-				buf := &bytes.Buffer{}
-				mpw := multipart.NewWriter(buf)
-				part, err := mpw.CreateFormFile(uploadField, filepath.Base(uploadPath))
-				if err == nil {
-					_, _ = part.Write(fileData)
-				}
-				_ = mpw.Close()
-				bodyReader = bytes.NewReader(buf.Bytes())
-				multipartContentType = mpw.FormDataContentType()
-			}
 		}
 	} else if sendBody, _ := node.Parameters["sendBody"].(bool); sendBody {
 		if rawBody, ok := node.Parameters["body"].(string); ok && rawBody != "" {
@@ -264,15 +245,21 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			reqBody = bodyReader
 		}
 
-		req, err := http.NewRequestWithContext(ctx, method, url, reqBody)
+		var req *http.Request
+		if uploadPath != "" {
+			req, err = nodeutil.NewMultipartRequest(ctx, method, url, nil, uploadField, uploadPath)
+		} else {
+			req, err = http.NewRequestWithContext(ctx, method, url, reqBody)
+		}
 		if err != nil {
 			return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 		}
+		if req.Body != nil {
+			defer req.Body.Close()
+		}
 
 		req.Header.Set("User-Agent", "Deskmation/1.0")
-		if multipartContentType != "" {
-			req.Header.Set("Content-Type", multipartContentType)
-		} else if method == "POST" || method == "PUT" || method == "PATCH" {
+		if uploadPath == "" && (method == "POST" || method == "PUT" || method == "PATCH") {
 			contentType := "application/json"
 			if bodyType == "form" {
 				contentType = "application/x-www-form-urlencoded"

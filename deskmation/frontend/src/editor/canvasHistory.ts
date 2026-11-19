@@ -7,19 +7,37 @@ export interface CanvasSnapshot {
 	pinData: Workflow['pinData'];
 }
 
-export function getCanvasSnapshotKey(snapshot: CanvasSnapshot): string {
-	return JSON.stringify([
-		snapshot.pinData,
-		snapshot.nodes.map((node) => [node.id, node.data.nodeData, node.position]),
-		snapshot.edges.map((edge) => [
-			edge.id,
-			edge.source,
-			edge.sourceHandle,
-			edge.target,
-			edge.targetHandle,
-			edge.data,
-		]),
-	]);
+function sameJSON(left: unknown, right: unknown): boolean {
+	return left === right || JSON.stringify([left]) === JSON.stringify([right]);
+}
+
+export function isSameCanvasSnapshot(left: CanvasSnapshot, right: CanvasSnapshot): boolean {
+	return (
+		left === right ||
+		(sameJSON(left.pinData, right.pinData) &&
+			left.nodes.length === right.nodes.length &&
+			left.edges.length === right.edges.length &&
+			left.nodes.every((node, index) => {
+				const previous = right.nodes[index];
+				return (
+					node.id === previous.id &&
+					node.position.x === previous.position.x &&
+					node.position.y === previous.position.y &&
+					sameJSON(node.data.nodeData, previous.data.nodeData)
+				);
+			}) &&
+			left.edges.every((edge, index) => {
+				const previous = right.edges[index];
+				return (
+					edge.id === previous.id &&
+					edge.source === previous.source &&
+					edge.target === previous.target &&
+					edge.sourceHandle === previous.sourceHandle &&
+					edge.targetHandle === previous.targetHandle &&
+					sameJSON(edge.data, previous.data)
+				);
+			}))
+	);
 }
 
 // shortcut: History keeps 100 edits in memory, add persistence if undo must survive restart.
