@@ -3,6 +3,7 @@ package trigger
 import (
 	"context"
 	"deskmation/internal/core"
+	"deskmation/internal/execution"
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"net/http/httptest"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestWebhookListenerCapturesOneEventAndCloses(t *testing.T) {
-	manager := NewManager(core.NewEngine(node.DefaultRegistry()), nil, "127.0.0.1:0")
+	manager := NewManager(execution.NewService(core.NewEngine(node.DefaultRegistry()), nil), nil, "127.0.0.1:0")
 	defer manager.Stop(context.Background())
 	wf := &model.Workflow{Nodes: []model.Node{{ID: "trigger", Type: "deskmation.webhookTrigger", Parameters: map[string]interface{}{"path": "test-event", "httpMethod": "POST"}}}}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -20,9 +21,9 @@ func TestWebhookListenerCapturesOneEventAndCloses(t *testing.T) {
 	done := make(chan []model.Item, 1)
 	go func() { data, _ := manager.Listen(ctx, wf, "trigger"); done <- data }()
 	for {
-		manager.mu.Lock()
-		ready := len(manager.listeners) == 1
-		manager.mu.Unlock()
+		manager.webhooks.mu.Lock()
+		ready := len(manager.webhooks.listeners) == 1
+		manager.webhooks.mu.Unlock()
 		if ready {
 			break
 		}
@@ -32,7 +33,7 @@ func TestWebhookListenerCapturesOneEventAndCloses(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	response := httptest.NewRecorder()
-	manager.handleWebhook(true).ServeHTTP(response, httptest.NewRequest("POST", "/webhook-test/test-event", strings.NewReader(`{"value":"real event"}`)))
+	manager.webhooks.handleWebhook(true).ServeHTTP(response, httptest.NewRequest("POST", "/webhook-test/test-event", strings.NewReader(`{"value":"real event"}`)))
 	if response.Code != 202 {
 		t.Fatalf("test request failed: %d", response.Code)
 	}
@@ -41,7 +42,7 @@ func TestWebhookListenerCapturesOneEventAndCloses(t *testing.T) {
 		t.Fatalf("event input was not captured: %+v", data)
 	}
 	after := httptest.NewRecorder()
-	manager.handleWebhook(true).ServeHTTP(after, httptest.NewRequest("POST", "/webhook-test/test-event", nil))
+	manager.webhooks.handleWebhook(true).ServeHTTP(after, httptest.NewRequest("POST", "/webhook-test/test-event", nil))
 	if after.Code != 404 {
 		t.Fatal("test route must close after the event")
 	}

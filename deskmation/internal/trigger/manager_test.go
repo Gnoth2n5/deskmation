@@ -3,6 +3,7 @@ package trigger
 import (
 	"bytes"
 	"context"
+	"deskmation/internal/execution"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -33,7 +34,7 @@ func TestTriggerManager_WebhookExecution(t *testing.T) {
 	defer store.Close()
 
 	engine := core.NewEngine(node.DefaultRegistry())
-	mgr := NewManager(engine, store, ":5699")
+	mgr := NewManager(execution.NewService(engine, store), store, ":5699")
 
 	// Tạo 1 workflow có webhook trigger
 	wf := &model.Workflow{
@@ -60,7 +61,7 @@ func TestTriggerManager_WebhookExecution(t *testing.T) {
 	}
 
 	payload := map[string]interface{}{
-		"orderId": 12345,
+		"orderId":  12345,
 		"customer": "John Doe",
 	}
 	bodyBytes, _ := json.Marshal(payload)
@@ -70,7 +71,7 @@ func TestTriggerManager_WebhookExecution(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 
-	handler := mgr.handleWebhook(false)
+	handler := mgr.webhooks.handleWebhook(false)
 	handler.ServeHTTP(rr, req)
 
 	if rr.Code != http.StatusOK {
@@ -108,7 +109,7 @@ func TestTriggerManager_CronSchedule(t *testing.T) {
 	defer store.Close()
 
 	engine := core.NewEngine(node.DefaultRegistry())
-	mgr := NewManager(engine, store, ":5698")
+	mgr := NewManager(execution.NewService(engine, store), store, ":5698")
 
 	wf := &model.Workflow{
 		ID:        "wf_cron_test",
@@ -165,7 +166,7 @@ func TestTriggerManager_LocalFileWatch(t *testing.T) {
 	defer store.Close()
 
 	engine := core.NewEngine(node.DefaultRegistry())
-	mgr := NewManager(engine, store, ":5698")
+	mgr := NewManager(execution.NewService(engine, store), store, ":5698")
 
 	triggeredChan := make(chan string, 1)
 	mgr.SetNotifier(func(title, msg string) {
@@ -238,7 +239,7 @@ func TestTriggerManager_LocalFileWatch_EmptyFilterMatchesAll(t *testing.T) {
 	defer store.Close()
 
 	engine := core.NewEngine(node.DefaultRegistry())
-	mgr := NewManager(engine, store, ":5697")
+	mgr := NewManager(execution.NewService(engine, store), store, ":5697")
 
 	triggeredChan := make(chan string, 1)
 	mgr.SetNotifier(func(title, msg string) {

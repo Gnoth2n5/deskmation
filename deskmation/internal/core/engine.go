@@ -20,15 +20,14 @@ type CredentialResolver interface {
 	GetCredential(id string) (*model.Credential, error)
 }
 
-type WorkflowStore interface {
-	GetWorkflow(string) (*model.Workflow, error)
-	SaveExecution(*model.ExecutionResult) error
+type WorkflowRunner interface {
+	RunChild(context.Context, string, []model.Item, bool, string) (*model.ExecutionResult, error)
 }
 
 type Engine struct {
-	registry      *nodes.Registry
-	credResolver  CredentialResolver
-	workflowStore WorkflowStore
+	registry       *nodes.Registry
+	credResolver   CredentialResolver
+	workflowRunner WorkflowRunner
 }
 
 // RunOptions selects the graph and data for an execution.
@@ -63,7 +62,7 @@ type executionGraph struct {
 
 func NewEngine(registry *nodes.Registry) *Engine                    { return &Engine{registry: registry} }
 func (e *Engine) SetCredentialResolver(resolver CredentialResolver) { e.credResolver = resolver }
-func (e *Engine) SetWorkflowStore(store WorkflowStore)              { e.workflowStore = store }
+func (e *Engine) SetWorkflowRunner(runner WorkflowRunner)           { e.workflowRunner = runner }
 
 func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.ExecutionResult, error) {
 	return e.Run(ctx, wf, RunOptions{Manual: true})
@@ -222,7 +221,10 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	}
 	execCtx.Context = ctx
 	execCtx.RunWorkflow = func(callCtx context.Context, id string, input []model.Item) (*model.ExecutionResult, error) {
-		return e.executeWorkflow(callCtx, id, input, options.Manual, result.ExecutionID)
+		if e.workflowRunner == nil {
+			return nil, fmt.Errorf("The workflow service is unavailable")
+		}
+		return e.workflowRunner.RunChild(callCtx, id, input, options.Manual, result.ExecutionID)
 	}
 	for id, output := range options.SeedOutputs {
 		if _, exists := g.nodes[id]; !exists {

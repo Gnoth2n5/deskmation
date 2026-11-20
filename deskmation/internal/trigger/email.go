@@ -66,7 +66,7 @@ func (m *Manager) pollEmail(ctx context.Context, wf *model.Workflow, current mod
 			}
 			return io.EOF
 		}
-		result, runErr := m.runTriggeredWorkflow(ctx, wf, current.ID, []model.Item{item})
+		result, runErr := m.execution.RunTriggered(ctx, wf, current.ID, []model.Item{item})
 		m.notify("Email", wf.Name, runErr, result, "Email processed")
 		if runErr != nil {
 			return runErr

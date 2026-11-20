@@ -102,3 +102,11 @@ Create an IMAP credential. Use TLS on port 993 or STARTTLS on port 143. Unencryp
 Each poll handles at most 10 messages. Messages are limited to 50 MiB. Attachments use application-owned temporary files. The saved mailbox identity, UID validity, and UID prevent repeat delivery after restart. The cursor advances only after the workflow succeeds. A failed workflow can repeat earlier side effects when the message is retried.
 
 Extract PDF accepts a file path or binary input. It reads the PDF text layer and returns text, page data, page count, and a hasText flag. It does not perform OCR. Use First page and Last page to select a range. Last page 0 includes all remaining pages. Extraction runs in a separate process with a 30-second limit. Limits are 100 MiB per file, 1,000 pages, and 2 MiB of extracted text.
+
+## Code structure
+
+The frontend uses `useWorkflowEditor` for graph state, selection, history, and node changes. React Flow nodes and edges are the canonical graph. Workflow metadata does not store another graph. `useExecution` owns requests, progress events, cancellation, and result signatures. `useWorkflows` owns saved workflows, persistence, import, export, and navigation. `App.tsx` composes these owners and renders the UI.
+
+The Wails `App` initializes the application and exposes native and storage actions. `execution.Service` owns manual execution, cached input checks, child workflow calls, history, and automatic error routing. The engine owns graph validation and scheduling. It calls the workflow runner through an interface.
+
+The trigger manager owns cron and watcher lifecycle. Its webhook server owns HTTP startup, request parsing, authentication, response data, and manual webhook listeners. All automatic triggers use the execution service.

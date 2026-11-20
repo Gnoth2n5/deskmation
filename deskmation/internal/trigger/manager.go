@@ -2,11 +2,7 @@ package trigger
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -14,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"deskmation/internal/core"
+	"deskmation/internal/execution"
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"deskmation/internal/nodes/scheduletrigger"
@@ -25,10 +21,9 @@ import (
 
 // Manager quản lý các trigger nền: Webhook HTTP Server và Cron Schedule
 type Manager struct {
-	engine      *core.Engine
+	execution   *execution.Service
 	storage     *storage.Storage
-	webhookAddr string
-	server      *http.Server
+	webhooks    *WebhookServer
 	cron        *cron.Cron
 	cronEntries map[string]cron.EntryID
 	watchers    map[string]context.CancelFunc
@@ -36,14 +31,6 @@ type Manager struct {
 	mu          sync.Mutex
 	ctx         context.Context
 	cancel      context.CancelFunc
-	listeners   map[string]testListener
-}
-
-type testListener struct {
-	method string
-	items  chan []model.Item
-	ctx    context.Context
-	node   model.Node
 }
 
 // SetNotifier cài đặt callback phát thông báo desktop khi trigger kích hoạt
@@ -71,92 +58,27 @@ func (m *Manager) notify(prefix, wfName string, err error, res *model.ExecutionR
 	}
 }
 
-func (m *Manager) saveExecution(result *model.ExecutionResult) {
-	if result == nil || m.storage == nil {
-		return
-	}
-	if err := m.storage.SaveExecution(result); err != nil {
-		result.Error = strings.TrimSpace(result.Error + " Execution history could not be saved: " + err.Error())
-	}
-}
-
-func (m *Manager) runTriggeredWorkflow(ctx context.Context, wf *model.Workflow, triggerID string, items []model.Item) (*model.ExecutionResult, error) {
-	result, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: items})
-	m.saveExecution(result)
-	if result != nil && result.Status == "error" && ctx.Err() == nil {
-		errorResult, errorErr := m.engine.RunErrorWorkflow(ctx, wf, result)
-		m.saveExecution(errorResult)
-		if errorErr != nil {
-			result.Error += " Error workflow could not run: " + errorErr.Error()
-		}
-		if errorResult != nil && errorResult.Status == "error" {
-			result.Error += " Error workflow failed: " + errorResult.Error
-		}
-	}
-	return result, err
-}
-
-func flatten(values map[string][]string) map[string]interface{} {
-	res := make(map[string]interface{}, len(values))
-	for k, v := range values {
-		if len(v) == 1 {
-			res[k] = v[0]
-		} else {
-			res[k] = v
-		}
-	}
-	return res
-}
-
 // NewManager khởi tạo TriggerManager với cổng webhook và engine
-func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string) *Manager {
-	if engine != nil && store != nil {
-		engine.SetWorkflowStore(store)
-		engine.SetCredentialResolver(store)
-	}
-	if webhookAddr == "" {
-		webhookAddr = "127.0.0.1:5679"
-	}
+func NewManager(service *execution.Service, store *storage.Storage, webhookAddr string) *Manager {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Manager{
-		ctx: ctx, cancel: cancel, listeners: map[string]testListener{},
-		engine:      engine,
+	manager := &Manager{
+		ctx: ctx, cancel: cancel,
+		execution:   service,
 		storage:     store,
-		webhookAddr: webhookAddr,
 		cron:        cron.New(),
 		cronEntries: make(map[string]cron.EntryID),
 		watchers:    make(map[string]context.CancelFunc),
 	}
+	manager.webhooks = newWebhookServer(service, store, webhookAddr, manager.notify)
+	return manager
 }
 
-// Start kích hoạt HTTP server và cron runner
 func (m *Manager) Start(ctx context.Context) error {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/webhook/", m.handleWebhook(false))
-	mux.HandleFunc("/webhook-test/", m.handleWebhook(true))
-
-	m.server = &http.Server{
-		Addr:              m.webhookAddr,
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
-	listener, err := net.Listen("tcp", m.webhookAddr)
-	if err != nil {
+	if err := m.webhooks.Start(); err != nil {
 		return err
 	}
-	m.server.Addr = listener.Addr().String()
 	m.cron.Start()
 	m.ReloadWorkflows()
-
-	go func() {
-		fmt.Printf("[Deskmation] Webhook server listening at http://%s\n", m.server.Addr)
-		if err := m.server.Serve(listener); err != nil && err != http.ErrServerClosed {
-			fmt.Printf("[Deskmation] Webhook server failed: %v\n", err)
-		}
-	}()
-
 	return nil
 }
 
@@ -168,14 +90,13 @@ func (m *Manager) Stop(ctx context.Context) error {
 		cancel()
 	}
 	clear(m.watchers)
-	server := m.server
 	runner := m.cron
 	m.mu.Unlock()
 	if runner != nil {
 		runner.Stop()
 	}
-	if server != nil {
-		return server.Shutdown(ctx)
+	if m.webhooks != nil {
+		return m.webhooks.Stop(ctx)
 	}
 	return nil
 }
@@ -242,7 +163,7 @@ func (m *Manager) ReloadWorkflows() {
 							"unix":           now.Unix(),
 						},
 					}
-					res, err := m.runTriggeredWorkflow(m.ctx, targetWf, triggerID, []model.Item{item})
+					res, err := m.execution.RunTriggered(m.ctx, targetWf, triggerID, []model.Item{item})
 					m.notify("Cron", targetWf.Name, err, res, "Scheduled execution completed")
 				}))
 				m.cronEntries[wf.ID+":"+node.ID] = entryID
@@ -399,7 +320,7 @@ func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher,
 					onEvent(items)
 					continue
 				}
-				result, err := m.runTriggeredWorkflow(ctx, wf, triggerID, items)
+				result, err := m.execution.RunTriggered(ctx, wf, triggerID, items)
 				m.notify("File watcher", wf.Name, err, result, "File event processed")
 			}
 			arm()
@@ -433,23 +354,7 @@ func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string)
 			}
 		})
 	case "deskmation.webhookTrigger":
-		path, _ := selected.Parameters["path"].(string)
-		path = strings.Trim(path, "/")
-		if path == "" {
-			return nil, fmt.Errorf("Webhook path is required")
-		}
-		method, _ := selected.Parameters["httpMethod"].(string)
-		if method == "" {
-			method = "POST"
-		}
-		m.mu.Lock()
-		if _, exists := m.listeners[path]; exists {
-			m.mu.Unlock()
-			return nil, fmt.Errorf("A test listener already uses this path")
-		}
-		m.listeners[path] = testListener{method: method, items: items, ctx: ctx, node: *selected}
-		m.mu.Unlock()
-		defer func() { m.mu.Lock(); delete(m.listeners, path); m.mu.Unlock() }()
+		return m.webhooks.Listen(ctx, *selected)
 	case "deskmation.localFileTrigger":
 		folder, _ := selected.Parameters["folderPath"].(string)
 		watcher, err := fsnotify.NewWatcher()
@@ -500,216 +405,5 @@ func ruleToCron(rule string) string {
 		return "0 0 * * 0"
 	default:
 		return rule
-	}
-}
-
-// handleWebhook xử lý request gửi tới /webhook/:path hoặc /webhook-test/:path
-func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		prefix := "/webhook/"
-		if isTest {
-			prefix = "/webhook-test/"
-		}
-		targetPath := strings.TrimPrefix(r.URL.Path, prefix)
-		targetPath = strings.Trim(targetPath, "/")
-
-		if targetPath == "" {
-			http.Error(w, `{"error": "Webhook path is required"}`, http.StatusBadRequest)
-			return
-		}
-
-		// Đọc Body
-		bodyBytes, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 16<<20))
-		if readErr != nil {
-			http.Error(w, "Request body could not be read", http.StatusRequestEntityTooLarge)
-			return
-		}
-		defer r.Body.Close()
-
-		var bodyData interface{}
-		if len(bodyBytes) > 0 {
-			if err := json.Unmarshal(bodyBytes, &bodyData); err != nil {
-				bodyData = string(bodyBytes)
-			}
-		} else {
-			bodyData = map[string]interface{}{}
-		}
-
-		headers := flatten(r.Header)
-		query := flatten(r.URL.Query())
-		if isTest {
-			m.mu.Lock()
-			listener, exists := m.listeners[targetPath]
-			m.mu.Unlock()
-			if !exists || listener.ctx.Err() != nil {
-				http.Error(w, "Start a test listener in the node editor", http.StatusNotFound)
-				return
-			}
-			if listener.method != "ANY" && listener.method != r.Method {
-				http.Error(w, "HTTP method does not match the trigger", http.StatusMethodNotAllowed)
-				return
-			}
-			if !m.authenticateWebhook(w, r, listener.node) {
-				return
-			}
-			item := model.Item{JSON: map[string]interface{}{"headers": headers, "query": query, "body": webhookBody(listener.node, bodyBytes, bodyData), "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
-			select {
-			case listener.items <- []model.Item{item}:
-				w.WriteHeader(http.StatusAccepted)
-				_, _ = w.Write([]byte(`{"status":"received"}`))
-			default:
-				http.Error(w, "The test event was already received", http.StatusConflict)
-			}
-			return
-		}
-
-		// Tìm workflow khớp với webhook path
-		if m.storage == nil {
-			http.Error(w, `{"error": "Storage is unavailable"}`, http.StatusInternalServerError)
-			return
-		}
-
-		workflows, err := m.storage.ListWorkflows()
-		if err != nil {
-			http.Error(w, fmt.Sprintf(`{"error": "%v"}`, err), http.StatusInternalServerError)
-			return
-		}
-
-		var targetWorkflow *model.Workflow
-		var triggerNode model.Node
-		for _, wf := range workflows {
-			if !isTest && !wf.Active {
-				continue
-			}
-
-			for _, node := range wf.Nodes {
-				if node.Type == "deskmation.webhookTrigger" && !node.Disabled {
-					nodePath, _ := node.Parameters["path"].(string)
-					nodePath = strings.Trim(nodePath, "/")
-					nodeMethod, _ := node.Parameters["httpMethod"].(string)
-					if nodeMethod == "" {
-						nodeMethod = "GET"
-					}
-
-					pathMatch := (nodePath == targetPath || wf.ID == targetPath)
-					methodMatch := (nodeMethod == r.Method || nodeMethod == "ANY")
-
-					if pathMatch && methodMatch {
-						targetWorkflow = wf
-						triggerNode = node
-						break
-					}
-				}
-			}
-			if targetWorkflow != nil {
-				break
-			}
-		}
-
-		if targetWorkflow == nil {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"error":  fmt.Sprintf("No workflow listens at '%s' with method %s", targetPath, r.Method),
-				"status": "not_found",
-				"isTest": isTest,
-			})
-			return
-		}
-
-		if !m.authenticateWebhook(w, r, triggerNode) {
-			return
-		}
-
-		// Capture the accepted request.
-		triggerItem := model.Item{
-			JSON: map[string]interface{}{
-				"headers":   headers,
-				"query":     query,
-				"body":      webhookBody(triggerNode, bodyBytes, bodyData),
-				"method":    r.Method,
-				"path":      r.URL.Path,
-				"timestamp": time.Now().Format(time.RFC3339),
-			},
-		}
-
-		runCtx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
-		defer cancel()
-
-		result, err := m.runTriggeredWorkflow(runCtx, targetWorkflow, triggerNode.ID, []model.Item{triggerItem})
-		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
-
-		w.Header().Set("Content-Type", "application/json")
-		if err != nil || result == nil || result.Status == "error" || result.Status == "cancelled" {
-			if err == nil {
-				if result == nil {
-					err = fmt.Errorf("Execution did not return a result")
-				} else {
-					err = fmt.Errorf("%s", result.Error)
-				}
-			}
-			w.WriteHeader(http.StatusInternalServerError)
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"status": "error",
-				"error":  err.Error(),
-			})
-			return
-		}
-
-		code := 200
-		if value, ok := triggerNode.Parameters["responseCode"]; ok {
-			code = node.ToInt(value, 200)
-		}
-		if code < 200 || code > 599 {
-			code = 200
-		}
-		mode, _ := triggerNode.Parameters["responseMode"].(string)
-		if mode == "custom" {
-			items := []model.Item{triggerItem}
-			execution := model.NewExecutionContext(targetWorkflow)
-			execution.Context = runCtx
-			for _, current := range targetWorkflow.Nodes {
-				if value, exists := result.NodeResults[current.ID]; exists {
-					execution.SetNodeOutput(current.ID, value.Data)
-					if len(value.Data) > 0 && len(value.Data[0]) > 0 {
-						items = value.Data[0]
-					}
-				}
-			}
-			body, err := node.ResolveJSON(triggerNode.Parameters["responseBody"], items[0], items, execution)
-			if err != nil {
-				http.Error(w, "Response body could not be evaluated", 500)
-				return
-			}
-			rawHeaders, err := node.ResolveJSON(triggerNode.Parameters["responseHeaders"], items[0], items, execution)
-			if err != nil {
-				http.Error(w, "Response headers could not be evaluated", 500)
-				return
-			}
-			headers, err := webhookHeaders(rawHeaders)
-			if err != nil {
-				http.Error(w, err.Error(), 500)
-				return
-			}
-			for key, value := range headers {
-				w.Header().Set(key, value)
-			}
-			w.WriteHeader(code)
-			if r.Method != "HEAD" && code != 204 && code != 304 {
-				_ = json.NewEncoder(w).Encode(body)
-			}
-			return
-		}
-
-		w.WriteHeader(code)
-		response := map[string]interface{}{
-			"status":      "success",
-			"executionId": result.ExecutionID,
-			"nodeResults": result.NodeResults,
-		}
-		if result.Error != "" {
-			response["error"] = result.Error
-		}
-		_ = json.NewEncoder(w).Encode(response)
 	}
 }

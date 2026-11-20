@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"deskmation/internal/core"
+	"deskmation/internal/execution"
 	"deskmation/internal/model"
 	"deskmation/internal/nodes"
 	"deskmation/internal/storage"
@@ -29,9 +30,9 @@ func TestAutomaticFailureRunsSelectedErrorWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	wf := &model.Workflow{ID: "main", Name: "Main", Settings: map[string]interface{}{"errorWorkflowId": "handler"}, Nodes: []model.Node{{ID: "start", Type: "deskmation.manualTrigger"}, {ID: "stop", Type: "deskmation.stopAndError", Parameters: map[string]interface{}{"errorMessage": "Sample failure"}}}, Connections: model.Connections{"start": {"main": {{{Node: "stop", Type: "main"}}}}}}
-	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	defer manager.Stop(context.Background())
-	failed, err := manager.runTriggeredWorkflow(context.Background(), wf, "start", nil)
+	failed, err := manager.execution.RunTriggered(context.Background(), wf, "start", nil)
 	if err != nil || failed.Status != "error" {
 		t.Fatalf("Expected a workflow failure: %+v, %v", failed, err)
 	}
@@ -52,7 +53,7 @@ func TestAutomaticFailureRunsSelectedErrorWorkflow(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, _ = manager.runTriggeredWorkflow(ctx, wf, "start", nil)
+	_, _ = manager.execution.RunTriggered(ctx, wf, "start", nil)
 	list, _ = store.ListExecutions(10)
 	if len(list) != 3 {
 		t.Fatal("Cancellation must not start an error workflow")
@@ -98,7 +99,7 @@ func TestEmailCursorSurvivesManagerRestartAndFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	wf := &model.Workflow{ID: "mail", Nodes: []model.Node{{ID: "email", Type: "deskmation.emailTrigger", Credentials: map[string]string{"imap": "mail"}}, {ID: "result", Type: "deskmation.set"}}, Connections: model.Connections{"email": {"main": {{{Node: "result", Type: "main"}}}}}}
-	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	defer manager.Stop(context.Background())
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -109,7 +110,7 @@ func TestEmailCursorSurvivesManagerRestartAndFailure(t *testing.T) {
 	if err != nil || cursor.UID == 0 {
 		t.Fatal("Successful mail processing must save its cursor")
 	}
-	restarted := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	restarted := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	defer restarted.Stop(context.Background())
 	if _, err := restarted.pollEmail(ctx, wf, wf.Nodes[0], nil); err != nil {
 		t.Fatal(err)

@@ -1,66 +1,30 @@
-import React, { type ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+// @vitest-environment jsdom
+import React, { act, useState } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../../App';
+import { useWorkflowEditor } from '../../hooks/useWorkflowEditor';
+import { useExecution } from '../../hooks/useExecution';
+import { useWorkflows } from '../../hooks/useWorkflows';
 import { Header } from '../../components/Header';
-import type { Workflow } from '../../types/workflow';
+import type { AppView, Workflow } from '../../types/workflow';
 
-const hooks = vi.hoisted(() => ({
-	values: [] as unknown[],
-	refs: [] as { current: unknown }[],
-	state: 0,
-	ref: 0,
-	effects: [] as (() => void)[],
+const events = vi.hoisted(() => ({
+	callback: null as ((...args: unknown[]) => void) | null,
+	off: vi.fn(),
 }));
-vi.mock('../../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn() }));
-vi.mock('react', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('react')>();
-	return {
-		...actual,
-		useId: () => 'workflow-menu',
-		useEffect: (effect: () => void) => {
-			hooks.effects.push(effect);
-		},
-		useMemo: (factory: () => unknown) => factory(),
-		useCallback: (callback: unknown) => callback,
-		useRef: (initial: unknown) => {
-			const index = hooks.ref++;
-			return hooks.refs[index] ?? (hooks.refs[index] = { current: initial });
-		},
-		useState: (initial: unknown) => {
-			const index = hooks.state++;
-			if (!(index in hooks.values)) hooks.values[index] = initial;
-			return [
-				hooks.values[index],
-				(value: unknown) => {
-					hooks.values[index] = typeof value === 'function' ? value(hooks.values[index]) : value;
-				},
-			];
-		},
-	};
-});
+vi.mock('../../../wailsjs/runtime/runtime', () => ({
+	EventsOn: (_name: string, callback: (...args: unknown[]) => void) => {
+		events.callback = callback;
+		return events.off;
+	},
+}));
 
-interface Actions {
-	onErrorWorkflowChange?: (id: string) => void;
-	onRun: () => Promise<void>;
-	onSave: () => Promise<void>;
-	onBackToDashboard: () => Promise<void>;
-	onImport: (text: string) => Promise<void>;
-	onDuplicate: () => Promise<void>;
-	onExport: () => void;
-	onToggleActive: () => Promise<void>;
-	onNameChange: (name: string) => void;
-	isActive: boolean;
-	isPersisting: boolean;
-}
-function findActions(tree: ReactNode): Actions | undefined {
-	if (!React.isValidElement<{ children?: ReactNode }>(tree)) return;
-	if (tree.type === Header) return tree.props as unknown as Actions;
-	for (const child of React.Children.toArray(tree.props.children)) {
-		const found = findActions(child);
-		if (found) return found;
-	}
-}
+type Editor = ReturnType<typeof useWorkflowEditor>;
+type Execution = ReturnType<typeof useExecution>;
+type Workflows = ReturnType<typeof useWorkflows>;
+let current: { editor: Editor; execution: Execution; saved: Workflows; view: AppView } | undefined;
+let root: Root;
+let container: HTMLDivElement;
 const stored: Workflow = {
 	id: 'current',
 	name: 'Original',
@@ -83,264 +47,383 @@ const stored: Workflow = {
 			parameters: {},
 		},
 	],
-	connections: {},
+	connections: { source: { main: [[], [], [], [], [{ node: 'target', type: 'main', index: 0 }]] } },
 };
 const saves = vi.fn();
-const storage = new Map<string, string>();
-function render(): Actions {
-	hooks.state = 0;
-	hooks.ref = 0;
-	const result = findActions(App());
-	if (!result) throw new Error('The test editor did not render.');
-	return result;
+const list = vi.fn();
+const run = vi.fn();
+const step = vi.fn();
+const cancel = vi.fn();
+const alert = vi.fn();
+function state() {
+	if (!current) throw new Error('The workflow hooks did not mount');
+	return current;
 }
-
-beforeEach(() => {
-	hooks.effects = [];
-	hooks.values = [
-		'editor',
-		'workflows',
-		[stored],
-		false,
-		{ ...stored, name: 'Live name' },
-		[],
-		stored.nodes.map((node) => ({
-			id: node.id,
-			position: { x: node.position.x + 25, y: 60 },
-			data: { nodeData: node },
-		})),
-		[{ id: 'live', source: 'source', target: 'target', sourceHandle: 'output-4' }],
-		false,
-		null,
-		null,
-		'catalog',
-		null,
-	];
-	hooks.refs = [];
-	hooks.state = 0;
-	hooks.ref = 0;
-	saves.mockReset().mockResolvedValue(undefined);
-	storage.clear();
-	vi.stubGlobal('window', { go: { main: { App: { SaveWorkflow: saves } } } });
-	vi.stubGlobal('localStorage', {
-		getItem: (key: string) => storage.get(key) ?? null,
-		setItem: (key: string, value: string) => storage.set(key, value),
+function Harness() {
+	const [view, setView] = useState<AppView>('dashboard');
+	const editor = useWorkflowEditor(view === 'editor');
+	const execution = useExecution(editor);
+	const saved = useWorkflows(editor, execution, view, setView);
+	current = { editor, execution, saved, view };
+	return null;
+}
+async function draft() {
+	await act(async () => state().saved.handleOpenWorkflow(stored));
+	await act(async () => {
+		state().editor.setWorkflow((previous) => ({ ...previous, name: 'Live name' }));
+		state().editor.onNodesChange([
+			{ id: 'source', type: 'position', position: { x: 25, y: 60 } },
+			{ id: 'target', type: 'position', position: { x: 325, y: 60 } },
+		]);
 	});
-	vi.stubGlobal('alert', vi.fn());
-	render();
-});
-afterEach(() => vi.unstubAllGlobals());
-
-describe('actual workflow editor handlers', () => {
-	it.each(['startup', 'workflow loading'])(
-		'shows an error from %s and blocks the editor',
-		async (source) => {
-			const message = 'The database could not be opened. Check the application folder.';
-			const list = vi.fn().mockRejectedValue(new Error(message));
-			vi.stubGlobal('window', {
-				addEventListener: vi.fn(),
-				removeEventListener: vi.fn(),
-				go: {
-					main: {
-						App: {
-							GetStartupError: vi.fn().mockResolvedValue(source === 'startup' ? message : ''),
-							ListWorkflows: list,
-							GetAvailableNodes: vi.fn().mockResolvedValue([]),
-							QuitApp: vi.fn(),
-						},
-					},
+}
+function pending<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+}
+beforeEach(async () => {
+	current = undefined;
+	events.callback = null;
+	events.off.mockReset();
+	saves.mockReset().mockResolvedValue(undefined);
+	list.mockReset().mockResolvedValue([stored]);
+	run.mockReset();
+	step.mockReset();
+	cancel.mockReset().mockResolvedValue(undefined);
+	alert.mockReset();
+	localStorage.clear();
+	vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+	vi.stubGlobal('alert', alert);
+	Object.defineProperty(window, 'go', {
+		configurable: true,
+		value: {
+			main: {
+				App: {
+					GetStartupError: vi.fn().mockResolvedValue(''),
+					GetAvailableNodes: vi.fn().mockResolvedValue([]),
+					ListWorkflows: list,
+					SaveWorkflow: saves,
+					RunWorkflowWithRequest: run,
+					RunNode: step,
+					CancelExecution: cancel,
 				},
+			},
+		},
+	});
+	container = document.createElement('div');
+	document.body.appendChild(container);
+	root = createRoot(container);
+	await act(async () => root.render(<Harness />));
+	await draft();
+});
+afterEach(async () => {
+	await act(async () => root.unmount());
+	container.remove();
+	expect(events.off).toHaveBeenCalled();
+	Reflect.deleteProperty(window, 'go');
+	vi.unstubAllGlobals();
+});
+
+describe('workflow owners', () => {
+	it('uses one graph for selection, serialization, and saving', async () => {
+		await act(async () => state().editor.handleOpenNode('source'));
+		const selected = state().editor.selectedNode;
+		if (!selected) throw new Error('Node was not selected');
+		await act(async () =>
+			state().editor.handleUpdateNode({
+				...selected,
+				name: 'Edited source',
+				parameters: { custom: true },
+			}),
+		);
+		expect(state().editor.selectedNode?.name).toBe('Edited source');
+		expect(state().editor.workflow).not.toHaveProperty('nodes');
+		await act(async () => state().saved.handleSaveWorkflow());
+		expect(saves.mock.calls[0][0]).toMatchObject({
+			name: 'Live name',
+			nodes: [
+				{ name: 'Edited source', position: { x: 25, y: 60 } },
+				{ position: { x: 325, y: 60 } },
+			],
+		});
+		expect(saves.mock.calls[0][0].connections.source.main[4][0].node).toBe('target');
+	});
+	it('keeps saved data and the draft when save fails', async () => {
+		saves.mockRejectedValue(new Error('Storage failure'));
+		await act(async () => {
+			await expect(state().saved.handleSaveWorkflow()).rejects.toThrow('Storage failure');
+		});
+		expect(state().saved.workflows).toEqual([stored]);
+		expect(state().editor.workflow.name).toBe('Live name');
+		await act(async () => {
+			await expect(state().saved.handleBackToDashboard()).rejects.toThrow('Storage failure');
+		});
+		expect(state().view).toBe('editor');
+	});
+	it('keeps later edits when a pending save finishes', async () => {
+		const waiting = pending<void>();
+		saves.mockImplementationOnce(() => waiting.promise);
+		let saving: Promise<void>;
+		await act(async () => {
+			saving = state().saved.handleSaveWorkflow();
+		});
+		await act(async () =>
+			state().editor.setWorkflow((previous) => ({ ...previous, name: 'Edited during save' })),
+		);
+		await act(async () => {
+			waiting.resolve();
+			await saving;
+		});
+		expect(state().editor.workflow.name).toBe('Edited during save');
+		expect(saves.mock.calls[0][0].name).toBe('Live name');
+	});
+	it.each(['back', 'import'])(
+		'keeps edits made while pending %s would leave the editor',
+		async (action) => {
+			const waiting = pending<void>();
+			saves.mockImplementationOnce(() => waiting.promise);
+			let operation: Promise<void>;
+			await act(async () => {
+				operation =
+					action === 'back'
+						? state().saved.handleBackToDashboard()
+						: state().saved.handleImportWorkflow(JSON.stringify({ ...stored, id: 'new' }));
 			});
-			for (const effect of [...hooks.effects]) effect();
-			await vi.waitFor(() => expect(hooks.values).toContain(message));
-			hooks.state = 0;
-			hooks.ref = 0;
-			const tree = App();
-			const html = renderToStaticMarkup(tree);
-			expect(html).toContain('role="alert"');
-			expect(html).toContain('Deskmation could not start');
-			expect(html).toContain(message);
-			expect(findActions(tree)).toBeUndefined();
-			if (source === 'startup') expect(list).not.toHaveBeenCalled();
-			else expect(list).toHaveBeenCalledOnce();
-			expect(saves).not.toHaveBeenCalled();
+			await act(async () =>
+				state().editor.setWorkflow((previous) => ({ ...previous, name: 'Later edit' })),
+			);
+			await act(async () => {
+				waiting.resolve();
+				if (action === 'back') await expect(operation).rejects.toThrow('changed');
+				else await operation;
+			});
+			expect(state().view).toBe('editor');
+			expect(state().editor.workflow.name).toBe('Later edit');
+			expect(saves).toHaveBeenCalledTimes(1);
 		},
 	);
-	it('runs the current workflow and shows its results', async () => {
-		const run = vi.fn().mockResolvedValue({
+	it('blocks overlapping Active and Save writes', async () => {
+		const waiting = pending<void>();
+		saves.mockImplementationOnce(() => waiting.promise);
+		let operation: Promise<void>;
+		await act(async () => {
+			operation = state().saved.handleToggleActiveInEditor();
+		});
+		expect(state().saved.isPersisting).toBe(true);
+		await act(async () => {
+			await expect(state().saved.handleSaveWorkflow()).rejects.toThrow('Wait');
+		});
+		await act(async () => {
+			waiting.resolve();
+			await operation;
+		});
+		expect(state().editor.workflow.active).toBe(true);
+		expect(saves).toHaveBeenCalledTimes(1);
+	});
+	it('rejects invalid imports without touching the graph or backend', async () => {
+		const before = state().editor.getSerializedWorkflow();
+		await act(async () => state().saved.handleImportWorkflow('{'));
+		expect(state().editor.getSerializedWorkflow().nodes).toEqual(before.nodes);
+		expect(saves).not.toHaveBeenCalled();
+		expect(alert).toHaveBeenCalled();
+	});
+	it('saves the live draft and preserves both workflows on colliding import', async () => {
+		await act(async () => state().saved.handleImportWorkflow(JSON.stringify(stored)));
+		expect(saves).toHaveBeenCalledTimes(2);
+		expect(saves.mock.calls[0][0].name).toBe('Live name');
+		expect(saves.mock.calls[1][0].id).not.toBe(stored.id);
+		expect(state().saved.workflows).toHaveLength(2);
+		expect(state().editor.workflow.id).toBe(saves.mock.calls[1][0].id);
+	});
+	it('keeps the draft when imported workflow persistence fails', async () => {
+		saves
+			.mockImplementationOnce(() => Promise.resolve())
+			.mockRejectedValueOnce(new Error('Storage failure'));
+		await act(async () =>
+			state().saved.handleImportWorkflow(JSON.stringify({ ...stored, id: 'new' })),
+		);
+		expect(state().editor.workflow.id).toBe(stored.id);
+		expect(state().view).toBe('editor');
+		expect(alert).toHaveBeenCalled();
+	});
+	it('duplicates the current graph with a new inactive ID', async () => {
+		await act(async () =>
+			state().saved.handleDuplicateWorkflow(state().editor.getSerializedWorkflow()),
+		);
+		expect(saves.mock.calls[0][0]).toMatchObject({
+			name: 'Live name (Copy)',
+			active: false,
+			nodes: [{ position: { x: 25, y: 60 } }, { position: { x: 325, y: 60 } }],
+		});
+		expect(saves.mock.calls[0][0].id).not.toBe(stored.id);
+		expect(state().editor.workflow.id).toBe(stored.id);
+	});
+	it('persists browser fallback imports and rejects a failed duplicate write', async () => {
+		Reflect.deleteProperty(window, 'go');
+		await act(async () =>
+			state().saved.handleImportWorkflow(JSON.stringify({ ...stored, id: 'new' })),
+		);
+		expect(JSON.parse(localStorage.getItem('deskmation_workflows') ?? '[]')).toHaveLength(2);
+		const before = state().saved.workflows;
+		const failed = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('Quota');
+		});
+		await act(async () =>
+			state().saved.handleDuplicateWorkflow(state().editor.getSerializedWorkflow()),
+		);
+		expect(state().saved.workflows).toEqual(before);
+		failed.mockRestore();
+	});
+	it('supports undo and redo without copying the graph into metadata', async () => {
+		await act(async () => state().editor.handleAddNode('deskmation.set', { x: 700, y: 60 }));
+		expect(state().editor.nodes).toHaveLength(3);
+		await act(async () =>
+			window.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }),
+			),
+		);
+		expect(state().editor.nodes).toHaveLength(2);
+		await act(async () =>
+			window.dispatchEvent(
+				new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, bubbles: true }),
+			),
+		);
+		expect(state().editor.getSerializedWorkflow().nodes).toHaveLength(3);
+	});
+	it('saves the error workflow setting as part of the live metadata', async () => {
+		await act(async () =>
+			state().editor.setWorkflow((previous) => ({
+				...previous,
+				settings: { ...previous.settings, errorWorkflowId: 'handler' },
+			})),
+		);
+		await act(async () => state().saved.handleSaveWorkflow());
+		expect(saves.mock.calls[0][0].settings.errorWorkflowId).toBe('handler');
+	});
+});
+
+describe('startup and export behavior', () => {
+	it.each(['startup', 'workflow loading'])('reports %s errors from the backend', async (source) => {
+		const message = 'Storage could not be opened';
+		const list = vi.fn().mockRejectedValue(new Error(message));
+		Object.defineProperty(window, 'go', {
+			configurable: true,
+			value: {
+				main: {
+					App: {
+						GetStartupError: vi.fn().mockResolvedValue(source === 'startup' ? message : ''),
+						GetAvailableNodes: vi.fn().mockResolvedValue([]),
+						ListWorkflows: list,
+					},
+				},
+			},
+		});
+		await act(async () => root.render(<Harness key="error" />));
+		expect(state().saved.startupError).toBe(message);
+		if (source === 'startup') expect(list).not.toHaveBeenCalled();
+		else expect(list).toHaveBeenCalledOnce();
+	});
+	it('exports the live graph through the actual download handler', () => {
+		const links: string[] = [];
+		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+			this: HTMLAnchorElement,
+		) {
+			links.push(this.href);
+		});
+		state().saved.handleExportWorkflow();
+		const exported = JSON.parse(decodeURIComponent(links[0].slice(links[0].indexOf(',') + 1)));
+		expect(exported.name).toBe('Live name');
+		expect(exported.nodes[0].position).toEqual({ x: 25, y: 60 });
+		expect(exported.connections.source.main[4][0].node).toBe('target');
+		click.mockRestore();
+	});
+});
+
+describe('execution owner', () => {
+	it('runs the current graph and subscribes and unsubscribes progress', async () => {
+		run.mockResolvedValue({
 			executionId: 'execution',
 			workflowId: stored.id,
 			status: 'success',
 			nodeResults: {},
 		});
-		window.go.main.App.RunWorkflow = run;
-		await render().onRun();
-		expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: stored.id, name: 'Live name' }));
-		expect(hooks.values[9]).toEqual(expect.objectContaining({ executionId: 'execution' }));
+		await act(async () => state().execution.handleRunWorkflow());
+		expect(run.mock.calls[0][0].name).toBe('Live name');
+		expect(state().execution.executionResult?.executionId).toBe('execution');
+		expect(events.callback).not.toBeNull();
 	});
-	it('keeps the current workflow, canvas, and backend untouched for invalid import', async () => {
-		const before = [...hooks.values];
-		await render().onImport('{"nodes":[{}]}');
-		expect(saves).not.toHaveBeenCalled();
-		expect(hooks.values).toEqual(before);
-		expect(alert).toHaveBeenCalledWith(expect.stringContaining('valid nodes'));
-	});
-
-	it('keeps the current workflow and canvas when the backend rejects an import', async () => {
-		saves.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('storage failure'));
-		const before = hooks.values.slice(4);
-		await render().onImport(JSON.stringify({ ...stored, id: 'new' }));
-		expect(hooks.values.slice(4)).toEqual(before);
-		expect(alert).toHaveBeenCalledWith(expect.stringContaining('still open'));
-	});
-
-	it('preserves the live original and uses a separate ID for a colliding import', async () => {
-		await render().onImport(JSON.stringify(stored));
-		expect(saves).toHaveBeenCalledTimes(2);
-		expect(saves.mock.calls[0][0]).toMatchObject({
-			id: 'current',
-			name: 'Live name',
-			nodes: [{ position: { x: 25, y: 60 } }, { position: { x: 325, y: 60 } }],
+	it('keeps the running state until cancellation completes and ignores old result after an edit', async () => {
+		const waiting = pending<{
+			executionId: string;
+			workflowId: string;
+			status: string;
+			nodeResults: Record<string, never>;
+		}>();
+		run.mockImplementation(() => waiting.promise);
+		let operation: Promise<void>;
+		await act(async () => {
+			operation = state().execution.handleRunWorkflow();
 		});
-		expect(saves.mock.calls[1][0].id).not.toBe(stored.id);
-		expect(hooks.values[2] as Workflow[]).toHaveLength(2);
-		expect((hooks.values[4] as Workflow).id).toBe(saves.mock.calls[1][0].id);
-	});
-
-	it('keeps both persisted workflows in browser fallback storage after import', async () => {
-		vi.stubGlobal('window', {});
-		await render().onImport(JSON.stringify({ ...stored, id: 'new' }));
-		const list = JSON.parse(storage.get('deskmation_workflows') ?? '[]');
-		expect(list).toHaveLength(2);
-		expect(list.find((item: Workflow) => item.id === 'current').name).toBe('Live name');
-	});
-
-	it('propagates failed Save and Back without leaving the editor or updating saved data', async () => {
-		saves.mockRejectedValue(new Error('storage failure'));
-		const actions = render();
-		await expect(actions.onSave()).rejects.toThrow();
-		await expect(actions.onBackToDashboard()).rejects.toThrow();
-		expect(hooks.values[0]).toBe('editor');
-		expect(hooks.values[2]).toEqual([stored]);
-		expect((hooks.values[4] as Workflow).name).toBe('Live name');
-	});
-
-	it('keeps later name edits when a pending Save finishes', async () => {
-		let finish!: () => void;
-		saves.mockImplementationOnce(
-			() =>
-				new Promise<void>((resolve) => {
-					finish = resolve;
-				}),
+		expect(state().execution.isRunning).toBe(true);
+		await act(async () => state().execution.handleCancelWorkflow());
+		expect(cancel).toHaveBeenCalledOnce();
+		expect(state().execution.isRunning).toBe(true);
+		await act(async () =>
+			state().editor.setWorkflow((previous) => ({ ...previous, name: 'Changed during run' })),
 		);
-		const actions = render();
-		const pending = actions.onSave();
-		actions.onNameChange('Edited during save');
-		finish();
-		await pending;
-		expect((hooks.values[4] as Workflow).name).toBe('Edited during save');
-		expect(saves.mock.calls[0][0].name).toBe('Live name');
-	});
-
-	it.each(['back', 'import'])(
-		'keeps later draft edits when pending %s would leave the canvas',
-		async (action) => {
-			let finish!: () => void;
-			saves.mockImplementationOnce(
-				() =>
-					new Promise<void>((resolve) => {
-						finish = resolve;
-					}),
-			);
-			const actions = render();
-			const pending =
-				action === 'back'
-					? actions.onBackToDashboard()
-					: actions.onImport(JSON.stringify({ ...stored, id: 'new' }));
-			actions.onNameChange('Edited while leaving');
-			render();
-			finish();
-			if (action === 'back') await expect(pending).rejects.toThrow('changed');
-			else await pending;
-			expect(hooks.values[0]).toBe('editor');
-			expect((hooks.values[4] as Workflow).name).toBe('Edited while leaving');
-			if (action === 'import') expect(saves).toHaveBeenCalledTimes(1);
-		},
-	);
-
-	it('blocks overlapping Active and Save writes and keeps UI and stored active status equal', async () => {
-		let finish!: () => void;
-		saves.mockImplementationOnce(
-			() =>
-				new Promise<void>((resolve) => {
-					finish = resolve;
-				}),
-		);
-		const actions = render();
-		const active = actions.onToggleActive();
-		expect(render().isPersisting).toBe(true);
-		await expect(actions.onSave()).rejects.toThrow('Wait');
-		expect(saves).toHaveBeenCalledTimes(1);
-		finish();
-		await active;
-		expect(render().isActive).toBe(true);
-		expect(saves.mock.calls[0][0].active).toBe(true);
-	});
-
-	it('duplicates live nodes, positions, and Switch output 4 without changing the original', async () => {
-		await render().onDuplicate();
-		const clone: Workflow = saves.mock.calls[0][0];
-		expect(clone.id).not.toBe(stored.id);
-		expect(clone.name).toBe('Live name (Copy)');
-		expect(clone.nodes[0].position).toEqual({ x: 25, y: 60 });
-		expect(clone.connections.source.main).toEqual([
-			[],
-			[],
-			[],
-			[],
-			[{ node: 'target', type: 'main', index: 0 }],
-		]);
-		expect((hooks.values[4] as Workflow).id).toBe('current');
-	});
-
-	it('does not add a duplicate when browser storage fails', async () => {
-		vi.stubGlobal('window', {});
-		vi.stubGlobal('localStorage', {
-			setItem: () => {
-				throw new Error('quota');
-			},
+		await act(async () => {
+			waiting.resolve({
+				executionId: 'old',
+				workflowId: stored.id,
+				status: 'cancelled',
+				nodeResults: {},
+			});
+			await operation;
 		});
-		await render().onDuplicate();
-		expect(hooks.values[2]).toEqual([stored]);
-		expect(alert).toHaveBeenCalledWith(expect.stringContaining("couldn't be duplicated"));
+		expect(state().execution.isRunning).toBe(false);
+		expect(state().execution.executionResult).toBeNull();
 	});
-
-	it('exports live nodes and edges through the actual download handler', () => {
-		const attributes = new Map<string, string>();
-		const anchor = {
-			setAttribute: (key: string, value: string) => attributes.set(key, value),
-			click: vi.fn(),
-			remove: vi.fn(),
-		};
-		vi.stubGlobal('document', { createElement: () => anchor, body: { appendChild: vi.fn() } });
-		render().onExport();
-		const href = attributes.get('href') ?? '';
-		const exported: Workflow = JSON.parse(decodeURIComponent(href.slice(href.indexOf(',') + 1)));
-		expect(exported.name).toBe('Live name');
-		expect(exported.nodes[0].position).toEqual({ x: 25, y: 60 });
-		expect(exported.connections.source.main[4][0].node).toBe('target');
-		expect(anchor.click).toHaveBeenCalledOnce();
+	it('applies progress only to the active request', async () => {
+		const waiting = pending<{
+			executionId: string;
+			workflowId: string;
+			status: string;
+			nodeResults: Record<string, never>;
+		}>();
+		run.mockImplementation(() => waiting.promise);
+		let operation: Promise<void>;
+		await act(async () => {
+			operation = state().execution.handleRunWorkflow();
+		});
+		const requestId = run.mock.calls[0][1];
+		await act(async () => events.callback?.('old-request', 'source', 'running', [2]));
+		expect(state().editor.nodes[0].data.status).toBeUndefined();
+		await act(async () => events.callback?.(requestId, 'source', 'running', [2]));
+		expect(state().editor.nodes[0].data.status).toBe('running');
+		await act(async () => {
+			waiting.resolve({
+				executionId: 'execution',
+				workflowId: stored.id,
+				status: 'success',
+				nodeResults: {},
+			});
+			await operation;
+		});
+		expect(state().execution.isRunning).toBe(false);
+		expect(state().editor.nodes[0].data.status).toBeUndefined();
+	});
+	it('opens a node and reports missing prepared input', async () => {
+		await act(async () => state().execution.handleExecuteNode('target'));
+		expect(state().editor.selectedNode?.id).toBe('target');
+		expect(state().editor.nodeEditorOpen).toBe(true);
+		expect(state().editor.nodeError).toContain('Run previous nodes');
+		expect(step).not.toHaveBeenCalled();
 	});
 });
 
-function findControl(tree: ReactNode, name: string): Record<string, unknown> | undefined {
-	if (!React.isValidElement<Record<string, unknown>>(tree)) return;
-	if (tree.props['aria-label'] === name) return tree.props;
-	for (const child of React.Children.toArray(tree.props.children as ReactNode)) {
-		const found = findControl(child, name);
-		if (found) return found;
-	}
-}
 function headerProps(): React.ComponentProps<typeof Header> {
 	return {
 		workflowName: 'Draft',
@@ -357,93 +440,56 @@ function headerProps(): React.ComponentProps<typeof Header> {
 		onDuplicate: vi.fn().mockResolvedValue(undefined),
 	};
 }
-function renderHeader(props: React.ComponentProps<typeof Header>): ReactNode {
-	hooks.state = 0;
-	hooks.ref = 0;
-	return Header(props) as ReactNode;
+function control(label: string) {
+	const element = container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+	if (!element) throw new Error('Missing control: ' + label);
+	return element;
 }
-
-describe('actual Header async actions', () => {
-	beforeEach(() => {
-		hooks.values = [];
-		hooks.refs = [];
-	});
-
-	it('uses the current import callback after the file read finishes', async () => {
-		let finish!: (text: string) => void;
-		const file = {
-			text: () =>
-				new Promise<string>((resolve) => {
-					finish = resolve;
-				}),
-		};
-		const first = headerProps();
-		const current = {
-			...first,
-			workflowName: 'Edited during read',
-			workflowRevision: {},
-			onImport: vi.fn().mockResolvedValue(undefined),
-		};
-		const input = findControl(renderHeader(first), 'Import workflow JSON file');
-		const change = input?.onChange as (event: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
-		const pending = change({
-			target: { files: [file], value: 'workflow.json' },
-		} as unknown as React.ChangeEvent<HTMLInputElement>);
-		renderHeader(current);
-		finish('{"nodes":[]}');
-		await pending;
-		expect(first.onImport).not.toHaveBeenCalled();
-		expect(current.onImport).toHaveBeenCalledWith('{"nodes":[]}');
-	});
-
-	it('ignores repeated Save clicks while the actual save promise is pending', async () => {
-		let finish!: () => void;
+describe('Header behavior', () => {
+	it('ignores repeated Save clicks while the promise is pending', async () => {
+		const waiting = pending<void>();
 		const props = headerProps();
-		props.onSave = vi.fn(
-			() =>
-				new Promise<void>((resolve) => {
-					finish = resolve;
-				}),
-		);
-		const save = findControl(renderHeader(props), 'Save workflow')?.onClick as () => void;
-		save();
-		save();
+		props.onSave = vi.fn(() => waiting.promise);
+		await act(async () => root.render(<Header {...props} />));
+		await act(async () => {
+			control('Save workflow').click();
+			control('Save workflow').click();
+		});
 		expect(props.onSave).toHaveBeenCalledOnce();
-		finish();
-		await Promise.resolve();
-		expect(hooks.values[1]).toBe(true);
+		await act(async () => waiting.resolve());
+		expect(control('Save workflow').textContent).toContain('Saved');
 	});
-
-	it('does not show Saved after an older snapshot finishes or a save fails', async () => {
-		let finish!: () => void;
+	it('does not show Saved for an older revision and reports a failed save', async () => {
+		const waiting = pending<void>();
 		const props = headerProps();
-		props.onSave = vi.fn(
-			() =>
-				new Promise<void>((resolve) => {
-					finish = resolve;
-				}),
+		props.onSave = vi.fn(() => waiting.promise);
+		await act(async () => root.render(<Header {...props} />));
+		await act(async () => control('Save workflow').click());
+		await act(async () => root.render(<Header {...props} workflowRevision={{}} />));
+		await act(async () => waiting.resolve());
+		expect(control('Save workflow').textContent).not.toContain('Saved');
+		await act(async () =>
+			root.render(
+				<Header {...props} onSave={vi.fn().mockRejectedValue(new Error('Storage failure'))} />,
+			),
 		);
-		(findControl(renderHeader(props), 'Save workflow')?.onClick as () => void)();
-		renderHeader({ ...props, workflowRevision: {} });
-		finish();
-		await Promise.resolve();
-		expect(hooks.values[1]).toBe(false);
-		props.onSave = vi.fn().mockRejectedValue(new Error('storage failure'));
-		(findControl(renderHeader(props), 'Save workflow')?.onClick as () => void)();
-		await Promise.resolve();
-		expect(hooks.values[1]).toBe(false);
-		expect(hooks.values[3]).toEqual(expect.stringContaining("couldn't be saved"));
+		await act(async () => control('Save workflow').click());
+		expect(container.textContent).toContain("couldn't be saved");
 	});
-});
-
-describe('error workflow selection', () => {
-	it('updates saved workflow settings and the editor revision', async () => {
-		const actions = render();
-		const before = hooks.refs[2].current;
-		expect(actions.onErrorWorkflowChange).toBeTypeOf('function');
-		actions.onErrorWorkflowChange?.('handler');
-		await render().onSave();
-		expect(saves.mock.calls[0][0].settings.errorWorkflowId).toBe('handler');
-		expect(hooks.refs[2].current).not.toBe(before);
+	it('uses the current import callback after the file read completes', async () => {
+		const waiting = pending<string>();
+		const first = headerProps();
+		const next = { ...first, onImport: vi.fn().mockResolvedValue(undefined) };
+		await act(async () => root.render(<Header {...first} />));
+		const input = control('Import workflow JSON file');
+		Object.defineProperty(input, 'files', {
+			configurable: true,
+			value: [{ text: () => waiting.promise }],
+		});
+		await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
+		await act(async () => root.render(<Header {...next} />));
+		await act(async () => waiting.resolve('{"nodes":[]}'));
+		expect(first.onImport).not.toHaveBeenCalled();
+		expect(next.onImport).toHaveBeenCalledWith('{"nodes":[]}');
 	});
 });

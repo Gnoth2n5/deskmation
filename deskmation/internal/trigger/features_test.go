@@ -3,6 +3,7 @@ package trigger
 import (
 	"context"
 	"database/sql"
+	"deskmation/internal/execution"
 	"encoding/json"
 	"net"
 	"net/http/httptest"
@@ -25,21 +26,21 @@ func TestWebhookAuthenticationAndCustomResponse(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer store.Close()
-	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	wf := &model.Workflow{ID: "test", Active: true, Nodes: []model.Node{{ID: "trigger", Type: "deskmation.webhookTrigger", Parameters: map[string]interface{}{"path": "test", "httpMethod": "PATCH", "authentication": "header", "name": "X-Test-Key", "value": "sample", "rawBody": true, "responseMode": "custom", "responseBody": `{"received":"{{ $json.body }}"}`, "responseHeaders": `{"X-Test":"completed"}`, "responseCode": 201}}}}
 	if err := store.SaveWorkflow(wf); err != nil {
 		t.Fatal(err)
 	}
 	request := httptest.NewRequest("PATCH", "/webhook/test", strings.NewReader("sample body"))
 	rejected := httptest.NewRecorder()
-	manager.handleWebhook(false).ServeHTTP(rejected, request)
+	manager.webhooks.handleWebhook(false).ServeHTTP(rejected, request)
 	if rejected.Code != 401 {
 		t.Fatalf("unexpected status: %d", rejected.Code)
 	}
 	request = httptest.NewRequest("PATCH", "/webhook/test", strings.NewReader("sample body"))
 	request.Header.Set("X-Test-Key", "sample")
 	response := httptest.NewRecorder()
-	manager.handleWebhook(false).ServeHTTP(response, request)
+	manager.webhooks.handleWebhook(false).ServeHTTP(response, request)
 	if response.Code != 201 || response.Header().Get("X-Test") != "completed" || !strings.Contains(response.Body.String(), "sample body") {
 		t.Fatalf("incorrect custom response: %d, %s", response.Code, response.Body)
 	}
@@ -69,12 +70,12 @@ func TestWebhookReportsHistoryFailure(t *testing.T) {
 	if _, err := tx.Exec("UPDATE workflows SET name = name"); err != nil {
 		t.Fatal(err)
 	}
-	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	defer manager.Stop(context.Background())
 	var notification string
 	manager.SetNotifier(func(title, message string) { notification = title + " " + message })
 	response := httptest.NewRecorder()
-	manager.handleWebhook(false).ServeHTTP(response, httptest.NewRequest("POST", "/webhook/test", strings.NewReader(`{}`)))
+	manager.webhooks.handleWebhook(false).ServeHTTP(response, httptest.NewRequest("POST", "/webhook/test", strings.NewReader(`{}`)))
 	var body struct {
 		Status string `json:"status"`
 		Error  string `json:"error"`
@@ -91,26 +92,26 @@ func TestWebhookReportsHistoryFailure(t *testing.T) {
 }
 
 func TestWebhookUsesLocalDefault(t *testing.T) {
-	manager := NewManager(nil, nil, "")
+	manager := NewManager(execution.NewService(nil, nil), nil, "")
 	defer manager.Stop(context.Background())
-	host, port, err := net.SplitHostPort(manager.webhookAddr)
+	host, port, err := net.SplitHostPort(manager.webhooks.webhookAddr)
 	if err != nil || host != "127.0.0.1" || port != "5679" {
-		t.Fatalf("Expected the local default address: %s", manager.webhookAddr)
+		t.Fatalf("Expected the local default address: %s", manager.webhooks.webhookAddr)
 	}
-	manager.webhookAddr = net.JoinHostPort(host, "0")
+	manager.webhooks.webhookAddr = net.JoinHostPort(host, "0")
 	if err := manager.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	host, _, err = net.SplitHostPort(manager.server.Addr)
+	host, _, err = net.SplitHostPort(manager.webhooks.server.Addr)
 	if err != nil || host != "127.0.0.1" {
-		t.Fatalf("The server must listen on loopback: %s", manager.server.Addr)
+		t.Fatalf("The server must listen on loopback: %s", manager.webhooks.server.Addr)
 	}
-	if manager.server.ReadHeaderTimeout == 0 || manager.server.ReadTimeout == 0 {
+	if manager.webhooks.server.ReadHeaderTimeout == 0 || manager.webhooks.server.ReadTimeout == 0 {
 		t.Fatal("The server must limit request read time")
 	}
-	explicit := NewManager(nil, nil, "0.0.0.0:9090")
+	explicit := NewManager(execution.NewService(nil, nil), nil, "0.0.0.0:9090")
 	defer explicit.Stop(context.Background())
-	if explicit.webhookAddr != "0.0.0.0:9090" {
+	if explicit.webhooks.webhookAddr != "0.0.0.0:9090" {
 		t.Fatal("Keep an explicit webhook address")
 	}
 }
@@ -121,7 +122,7 @@ func TestWebhookStartReportsAddressError(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	manager := NewManager(nil, nil, listener.Addr().String())
+	manager := NewManager(execution.NewService(nil, nil), nil, listener.Addr().String())
 	defer manager.Stop(context.Background())
 	if err := manager.Start(context.Background()); err == nil {
 		t.Fatal("An occupied address must return a startup error")
@@ -150,7 +151,7 @@ func TestRecursiveFileListener(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	manager := NewManager(nil, nil, "")
+	manager := NewManager(execution.NewService(nil, nil), nil, "")
 	wf := &model.Workflow{Nodes: []model.Node{{ID: "trigger", Parameters: parameters}}}
 	items := make(chan []model.Item, 1)
 	go manager.runFileWatcher(ctx, watcher, wf, "trigger", root, "create,write", "", 10, func(data []model.Item) {
@@ -183,7 +184,7 @@ func TestInvalidScheduleDoesNotBlockReload(t *testing.T) {
 	if err := store.SaveWorkflow(wf); err != nil {
 		t.Fatal(err)
 	}
-	manager := NewManager(core.NewEngine(nodes.DefaultRegistry()), store, "")
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	done := make(chan struct{})
 	go func() { manager.ReloadWorkflows(); close(done) }()
 	select {
