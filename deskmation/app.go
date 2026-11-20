@@ -75,6 +75,7 @@ func (a *App) initialize() error {
 	}
 	store.SetVault(v)
 	a.engine.SetCredentialResolver(store)
+	a.engine.SetWorkflowStore(store)
 	a.storage, a.vault = store, v
 	a.triggers = trigger.NewManager(a.engine, store, os.Getenv("DESKMATION_WEBHOOK_ADDR"))
 	return nil

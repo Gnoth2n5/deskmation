@@ -33,6 +33,12 @@ type Item struct {
 	Binary map[string]BinaryData  `json:"binary,omitempty"`
 }
 
+type IMAPCursor struct {
+	Identity    string
+	UIDValidity uint32
+	UID         uint32
+}
+
 // Position tọa độ node trên React Flow canvas [X, Y]
 type Position struct {
 	X float64 `json:"x"`
@@ -81,19 +87,21 @@ type Workflow struct {
 
 // NodeExecutionResult kết quả chạy của 1 node cụ thể
 type NodeExecutionResult struct {
-	NodeID        string                 `json:"nodeId"`
-	NodeName      string                 `json:"nodeName"`
-	Status        string                 `json:"status"` // "success", "error", "skipped"
-	ExecutionTime time.Duration          `json:"executionTime"`
-	Data          [][]Item               `json:"data"` // Mảng 2 chiều theo từng output port
-	ErrorData     map[string]interface{} `json:"errorData,omitempty"`
-	Logs          []string               `json:"logs,omitempty"`
-	Error         string                 `json:"error,omitempty"`
-	OutputNames   []string               `json:"outputNames,omitempty"`
-	InputData     []Item                 `json:"inputData"`
-	InputSources  []InputSource          `json:"inputSources,omitempty"`
-	Pinned        bool                   `json:"pinned,omitempty"`
-	WaitingUntil  string                 `json:"waitingUntil,omitempty"`
+	RunCount       int                    `json:"runCount,omitempty"`
+	SubExecutionID string                 `json:"subExecutionId,omitempty"`
+	NodeID         string                 `json:"nodeId"`
+	NodeName       string                 `json:"nodeName"`
+	Status         string                 `json:"status"` // "success", "error", "skipped"
+	ExecutionTime  time.Duration          `json:"executionTime"`
+	Data           [][]Item               `json:"data"` // Mảng 2 chiều theo từng output port
+	ErrorData      map[string]interface{} `json:"errorData,omitempty"`
+	Logs           []string               `json:"logs,omitempty"`
+	Error          string                 `json:"error,omitempty"`
+	OutputNames    []string               `json:"outputNames,omitempty"`
+	InputData      []Item                 `json:"inputData"`
+	InputSources   []InputSource          `json:"inputSources,omitempty"`
+	Pinned         bool                   `json:"pinned,omitempty"`
+	WaitingUntil   string                 `json:"waitingUntil,omitempty"`
 }
 
 type InputSource struct {
@@ -116,13 +124,15 @@ type NodeExecutionRequest struct {
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow
 type ExecutionResult struct {
-	ExecutionID string                         `json:"executionId"`
-	WorkflowID  string                         `json:"workflowId"`
-	Status      string                         `json:"status"` // "running", "success", "error"
-	StartedAt   time.Time                      `json:"startedAt"`
-	FinishedAt  time.Time                      `json:"finishedAt"`
-	NodeResults map[string]NodeExecutionResult `json:"nodeResults"`
-	Error       string                         `json:"error,omitempty"`
+	OutputData        []Item                         `json:"-"`
+	ParentExecutionID string                         `json:"parentExecutionId,omitempty"`
+	ExecutionID       string                         `json:"executionId"`
+	WorkflowID        string                         `json:"workflowId"`
+	Status            string                         `json:"status"` // "running", "success", "error"
+	StartedAt         time.Time                      `json:"startedAt"`
+	FinishedAt        time.Time                      `json:"finishedAt"`
+	NodeResults       map[string]NodeExecutionResult `json:"nodeResults"`
+	Error             string                         `json:"error,omitempty"`
 }
 
 // ExecutionSummary tóm tắt 1 lượt thực thi cho Dashboard

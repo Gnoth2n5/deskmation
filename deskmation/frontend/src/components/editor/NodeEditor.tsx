@@ -195,10 +195,11 @@ export function NodeEditor({
 		!result.data.some((items) =>
 			items.some((item) => !!item.binary && Object.keys(item.binary).length > 0),
 		);
-	const trigger =
-		descriptor?.category === 'trigger' &&
-		node.type !== 'deskmation.manualTrigger' &&
-		node.type !== 'deskmation.scheduleTrigger';
+	const trigger = [
+		'deskmation.emailTrigger',
+		'deskmation.webhookTrigger',
+		'deskmation.localFileTrigger',
+	].includes(node.type);
 	return (
 		<div className="node-editor-backdrop">
 			<div
@@ -383,12 +384,24 @@ export function NodeEditor({
 								</Button>
 							</div>
 							{result && (
-								<p className="execution-detail">
-									{t('nodeEditor.elapsed', {
-										status: result.status,
-										milliseconds: (result.executionTime / 1000000).toFixed(1),
-									})}
-								</p>
+								<>
+									{!!result.runCount && result.runCount > 1 && (
+										<p className="execution-detail">
+											{t('nodeEditor.runCount', { count: result.runCount })}
+										</p>
+									)}
+									{result.subExecutionId && (
+										<p className="execution-detail">
+											{t('nodeEditor.childExecution', { id: result.subExecutionId })}
+										</p>
+									)}
+									<p className="execution-detail">
+										{t('nodeEditor.elapsed', {
+											status: result.status,
+											milliseconds: (result.executionTime / 1000000).toFixed(1),
+										})}
+									</p>
+								</>
 							)}
 							{result?.error && (
 								<p role="alert" className="editor-error">

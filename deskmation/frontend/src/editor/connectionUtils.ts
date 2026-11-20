@@ -76,8 +76,12 @@ export function serializeConnections(edges: Edge[]): Connections {
 		const storedTarget = edge.data?.connectionTarget;
 		const targetType =
 			isRecord(storedTarget) && typeof storedTarget.type === 'string' ? storedTarget.type : 'main';
-		const targetIndex =
-			isRecord(storedTarget) && typeof storedTarget.index === 'number' ? storedTarget.index : 0;
+		const handleIndex = edge.targetHandle?.match(/^input-(\d+)$/);
+		const targetIndex = handleIndex
+			? Number(handleIndex[1])
+			: isRecord(storedTarget) && typeof storedTarget.index === 'number'
+				? storedTarget.index
+				: 0;
 		if (!Object.hasOwn(connections, sourceId)) {
 			// Imported IDs can match inherited object keys.
 			Object.defineProperty(connections, sourceId, { value: {}, enumerable: true });
@@ -166,6 +170,10 @@ export function deserializeConnections(
 						source: sourceNode,
 						sourceHandle: `output-${outputIndex}`,
 						target: target.node,
+						targetHandle:
+							nodes.find((node) => node.id === target.node)?.type === 'deskmation.merge'
+								? `input-${target.index ?? 0}`
+								: undefined,
 						animated: false,
 						style: {
 							stroke: getEdgeStrokeColor(

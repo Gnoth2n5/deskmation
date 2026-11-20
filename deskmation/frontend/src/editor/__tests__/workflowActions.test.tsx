@@ -41,6 +41,7 @@ vi.mock('react', async (importOriginal) => {
 });
 
 interface Actions {
+	onErrorWorkflowChange?: (id: string) => void;
 	onRun: () => Promise<void>;
 	onSave: () => Promise<void>;
 	onBackToDashboard: () => Promise<void>;
@@ -432,5 +433,17 @@ describe('actual Header async actions', () => {
 		await Promise.resolve();
 		expect(hooks.values[1]).toBe(false);
 		expect(hooks.values[3]).toEqual(expect.stringContaining("couldn't be saved"));
+	});
+});
+
+describe('error workflow selection', () => {
+	it('updates saved workflow settings and the editor revision', async () => {
+		const actions = render();
+		const before = hooks.refs[2].current;
+		expect(actions.onErrorWorkflowChange).toBeTypeOf('function');
+		actions.onErrorWorkflowChange?.('handler');
+		await render().onSave();
+		expect(saves.mock.calls[0][0].settings.errorWorkflowId).toBe('handler');
+		expect(hooks.refs[2].current).not.toBe(before);
 	});
 });

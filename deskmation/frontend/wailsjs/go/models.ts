@@ -308,6 +308,8 @@ export namespace model {
 		}
 	}
 	export class NodeExecutionResult {
+	    runCount?: number;
+	    subExecutionId?: string;
 	    nodeId: string;
 	    nodeName: string;
 	    status: string;
@@ -328,6 +330,8 @@ export namespace model {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.runCount = source["runCount"];
+	        this.subExecutionId = source["subExecutionId"];
 	        this.nodeId = source["nodeId"];
 	        this.nodeName = source["nodeName"];
 	        this.status = source["status"];
@@ -362,6 +366,7 @@ export namespace model {
 		}
 	}
 	export class ExecutionResult {
+	    parentExecutionId?: string;
 	    executionId: string;
 	    workflowId: string;
 	    status: string;
@@ -378,6 +383,7 @@ export namespace model {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.parentExecutionId = source["parentExecutionId"];
 	        this.executionId = source["executionId"];
 	        this.workflowId = source["workflowId"];
 	        this.status = source["status"];
@@ -629,6 +635,7 @@ export namespace node {
 	    description: string;
 	    icon: string;
 	    outputs: string[];
+	    inputs?: string[];
 	    supportedCredentials: string[];
 	    defaultVersion?: number;
 	    properties: model.PropertyDefinition[];
@@ -645,6 +652,7 @@ export namespace node {
 	        this.description = source["description"];
 	        this.icon = source["icon"];
 	        this.outputs = source["outputs"];
+	        this.inputs = source["inputs"];
 	        this.supportedCredentials = source["supportedCredentials"];
 	        this.defaultVersion = source["defaultVersion"];
 	        this.properties = this.convertValues(source["properties"], model.PropertyDefinition);

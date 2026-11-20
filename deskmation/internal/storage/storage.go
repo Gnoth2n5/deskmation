@@ -65,6 +65,14 @@ func (s *Storage) initSchema() error {
 		finished_at DATETIME NOT NULL
 	);
 	CREATE INDEX IF NOT EXISTS executions_started_at_idx ON executions (started_at);
+	CREATE TABLE IF NOT EXISTS imap_cursors (
+		workflow_id TEXT NOT NULL,
+		node_id TEXT NOT NULL,
+		identity TEXT NOT NULL,
+		uid_validity INTEGER NOT NULL,
+		uid INTEGER NOT NULL,
+		PRIMARY KEY (workflow_id, node_id)
+	);
 
 	CREATE TABLE IF NOT EXISTS credentials (
 		id TEXT PRIMARY KEY,
@@ -245,7 +253,31 @@ func (s *Storage) ListWorkflows() ([]*model.Workflow, error) {
 
 // DeleteWorkflow removes a workflow by its ID
 func (s *Storage) DeleteWorkflow(id string) error {
-	_, err := s.db.Exec("DELETE FROM workflows WHERE id = ?", id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("DELETE FROM workflows WHERE id = ?", id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM imap_cursors WHERE workflow_id = ?", id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Storage) GetIMAPCursor(workflowID, nodeID string) (model.IMAPCursor, error) {
+	var cursor model.IMAPCursor
+	err := s.db.QueryRow("SELECT identity, uid_validity, uid FROM imap_cursors WHERE workflow_id = ? AND node_id = ?", workflowID, nodeID).Scan(&cursor.Identity, &cursor.UIDValidity, &cursor.UID)
+	if err == sql.ErrNoRows {
+		return cursor, nil
+	}
+	return cursor, err
+}
+
+func (s *Storage) SaveIMAPCursor(workflowID, nodeID string, cursor model.IMAPCursor) error {
+	_, err := s.db.Exec("INSERT INTO imap_cursors (workflow_id, node_id, identity, uid_validity, uid) VALUES (?, ?, ?, ?, ?) ON CONFLICT(workflow_id, node_id) DO UPDATE SET identity=excluded.identity, uid_validity=excluded.uid_validity, uid=excluded.uid", workflowID, nodeID, cursor.Identity, cursor.UIDValidity, cursor.UID)
 	return err
 }
 

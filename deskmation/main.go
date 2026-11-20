@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"deskmation/internal/nodes/extractpdf"
 	"embed"
 
 	"github.com/wailsapp/wails/v2"
@@ -15,6 +16,9 @@ import (
 var assets embed.FS
 
 func main() {
+	if extractpdf.RunWorker() {
+		return
+	}
 	// Khởi tạo app struct cùng engine và storage
 	app := NewApp()
 

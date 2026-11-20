@@ -26,7 +26,7 @@ function checkProperties(prefix: string, properties: PropertyDefinition[]) {
 
 describe('English product catalog', () => {
 	it('covers all node and credential descriptors', () => {
-		expect(nodes).toHaveLength(28);
+		expect(nodes).toHaveLength(35);
 		for (const node of nodes) {
 			const prefix = `nodes.${node.type}`;
 			expect(messages[`${prefix}.name`]).toBe(node.name);

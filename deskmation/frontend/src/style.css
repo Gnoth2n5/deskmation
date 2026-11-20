@@ -453,6 +453,11 @@ body,
 	transform: translateY(-50%);
 	color: var(--editor-accent);
 }
+
+.workflow-error-select {
+	width: calc(var(--editor-space) * 24);
+	max-width: calc(var(--editor-space) * 24);
+}
 .node-input-line {
 	position: absolute;
 	top: 50%;

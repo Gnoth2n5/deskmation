@@ -20,22 +20,29 @@ type CredentialResolver interface {
 	GetCredential(id string) (*model.Credential, error)
 }
 
+type WorkflowStore interface {
+	GetWorkflow(string) (*model.Workflow, error)
+	SaveExecution(*model.ExecutionResult) error
+}
+
 type Engine struct {
-	registry     *nodes.Registry
-	credResolver CredentialResolver
+	registry      *nodes.Registry
+	credResolver  CredentialResolver
+	workflowStore WorkflowStore
 }
 
 // RunOptions selects the graph and data for an execution.
 type RunOptions struct {
-	NodeID       string
-	InputData    []model.Item
-	PreviousOnly bool
-	TriggerID    string
-	TriggerData  []model.Item
-	Manual       bool
-	OnNode       func(model.NodeExecutionResult)
-	SeedOutputs  map[string][][]model.Item
-	InputSources []model.InputSource
+	NodeID            string
+	InputData         []model.Item
+	PreviousOnly      bool
+	TriggerID         string
+	TriggerData       []model.Item
+	Manual            bool
+	OnNode            func(model.NodeExecutionResult)
+	SeedOutputs       map[string][][]model.Item
+	InputSources      []model.InputSource
+	ParentExecutionID string
 }
 
 type inputLink struct {
@@ -45,15 +52,18 @@ type inputLink struct {
 }
 
 type executionGraph struct {
-	nodes    map[string]model.Node
-	parents  map[string][]inputLink
-	children map[string][]string
-	order    []string
-	topology []string
+	nodes       map[string]model.Node
+	parents     map[string][]inputLink
+	children    map[string][]string
+	order       []string
+	topology    []string
+	loopBodies  map[string]map[string]bool
+	loopReturns map[string][]inputLink
 }
 
 func NewEngine(registry *nodes.Registry) *Engine                    { return &Engine{registry: registry} }
 func (e *Engine) SetCredentialResolver(resolver CredentialResolver) { e.credResolver = resolver }
+func (e *Engine) SetWorkflowStore(store WorkflowStore)              { e.workflowStore = store }
 
 func (e *Engine) Execute(ctx context.Context, wf *model.Workflow) (*model.ExecutionResult, error) {
 	return e.Run(ctx, wf, RunOptions{Manual: true})
@@ -94,6 +104,13 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 					if _, exists := g.nodes[target.Node]; !exists || target.Index < 0 {
 						return nil, fmt.Errorf("Connection from %q has an invalid target", source)
 					}
+					if g.nodes[target.Node].Type == "deskmation.loop" && target.Index != 0 {
+						return nil, fmt.Errorf("Loop Over Items has only input 0")
+					}
+					handler, _ := e.registry.Get(g.nodes[target.Node].Type)
+					if inputs := handler.Descriptor().Inputs; len(inputs) > 0 && target.Index >= len(inputs) {
+						return nil, fmt.Errorf("Connection input index is outside the node's inputs")
+					}
 					g.parents[target.Node] = append(g.parents[target.Node], inputLink{source: source, output: output, target: target})
 					g.children[source] = append(g.children[source], target.Node)
 				}
@@ -104,6 +121,9 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 		if _, exists := g.nodes[source]; !exists {
 			return nil, fmt.Errorf("Connection source %q does not exist", source)
 		}
+	}
+	if err := g.configureLoops(wf); err != nil {
+		return nil, err
 	}
 	// Validate the complete graph before any handler can perform an action.
 	pending := map[string]int{}
@@ -158,7 +178,18 @@ func (e *Engine) ExecutionSignatures(wf *model.Workflow) (map[string]string, map
 		}
 		current := g.nodes[id]
 		current.Position = model.Position{}
-		outputs[id], err = hash([]interface{}{inputs[id], current, wf.PinData[id]})
+		bodyConfiguration := []interface{}{}
+		if body := g.loopBodies[id]; len(body) > 0 {
+			for _, bodyID := range g.order {
+				if !body[bodyID] {
+					continue
+				}
+				bodyNode := g.nodes[bodyID]
+				bodyNode.Position = model.Position{}
+				bodyConfiguration = append(bodyConfiguration, []interface{}{bodyNode, wf.PinData[bodyID], wf.Connections[bodyID]})
+			}
+		}
+		outputs[id], err = hash([]interface{}{inputs[id], current, wf.PinData[id], bodyConfiguration})
 		if err != nil {
 			return nil, nil, err
 		}
@@ -171,6 +202,7 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	if wf != nil {
 		result.WorkflowID = wf.ID
 	}
+	result.ParentExecutionID = options.ParentExecutionID
 	defer func() { result.FinishedAt = time.Now() }()
 	fail := func(err error) (*model.ExecutionResult, error) {
 		result.Status = "error"
@@ -184,6 +216,14 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	execCtx := model.NewExecutionContext(wf)
 	execCtx.Context = ctx
 	execCtx.TriggerData = options.TriggerData
+	ctx, err = workflowContext(ctx, wf.ID)
+	if err != nil {
+		return fail(err)
+	}
+	execCtx.Context = ctx
+	execCtx.RunWorkflow = func(callCtx context.Context, id string, input []model.Item) (*model.ExecutionResult, error) {
+		return e.executeWorkflow(callCtx, id, input, options.Manual, result.ExecutionID)
+	}
 	for id, output := range options.SeedOutputs {
 		if _, exists := g.nodes[id]; !exists {
 			return fail(fmt.Errorf("Cached output refers to a missing node"))
@@ -215,6 +255,9 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 			result.Status = "success"
 		}
 		result.Error = res.Error
+		for _, output := range res.Data {
+			result.OutputData = append(result.OutputData, output...)
+		}
 		return result, nil
 	}
 	included := map[string]bool{}
@@ -232,6 +275,11 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	if options.NodeID != "" {
 		if _, exists := g.nodes[options.NodeID]; !exists {
 			return fail(fmt.Errorf("The selected node does not exist"))
+		}
+		for _, body := range g.loopBodies {
+			if body[options.NodeID] {
+				return fail(fmt.Errorf("Run the workflow to load input for a loop body"))
+			}
 		}
 		var visitParents func(string)
 		visitParents = func(id string) {
@@ -268,67 +316,12 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 			}
 		}
 	}
-	pending := map[string]int{}
-	queue := []string{}
-	for _, id := range g.order {
-		if !included[id] {
-			continue
-		}
-		for _, link := range g.parents[id] {
-			if included[link.source] {
-				pending[id]++
-			}
-		}
-		if pending[id] == 0 {
-			queue = append(queue, id)
-			if options.NodeID != "" {
-				roots[id] = true
-			}
-		}
+	active, err := e.runSubset(ctx, g, included, roots, execCtx, options, result, false)
+	if err != nil {
+		return result, err
 	}
-	for len(queue) > 0 {
-		if err := ctx.Err(); err != nil {
-			result.Status = "cancelled"
-			result.Error = err.Error()
-			return result, err
-		}
-		id := queue[0]
-		queue = queue[1:]
-		input := []model.Item{}
-		sources := []model.InputSource{}
-		for _, link := range g.parents[id] {
-			items := execCtx.GetNodeOutput(link.source, link.output)
-			input = append(input, items...)
-			if included[link.source] {
-				sources = append(sources, model.InputSource{NodeID: link.source, OutputIndex: link.output, InputIndex: link.target.Index, Data: items})
-			}
-		}
-		current := g.nodes[id]
-		_, cached := options.SeedOutputs[id]
-		if (!options.PreviousOnly || !cached) && (roots[id] || len(input) > 0) {
-			res := e.executeNode(ctx, execCtx, current, input, sources, options)
-			result.NodeResults[id] = res
-			execCtx.SetNodeOutput(id, res.Data)
-			if res.Status == "cancelled" || (res.Status == "error" && current.OnError != "continue") {
-				result.Status = res.Status
-				result.Error = res.Error
-				return result, nil
-			}
-		} else if !options.PreviousOnly || !cached {
-			res := model.NodeExecutionResult{NodeID: id, NodeName: current.Name, Status: "skipped", InputData: []model.Item{}}
-			result.NodeResults[id] = res
-			if options.OnNode != nil {
-				options.OnNode(res)
-			}
-		}
-		for _, child := range g.children[id] {
-			if included[child] {
-				pending[child]--
-				if pending[child] == 0 {
-					queue = append(queue, child)
-				}
-			}
-		}
+	if result.Status == "error" || result.Status == "cancelled" {
+		return result, nil
 	}
 	if options.PreviousOnly {
 		input := []model.Item{}
@@ -340,11 +333,28 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 		}
 		result.NodeResults[options.NodeID] = model.NodeExecutionResult{NodeID: options.NodeID, NodeName: g.nodes[options.NodeID].Name, Status: "ready", InputData: input, InputSources: sources}
 	}
+	for _, id := range g.order {
+		if !active[id] {
+			continue
+		}
+		terminal := true
+		for _, child := range g.children[id] {
+			if active[child] {
+				terminal = false
+			}
+		}
+		if terminal {
+			for output := range result.NodeResults[id].Data {
+				result.OutputData = append(result.OutputData, execCtx.GetNodeOutput(id, output)...)
+			}
+		}
+	}
 	result.Status = "success"
 	return result, nil
 }
 
 func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions) model.NodeExecutionResult {
+	execCtx.ClearNodeLogs(current.ID)
 	result := model.NodeExecutionResult{NodeID: current.ID, NodeName: current.Name, Status: "running", InputData: []model.Item{}, InputSources: sources}
 	notify := func() {
 		if options.OnNode != nil {
@@ -387,8 +397,39 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 		notify()
 		return result
 	}
+	grouped := map[int][]model.Item{}
+	if len(sources) == 0 {
+		grouped[0] = input
+	} else {
+		offset := 0
+		for _, source := range sources {
+			end := offset + len(source.Data)
+			if end > len(input) {
+				result.Status = "error"
+				result.Error = "Input sources do not match the input items"
+				notify()
+				return result
+			}
+			grouped[source.InputIndex] = append(grouped[source.InputIndex], input[offset:end]...)
+			offset = end
+		}
+		if offset != len(input) {
+			result.Status = "error"
+			result.Error = "Input sources do not match the input items"
+			notify()
+			return result
+		}
+	}
+	execCtx.SetNodeInputs(current.ID, grouped)
+	execCtx.SetSubExecutionID(current.ID, "")
+	result.RunCount = 1
 	if current.ExecuteOnce && len(input) > 1 {
 		input = input[:1]
+		for index, items := range grouped {
+			if len(items) > 1 {
+				grouped[index] = items[:1]
+			}
+		}
 	}
 	if current.Disabled {
 		result.Status = "skipped"
@@ -496,6 +537,7 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 	}
 	result.ExecutionTime = time.Since(start)
 	result.Logs = execCtx.GetNodeLogs(current.ID)
+	result.SubExecutionID = execCtx.GetSubExecutionID(current.ID)
 	result.Status = "success"
 	if err != nil {
 		result.Status = "error"

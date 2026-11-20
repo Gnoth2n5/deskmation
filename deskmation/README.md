@@ -84,3 +84,21 @@ pnpm build:deskmation
 That command copies the executable to `D:\App\Build` by default. Use `./deskmation/build.sh -d <path>` to select another destination. Use `-s` to reuse the existing frontend build.
 
 Native build and runtime checks require the platform toolchain. Browser and unit tests do not verify notifications, file dialogs, or platform shells.
+
+## Workflow control nodes
+
+Merge has two inputs. Use Append to join lists, Match fields to join records by a key, or Match positions to join records in order. Input 2 replaces fields with the same name. Enable Include unmatched items to keep records without a match.
+
+Loop Over Items uses output 0 for done and output 1 for loop. Connect loop to the body. Connect the final body output back to the Loop node. Connect done to the next step. The engine runs the body for each batch and collects its returned items. Set a positive batch size and a maximum of 1 to 10,000 iterations. Other cycles remain invalid. Run the full workflow to prepare input for a node inside a loop.
+
+Add Workflow Input Trigger to a saved child workflow. Select that workflow in Execute Workflow. The child receives the input items. Its terminal nodes return their output. Calls wait for completion, share cancellation, and keep parent execution links in history. Repeated workflow calls and nesting beyond 16 levels stop with an error.
+
+Add Error Trigger to a saved error workflow. Select it in the main workflow header. Automatic failures send workflow, execution, and error details to it. Manual tests and user cancellation do not start an error workflow. An error workflow does not start another error workflow when it fails.
+
+## Email input and PDF extraction
+
+Create an IMAP credential. Use TLS on port 993 or STARTTLS on port 143. Unencrypted connections are limited to loopback servers. Activate an Email Trigger workflow to poll unread mail. A test listener receives one unread message without changing its read flag or saved cursor.
+
+Each poll handles at most 10 messages. Messages are limited to 50 MiB. Attachments use application-owned temporary files. The saved mailbox identity, UID validity, and UID prevent repeat delivery after restart. The cursor advances only after the workflow succeeds. A failed workflow can repeat earlier side effects when the message is retried.
+
+Extract PDF accepts a file path or binary input. It reads the PDF text layer and returns text, page data, page count, and a hasText flag. It does not perform OCR. Use First page and Last page to select a range. Last page 0 includes all remaining pages. Extraction runs in a separate process with a 30-second limit. Limits are 100 MiB per file, 1,000 pages, and 2 MiB of extracted text.

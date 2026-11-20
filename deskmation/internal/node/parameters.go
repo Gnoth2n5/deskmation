@@ -79,6 +79,9 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 			return nil, fmt.Errorf("%s is required", property.DisplayName)
 		}
 		if property.Type == "number" && value != nil && value != "" {
+			if text, ok := value.(string); ok && strings.Contains(text, "{{") {
+				continue
+			}
 			number, err := strconv.ParseFloat(fmt.Sprint(value), 64)
 			if err != nil || math.IsNaN(number) || math.IsInf(number, 0) || (property.Min != nil && number < *property.Min) || (property.Max != nil && number > *property.Max) {
 				return nil, fmt.Errorf("%s is outside the allowed range", property.DisplayName)

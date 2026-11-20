@@ -11,5 +11,12 @@ func CredentialTypes() []CredentialTypeDescriptor {
 		{Type: "telegramApi", DisplayName: "Telegram bot", Properties: []PropertyDefinition{{Name: "botToken", DisplayName: "Bot token", Type: "password", Required: true}}},
 		{Type: "discordWebhook", DisplayName: "Discord webhook", Properties: []PropertyDefinition{{Name: "webhookUrl", DisplayName: "Webhook URL", Type: "password", Required: true}}},
 		{Type: "slackWebhook", DisplayName: "Slack webhook", Properties: []PropertyDefinition{{Name: "webhookUrl", DisplayName: "Webhook URL", Type: "password", Required: true}}},
+		{Type: "imap", DisplayName: "IMAP email", Properties: []PropertyDefinition{
+			{Name: "host", DisplayName: "Host", Type: "string", Required: true},
+			{Name: "port", DisplayName: "Port", Type: "number", Default: 993},
+			{Name: "user", DisplayName: "Username", Type: "string", Required: true},
+			{Name: "password", DisplayName: "Password or app password", Type: "password", Required: true},
+			{Name: "tlsMode", DisplayName: "Connection security", Type: "options", Default: "tls", Options: []PropertyOption{{Name: "TLS", Value: "tls"}, {Name: "STARTTLS", Value: "starttls"}, {Name: "Unencrypted local server", Value: "none"}}},
+		}},
 	}
 }

@@ -901,6 +901,52 @@
     ]
   },
   {
+    "type": "deskmation.emailTrigger",
+    "name": "Email Trigger (IMAP)",
+    "category": "trigger",
+    "description": "Receive unread mail and attachments. Activate the workflow to poll its mailbox.",
+    "icon": "Mail",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": [
+      "imap"
+    ],
+    "properties": [
+      {
+        "name": "mailbox",
+        "displayName": "Mailbox",
+        "type": "string",
+        "default": "INBOX",
+        "required": true
+      },
+      {
+        "name": "pollInterval",
+        "displayName": "Poll interval (seconds)",
+        "type": "number",
+        "default": 60
+      },
+      {
+        "name": "markAsRead",
+        "displayName": "Mark as read after success",
+        "type": "boolean",
+        "default": false
+      }
+    ]
+  },
+  {
+    "type": "deskmation.errorTrigger",
+    "name": "Error Trigger",
+    "category": "trigger",
+    "description": "Receive failure details from a workflow that selects this error workflow",
+    "icon": "AlertOctagon",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": []
+  },
+  {
     "type": "deskmation.executeCommand",
     "name": "Execute Command",
     "category": "action",
@@ -970,6 +1016,94 @@
         "type": "boolean",
         "default": false,
         "description": "Return the exit code and output when the command fails"
+      }
+    ]
+  },
+  {
+    "type": "deskmation.executeWorkflow",
+    "name": "Execute Workflow",
+    "category": "action",
+    "description": "Run a saved workflow with the input items. Wait for its result.",
+    "icon": "Workflow",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "workflowId",
+        "displayName": "Workflow ID",
+        "type": "workflow",
+        "description": "Select a saved workflow with one Workflow Input Trigger",
+        "required": true
+      }
+    ]
+  },
+  {
+    "type": "deskmation.extractPdf",
+    "name": "Extract PDF",
+    "category": "action",
+    "description": "Extract the text layer from a PDF. Scanned pages need OCR.",
+    "icon": "FileText",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "sourceMode",
+        "displayName": "Source",
+        "type": "options",
+        "default": "binary",
+        "options": [
+          {
+            "name": "Binary input",
+            "value": "binary"
+          },
+          {
+            "name": "File path",
+            "value": "path"
+          }
+        ]
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Input binary field",
+        "type": "string",
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "binary"
+            ]
+          }
+        }
+      },
+      {
+        "name": "filePath",
+        "displayName": "PDF file path",
+        "type": "string",
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "sourceMode": [
+              "path"
+            ]
+          }
+        }
+      },
+      {
+        "name": "startPage",
+        "displayName": "First page",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "endPage",
+        "displayName": "Last page",
+        "type": "number",
+        "default": 0,
+        "description": "Use 0 to read through the last page"
       }
     ]
   },
@@ -2382,6 +2516,32 @@
     ]
   },
   {
+    "type": "deskmation.loop",
+    "name": "Loop Over Items",
+    "category": "logic",
+    "description": "Run the loop branch in batches. Connect its final output back to this node. Done emits the collected results.",
+    "icon": "Repeat",
+    "outputs": [
+      "done",
+      "loop"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "batchSize",
+        "displayName": "Batch size",
+        "type": "number",
+        "default": 1
+      },
+      {
+        "name": "maxIterations",
+        "displayName": "Maximum iterations",
+        "type": "number",
+        "default": 1000
+      }
+    ]
+  },
+  {
     "type": "deskmation.manualTrigger",
     "name": "Manual Trigger",
     "category": "trigger",
@@ -2392,6 +2552,76 @@
     ],
     "supportedCredentials": null,
     "properties": []
+  },
+  {
+    "type": "deskmation.merge",
+    "name": "Merge",
+    "category": "logic",
+    "description": "Combine two inputs by appending items, matching fields, or matching positions",
+    "icon": "GitFork",
+    "outputs": [
+      "main"
+    ],
+    "inputs": [
+      "Input 1",
+      "Input 2"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "mode",
+        "displayName": "Mode",
+        "type": "options",
+        "default": "append",
+        "options": [
+          {
+            "name": "Append",
+            "value": "append"
+          },
+          {
+            "name": "Match fields",
+            "value": "fields"
+          },
+          {
+            "name": "Match positions",
+            "value": "position"
+          }
+        ]
+      },
+      {
+        "name": "field1",
+        "displayName": "Input 1 field",
+        "type": "string",
+        "default": "id",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "fields"
+            ]
+          }
+        }
+      },
+      {
+        "name": "field2",
+        "displayName": "Input 2 field",
+        "type": "string",
+        "default": "id",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "fields"
+            ]
+          }
+        }
+      },
+      {
+        "name": "includeUnmatched",
+        "displayName": "Include unmatched items",
+        "type": "boolean",
+        "default": false,
+        "description": "Keep items that have no match. Input 2 replaces fields with the same name."
+      }
+    ]
   },
   {
     "type": "deskmation.mysql",
@@ -4257,5 +4487,17 @@
         }
       }
     ]
+  },
+  {
+    "type": "deskmation.workflowInputTrigger",
+    "name": "Workflow Input Trigger",
+    "category": "trigger",
+    "description": "Receive input from an Execute Workflow node",
+    "icon": "Play",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": []
   }
 ]

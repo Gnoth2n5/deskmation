@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -60,6 +61,9 @@ func main() {
 		key := "nodes." + descriptor.Type
 		catalog[key+".name"] = descriptor.Name
 		catalog[key+".description"] = descriptor.Description
+		for index, label := range descriptor.Inputs {
+			catalog[key+".inputs."+fmt.Sprint(index)] = label
+		}
 		properties(key, descriptor.Properties)
 	}
 	for _, credential := range model.CredentialTypes() {

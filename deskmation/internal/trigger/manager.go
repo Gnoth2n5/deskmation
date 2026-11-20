@@ -80,6 +80,22 @@ func (m *Manager) saveExecution(result *model.ExecutionResult) {
 	}
 }
 
+func (m *Manager) runTriggeredWorkflow(ctx context.Context, wf *model.Workflow, triggerID string, items []model.Item) (*model.ExecutionResult, error) {
+	result, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: items})
+	m.saveExecution(result)
+	if result != nil && result.Status == "error" && ctx.Err() == nil {
+		errorResult, errorErr := m.engine.RunErrorWorkflow(ctx, wf, result)
+		m.saveExecution(errorResult)
+		if errorErr != nil {
+			result.Error += " Error workflow could not run: " + errorErr.Error()
+		}
+		if errorResult != nil && errorResult.Status == "error" {
+			result.Error += " Error workflow failed: " + errorResult.Error
+		}
+	}
+	return result, err
+}
+
 func flatten(values map[string][]string) map[string]interface{} {
 	res := make(map[string]interface{}, len(values))
 	for k, v := range values {
@@ -94,6 +110,10 @@ func flatten(values map[string][]string) map[string]interface{} {
 
 // NewManager khởi tạo TriggerManager với cổng webhook và engine
 func NewManager(engine *core.Engine, store *storage.Storage, webhookAddr string) *Manager {
+	if engine != nil && store != nil {
+		engine.SetWorkflowStore(store)
+		engine.SetCredentialResolver(store)
+	}
 	if webhookAddr == "" {
 		webhookAddr = "127.0.0.1:5679"
 	}
@@ -195,6 +215,11 @@ func (m *Manager) ReloadWorkflows() {
 			if node.Disabled {
 				continue
 			}
+			if node.Type == "deskmation.emailTrigger" {
+				watchCtx, cancel := context.WithCancel(m.ctx)
+				m.watchers[fmt.Sprintf("mail:%q:%q", wf.ID, node.ID)] = cancel
+				go m.runEmailWatcher(watchCtx, wf, node, nil)
+			}
 
 			if node.Type == "deskmation.scheduleTrigger" {
 				rule, _ := node.Parameters["rule"].(string)
@@ -217,8 +242,7 @@ func (m *Manager) ReloadWorkflows() {
 							"unix":           now.Unix(),
 						},
 					}
-					res, err := m.engine.Run(m.ctx, targetWf, core.RunOptions{TriggerID: triggerID, TriggerData: []model.Item{item}})
-					m.saveExecution(res)
+					res, err := m.runTriggeredWorkflow(m.ctx, targetWf, triggerID, []model.Item{item})
 					m.notify("Cron", targetWf.Name, err, res, "Scheduled execution completed")
 				}))
 				m.cronEntries[wf.ID+":"+node.ID] = entryID
@@ -375,8 +399,7 @@ func (m *Manager) runFileWatcher(ctx context.Context, watcher *fsnotify.Watcher,
 					onEvent(items)
 					continue
 				}
-				result, err := m.engine.Run(ctx, wf, core.RunOptions{TriggerID: triggerID, TriggerData: items})
-				m.saveExecution(result)
+				result, err := m.runTriggeredWorkflow(ctx, wf, triggerID, items)
 				m.notify("File watcher", wf.Name, err, result, "File event processed")
 			}
 			arm()
@@ -400,6 +423,15 @@ func (m *Manager) Listen(ctx context.Context, wf *model.Workflow, nodeID string)
 	}
 	items := make(chan []model.Item, 1)
 	switch selected.Type {
+	case "deskmation.emailTrigger":
+		watchCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		go m.runEmailWatcher(watchCtx, wf, *selected, func(data []model.Item) {
+			select {
+			case items <- data:
+			default:
+			}
+		})
 	case "deskmation.webhookTrigger":
 		path, _ := selected.Parameters["path"].(string)
 		path = strings.Trim(path, "/")
@@ -604,8 +636,7 @@ func (m *Manager) handleWebhook(isTest bool) http.HandlerFunc {
 		runCtx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
 
-		result, err := m.engine.Run(runCtx, targetWorkflow, core.RunOptions{TriggerID: triggerNode.ID, TriggerData: []model.Item{triggerItem}})
-		m.saveExecution(result)
+		result, err := m.runTriggeredWorkflow(runCtx, targetWorkflow, triggerNode.ID, []model.Item{triggerItem})
 		m.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
 
 		w.Header().Set("Content-Type", "application/json")

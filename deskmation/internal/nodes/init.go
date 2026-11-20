@@ -10,7 +10,11 @@ import (
 	_ "deskmation/internal/nodes/desktopnotification"
 	_ "deskmation/internal/nodes/discord"
 	_ "deskmation/internal/nodes/emailsend"
+	_ "deskmation/internal/nodes/emailtrigger"
+	_ "deskmation/internal/nodes/errortrigger"
 	_ "deskmation/internal/nodes/executecommand"
+	_ "deskmation/internal/nodes/executeworkflow"
+	_ "deskmation/internal/nodes/extractpdf"
 	_ "deskmation/internal/nodes/filesystem"
 	_ "deskmation/internal/nodes/filter"
 	_ "deskmation/internal/nodes/htmlextract"
@@ -18,7 +22,9 @@ import (
 	_ "deskmation/internal/nodes/ifcondition"
 	_ "deskmation/internal/nodes/itemlists"
 	_ "deskmation/internal/nodes/localfiletrigger"
+	_ "deskmation/internal/nodes/loop"
 	_ "deskmation/internal/nodes/manualtrigger"
+	_ "deskmation/internal/nodes/merge"
 	_ "deskmation/internal/nodes/mysql"
 	_ "deskmation/internal/nodes/postgres"
 	_ "deskmation/internal/nodes/scheduletrigger"
@@ -31,6 +37,7 @@ import (
 	_ "deskmation/internal/nodes/telegram"
 	_ "deskmation/internal/nodes/wait"
 	_ "deskmation/internal/nodes/webhooktrigger"
+	_ "deskmation/internal/nodes/workflowinput"
 )
 
 // Type aliases để tương thích ngược với các file đã import deskmation/internal/nodes

@@ -33,3 +33,7 @@ export function isNodeDescriptor(value: unknown): value is NodeDescriptor {
 		['trigger', 'action', 'logic'].includes(String(value.category))
 	);
 }
+
+export function getNodeInputs(descriptor?: NodeDescriptor): string[] {
+	return descriptor?.inputs ?? (descriptor?.category === 'trigger' ? [] : ['main']);
+}

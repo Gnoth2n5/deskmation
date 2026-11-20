@@ -118,18 +118,21 @@ export default function App() {
 		id: workflow.id,
 		name: workflow.name,
 		active: workflow.active,
+		settings: workflow.settings,
 		snapshot: canvasSnapshot,
 	});
 	if (
 		previousWorkflow.current.id !== workflow.id ||
 		previousWorkflow.current.name !== workflow.name ||
 		previousWorkflow.current.active !== workflow.active ||
+		previousWorkflow.current.settings !== workflow.settings ||
 		!isSameCanvasSnapshot(previousWorkflow.current.snapshot, canvasSnapshot)
 	) {
 		previousWorkflow.current = {
 			id: workflow.id,
 			name: workflow.name,
 			active: workflow.active,
+			settings: workflow.settings,
 			snapshot: canvasSnapshot,
 		};
 		workflowRevisionRef.current = {};
@@ -1107,6 +1110,22 @@ export default function App() {
 	return (
 		<div className="flex flex-col w-screen h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
 			<Header
+				errorWorkflowId={
+					typeof workflow.settings?.errorWorkflowId === 'string'
+						? workflow.settings.errorWorkflowId
+						: ''
+				}
+				errorWorkflows={workflows
+					.filter((item) =>
+						item.nodes.some((node) => node.type === 'deskmation.errorTrigger' && !node.disabled),
+					)
+					.map((item) => ({ id: item.id, name: item.name }))}
+				onErrorWorkflowChange={(id) =>
+					setWorkflow((previous) => ({
+						...previous,
+						settings: { ...previous.settings, errorWorkflowId: id },
+					}))
+				}
 				workflowName={workflow.name}
 				workflowRevision={workflowRevision}
 				isActive={workflow.active}

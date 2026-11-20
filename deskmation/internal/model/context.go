@@ -8,24 +8,53 @@ import (
 
 // ExecutionContext lưu trữ trạng thái chạy và dữ liệu đầu ra của các node theo từng cổng ra
 type ExecutionContext struct {
-	mu          sync.RWMutex
-	Context     context.Context
-	Workflow    *Workflow
-	NodeOutputs map[string][][]Item               // map[NodeID][outputIndex] -> []Item
-	Credentials map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
-	NodeLogs    map[string][]string               // map[NodeID] -> logs (e.g. from console.log)
-	TriggerData []Item                            // Dữ liệu kích hoạt ban đầu từ Webhook hoặc Cron
+	mu              sync.RWMutex
+	Context         context.Context
+	Workflow        *Workflow
+	NodeOutputs     map[string][][]Item // map[NodeID][outputIndex] -> []Item
+	NodeInputs      map[string]map[int][]Item
+	SubExecutionIDs map[string]string
+	RunWorkflow     func(context.Context, string, []Item) (*ExecutionResult, error)
+	Credentials     map[string]map[string]interface{} // map[credentialID] -> decrypted credentials data
+	NodeLogs        map[string][]string               // map[NodeID] -> logs (e.g. from console.log)
+	TriggerData     []Item                            // Dữ liệu kích hoạt ban đầu từ Webhook hoặc Cron
 }
 
 // NewExecutionContext khởi tạo context mới cho lượt chạy
 func NewExecutionContext(wf *Workflow) *ExecutionContext {
 	return &ExecutionContext{
-		Context:     context.Background(),
-		Workflow:    wf,
-		NodeOutputs: make(map[string][][]Item),
-		Credentials: make(map[string]map[string]interface{}),
-		NodeLogs:    make(map[string][]string),
+		Context:         context.Background(),
+		Workflow:        wf,
+		NodeOutputs:     make(map[string][][]Item),
+		NodeInputs:      make(map[string]map[int][]Item),
+		SubExecutionIDs: make(map[string]string),
+		Credentials:     make(map[string]map[string]interface{}),
+		NodeLogs:        make(map[string][]string),
 	}
+}
+
+func (c *ExecutionContext) SetNodeInputs(id string, inputs map[int][]Item) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.NodeInputs[id] = inputs
+}
+
+func (c *ExecutionContext) GetNodeInput(id string, index int) []Item {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.NodeInputs[id][index]
+}
+
+func (c *ExecutionContext) SetSubExecutionID(id, executionID string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.SubExecutionIDs[id] = executionID
+}
+
+func (c *ExecutionContext) GetSubExecutionID(id string) string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.SubExecutionIDs[id]
 }
 
 // SetCredential lưu dữ liệu credential đã giải mã vào context
@@ -47,6 +76,12 @@ func (c *ExecutionContext) AppendNodeLog(nodeID string, msg string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.NodeLogs[nodeID] = append(c.NodeLogs[nodeID], msg)
+}
+
+func (c *ExecutionContext) ClearNodeLogs(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.NodeLogs, id)
 }
 
 // GetNodeLogs lấy toàn bộ log của một node
@@ -72,4 +107,11 @@ func (c *ExecutionContext) GetNodeOutput(nodeID string, outputIndex int) []Item 
 		return nil
 	}
 	return outputs[outputIndex]
+}
+
+func (c *ExecutionContext) HasNodeOutput(id string) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	_, exists := c.NodeOutputs[id]
+	return exists
 }

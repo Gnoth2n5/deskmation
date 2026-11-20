@@ -33,11 +33,13 @@ import {
 	MessageCircle,
 	Hash,
 	Mail,
+	Repeat,
+	Workflow,
 } from 'lucide-react';
 import { WorkflowNode, NodeDescriptor, NodeExecutionResult } from '../types/workflow';
 import { Button } from '../components/ui/Button';
 import { isWorkflowNode } from '../editor/workflowImport';
-import { getNodeOutputs, isNodeDescriptor } from '../editor/nodePorts';
+import { getNodeInputs, getNodeOutputs, isNodeDescriptor } from '../editor/nodePorts';
 
 const ICON_MAP: Record<
 	string,
@@ -102,6 +104,8 @@ const DESCRIPTOR_ICONS: Record<string, React.ComponentType<{ className?: string 
 	MessageCircle,
 	Hash,
 	Mail,
+	Repeat,
+	Workflow,
 };
 
 export const renderNodeIcon = (type: string, size = 'w-5 h-5', iconName?: string) => {
@@ -130,7 +134,8 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
 	const node = isWorkflowNode(data.nodeData) ? data.nodeData : undefined;
 	const descriptor = isNodeDescriptor(data.descriptor) ? data.descriptor : undefined;
 	const outputs = node ? getNodeOutputs(node, descriptor) : ['main'];
-	const signature = outputs.join('|');
+	const inputs = getNodeInputs(descriptor);
+	const signature = [...inputs, ...outputs].join('|');
 	useEffect(() => {
 		updateInternals(id);
 	}, [id, signature, updateInternals]);
@@ -140,7 +145,7 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
 		<div
 			className={`compact-node ${selected ? 'is-selected' : ''} ${node?.disabled ? 'is-disabled' : ''}`}
 			style={{
-				height: `calc(max(var(--node-size), var(--node-port-row) * ${outputs.length}) + var(--node-name-height) + var(--node-toolbar-height))`,
+				height: `calc(max(var(--node-size), var(--node-port-row) * ${Math.max(inputs.length, outputs.length)}) + var(--node-name-height) + var(--node-toolbar-height))`,
 			}}
 		>
 			<div className="node-toolbar nodrag">
@@ -179,17 +184,22 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
 					}
 				}}
 			>
-				{!isTrigger && (
-					<div className="node-input-port">
+				{inputs.map((label, index) => (
+					<div
+						className="node-input-port"
+						key={index}
+						style={{ top: `calc(var(--node-port-row) * ${index} + var(--node-size) / 2)` }}
+					>
 						<span className="node-input-line" />
 						<Handle
 							type="target"
+							id={inputs.length > 1 ? `input-${index}` : undefined}
 							position={Position.Left}
 							className="node-input-handle"
-							aria-label={t('customNode.nodeInput')}
+							aria-label={inputs.length > 1 ? label : t('customNode.nodeInput')}
 						/>
 					</div>
-				)}
+				))}
 				{renderNodeIcon(node?.type ?? '', 'node-icon', descriptor?.icon)}
 				{isTrigger && <Play className="node-trigger-mark" aria-label={t('customNode.trigger')} />}
 				{data.status === 'running' || data.status === 'waiting' ? (

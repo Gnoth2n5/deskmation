@@ -12,7 +12,8 @@ type NodeDescriptor struct {
 	Category             string                     `json:"category"` // "trigger", "action", "logic"
 	Description          string                     `json:"description"`
 	Icon                 string                     `json:"icon"`
-	Outputs              []string                   `json:"outputs"`              // Tên các cổng ra, vd: ["main"] hoặc ["true", "false"]
+	Outputs              []string                   `json:"outputs"` // Tên các cổng ra, vd: ["main"] hoặc ["true", "false"]
+	Inputs               []string                   `json:"inputs,omitempty"`
 	SupportedCredentials []string                   `json:"supportedCredentials"` // Danh sách credential types hỗ trợ, vd: ["httpBearerAuth", "httpHeaderAuth"]
 	DefaultVersion       int                        `json:"defaultVersion,omitempty"`
 	Properties           []model.PropertyDefinition `json:"properties"` // Schema định nghĩa tham số cho Form động

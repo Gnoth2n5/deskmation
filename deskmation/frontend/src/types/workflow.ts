@@ -55,6 +55,8 @@ export interface Workflow {
 }
 
 export interface NodeExecutionResult {
+	runCount?: number;
+	subExecutionId?: string;
 	nodeId: string;
 	nodeName: string;
 	status: 'success' | 'error' | 'running' | 'waiting' | 'skipped' | 'ready' | 'cancelled';
@@ -71,6 +73,7 @@ export interface NodeExecutionResult {
 }
 
 export interface ExecutionResult {
+	parentExecutionId?: string;
 	executionId: string;
 	workflowId: string;
 	status: 'running' | 'success' | 'error' | 'cancelled';
@@ -122,6 +125,7 @@ export interface PropertyDefinition {
 }
 
 export interface NodeDescriptor {
+	inputs?: string[];
 	defaultVersion?: number;
 	type: string;
 	name: string;
