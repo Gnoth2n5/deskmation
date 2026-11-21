@@ -12,6 +12,13 @@ func (s *Service) RunChild(ctx context.Context, id string, input []model.Item, m
 		return nil, fmt.Errorf("The workflow service is unavailable")
 	}
 	wf, err := s.storage.GetWorkflow(id)
+	if !manual {
+		if published, ok := s.storage.(interface {
+			GetPublishedWorkflow(string) (*model.Workflow, error)
+		}); ok {
+			wf, err = published.GetPublishedWorkflow(id)
+		}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -33,8 +40,11 @@ func (s *Service) RunChild(ctx context.Context, id string, input []model.Item, m
 	if input == nil {
 		input = []model.Item{}
 	}
-	result, err := s.engine.Run(ctx, wf, core.RunOptions{TriggerID: trigger, TriggerData: input, Manual: manual, ParentExecutionID: parent})
+	result, err := s.runEngine(ctx, wf, core.RunOptions{TriggerID: trigger, TriggerData: input, Manual: manual, ParentExecutionID: parent})
 	s.Record(result)
+	if err == nil && result != nil && result.Status == "success" {
+		err = s.translateChildOutputs(result)
+	}
 	return result, err
 }
 
@@ -50,6 +60,11 @@ func (s *Service) RunErrorWorkflow(ctx context.Context, wf *model.Workflow, fail
 		return nil, fmt.Errorf("The error workflow service is unavailable")
 	}
 	target, err := s.storage.GetWorkflow(id)
+	if published, ok := s.storage.(interface {
+		GetPublishedWorkflow(string) (*model.Workflow, error)
+	}); ok {
+		target, err = published.GetPublishedWorkflow(id)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -78,5 +93,5 @@ func (s *Service) RunErrorWorkflow(ctx context.Context, wf *model.Workflow, fail
 		}
 	}
 	data := []model.Item{{JSON: map[string]interface{}{"workflow": map[string]interface{}{"id": wf.ID, "name": wf.Name}, "execution": map[string]interface{}{"id": failed.ExecutionID, "status": failed.Status}, "error": errorData}}}
-	return s.engine.Run(ctx, target, core.RunOptions{TriggerID: trigger, TriggerData: data, ParentExecutionID: failed.ExecutionID})
+	return s.runEngine(ctx, target, core.RunOptions{TriggerID: trigger, TriggerData: data, ParentExecutionID: failed.ExecutionID})
 }

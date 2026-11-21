@@ -49,6 +49,8 @@ func (m *Manager) notify(prefix, wfName string, err error, res *model.ExecutionR
 	}
 	if err != nil {
 		notifier(fmt.Sprintf("%s: %s failed", prefix, wfName), err.Error())
+	} else if res != nil && res.Status == "waiting" {
+		notifier(fmt.Sprintf("%s: %s paused", prefix, wfName), "The execution will continue when its resume condition is met")
 	} else if res != nil && res.Status == "success" && res.Error != "" {
 		notifier(fmt.Sprintf("%s: %s history not saved", prefix, wfName), res.Error)
 	} else if res != nil && res.Error != "" {
@@ -70,7 +72,11 @@ func NewManager(service *execution.Service, store *storage.Storage, webhookAddr 
 		watchers:    make(map[string]context.CancelFunc),
 	}
 	manager.webhooks = newWebhookServer(service, store, webhookAddr, manager.notify)
+	if service != nil {
+		service.SetCompletionNotifier(manager.CompleteExecution)
+	}
 	return manager
+
 }
 
 func (m *Manager) Start(ctx context.Context) error {
@@ -110,7 +116,7 @@ func (m *Manager) ReloadWorkflows() {
 		return
 	}
 
-	workflows, err := m.storage.ListWorkflows()
+	workflows, err := m.storage.ListPublishedWorkflows()
 	if err != nil {
 		return
 	}

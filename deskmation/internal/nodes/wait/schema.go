@@ -27,5 +27,17 @@ var Properties = []model.PropertyDefinition{
 }
 
 func init() {
-	Properties = append(Properties, model.PropertyDefinition{Name: "mode", DisplayName: "Wait for", Type: "options", Default: "interval", Options: []model.PropertyOption{{Name: "Time interval", Value: "interval"}, {Name: "Specific date", Value: "until"}}}, model.PropertyDefinition{Name: "dateTime", DisplayName: "Wait until", Type: "string", Placeholder: "2026-11-08T09:00:00+07:00", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"until"}}}})
+	Properties = append(Properties, model.PropertyDefinition{Name: "mode", DisplayName: "Wait for", Type: "options", Default: "interval", Options: []model.PropertyOption{{Name: "Time interval", Value: "interval"}, {Name: "Specific date", Value: "until"}, {Name: "Webhook call", Value: "webhook"}, {Name: "Form submission", Value: "form"}}}, model.PropertyDefinition{Name: "dateTime", DisplayName: "Wait until", Type: "string", Placeholder: "2026-11-08T09:00:00+07:00", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"until"}}}},
+		model.PropertyDefinition{Name: "formTitle", DisplayName: "Form title", Type: "string", Default: "Continue workflow", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"form"}}}},
+		model.PropertyDefinition{Name: "formFields", DisplayName: "Form fields", Type: "collection", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"form"}}}, Properties: []model.PropertyDefinition{
+			{Name: "name", DisplayName: "Field name", Type: "string", Required: true},
+			{Name: "label", DisplayName: "Label", Type: "string"},
+			{Name: "type", DisplayName: "Field type", Type: "options", Default: "text", Options: []model.PropertyOption{{Name: "Text", Value: "text"}, {Name: "Number", Value: "number"}, {Name: "Email", Value: "email"}, {Name: "Checkbox", Value: "checkbox"}}},
+			{Name: "required", DisplayName: "Required", Type: "boolean", Default: false},
+		}})
+	for i := range Properties {
+		if Properties[i].Name == "amount" || Properties[i].Name == "unit" {
+			Properties[i].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"interval"}}}
+		}
+	}
 }

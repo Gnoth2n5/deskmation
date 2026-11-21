@@ -32,6 +32,7 @@ type Engine struct {
 
 // RunOptions selects the graph and data for an execution.
 type RunOptions struct {
+	TriggerCursor     *model.IMAPCursor
 	NodeID            string
 	InputData         []model.Item
 	PreviousOnly      bool
@@ -40,8 +41,20 @@ type RunOptions struct {
 	Manual            bool
 	OnNode            func(model.NodeExecutionResult)
 	SeedOutputs       map[string][][]model.Item
+	SeedRuns          map[string][][][]model.Item
+	RetryOf           string
 	InputSources      []model.InputSource
 	ParentExecutionID string
+	Durable           bool
+	Resume            *model.ExecutionResult
+	ResumeData        []model.Item
+	ResumeChild       *model.ExecutionResult
+	ResumeBaseURL     string
+	State             *model.ExecutionCheckpoint
+	Scope             string
+	ResumeWait        *model.WaitCheckpoint
+	ResumeToken       string
+	OnStart           func(*model.ExecutionResult) error
 }
 
 type inputLink struct {
@@ -171,7 +184,7 @@ func (e *Engine) ExecutionSignatures(wf *model.Workflow) (map[string]string, map
 		for _, link := range g.parents[id] {
 			parents = append(parents, []interface{}{link.source, link.output, link.target.Type, link.target.Index, outputs[link.source]})
 		}
-		inputs[id], err = hash([]interface{}{wf.ID, wf.Settings, parents})
+		inputs[id], err = hash([]interface{}{wf.ID, wf.Name, wf.Active, wf.Settings, parents})
 		if err != nil {
 			return nil, nil, err
 		}
@@ -198,11 +211,71 @@ func (e *Engine) ExecutionSignatures(wf *model.Workflow) (map[string]string, map
 
 func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions) (*model.ExecutionResult, error) {
 	result := &model.ExecutionResult{ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()), Status: "running", StartedAt: time.Now(), NodeResults: map[string]model.NodeExecutionResult{}}
+	if options.Resume != nil {
+		if err := deepcopy.Copy(&result, options.Resume); err != nil {
+			return nil, err
+		}
+		if result.Checkpoint == nil || result.Checkpoint.Wait == nil {
+			return nil, fmt.Errorf("This execution has no waiting checkpoint")
+		}
+		options.Durable = true
+		options.State = result.Checkpoint
+		options.ResumeWait = options.State.Wait
+		options.NodeID = options.State.NodeID
+		options.PreviousOnly = options.State.PreviousOnly
+		options.InputData = options.State.InputData
+		options.InputSources = options.State.InputSources
+		options.TriggerID = result.TriggerID
+		options.TriggerData = result.TriggerData
+		options.Manual = result.Manual
+		options.ParentExecutionID = result.ParentExecutionID
+		options.RetryOf = result.RetryOf
+		if options.State.PreviousWaitResult != nil {
+			result.NodeResults[options.ResumeWait.NodeID] = *options.State.PreviousWaitResult
+		} else {
+			delete(result.NodeResults, options.ResumeWait.NodeID)
+		}
+		options.State.PreviousWaitResult = nil
+		options.State.Wait = nil
+		result.Checkpoint = nil
+		result.Status = "running"
+		result.Error = ""
+		result.OutputData = nil
+		if len(result.CallStack) > 0 {
+			ctx = context.WithValue(ctx, workflowStackKey{}, result.CallStack[:len(result.CallStack)-1])
+		}
+	}
+	if options.Scope == "" {
+		options.Scope = "root"
+	}
+	if options.Durable && options.State == nil {
+		options.State = &model.ExecutionCheckpoint{Completed: map[string]map[string]bool{}, Loops: map[string]*model.LoopCheckpoint{}, NodeID: options.NodeID, PreviousOnly: options.PreviousOnly, InputData: options.InputData, InputSources: options.InputSources}
+	}
 	if wf != nil {
 		result.WorkflowID = wf.ID
 	}
 	result.ParentExecutionID = options.ParentExecutionID
-	defer func() { result.FinishedAt = time.Now() }()
+	result.NodeID, result.PreviousOnly = options.NodeID, options.PreviousOnly
+	result.RetryOf = options.RetryOf
+	if err := deepcopy.Copy(&result.Workflow, wf); err != nil {
+		return nil, fmt.Errorf("Workflow data could not be copied: %w", err)
+	}
+	result.TriggerID, result.Manual = options.TriggerID, options.Manual
+	if options.TriggerCursor != nil {
+		cursor := *options.TriggerCursor
+		result.TriggerCursor = &cursor
+	}
+	if err := deepcopy.Copy(&result.TriggerData, options.TriggerData); err != nil {
+		return nil, err
+	}
+	defer func() {
+		if result.Status == "waiting" {
+			result.FinishedAt = time.Time{}
+			result.Checkpoint = options.State
+		} else {
+			result.FinishedAt = time.Now()
+		}
+	}()
 	fail := func(err error) (*model.ExecutionResult, error) {
 		result.Status = "error"
 		result.Error = err.Error()
@@ -214,12 +287,35 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	}
 	execCtx := model.NewExecutionContext(wf)
 	execCtx.Context = ctx
+	execCtx.ExecutionID, execCtx.Manual = result.ExecutionID, options.Manual
+	if options.Durable {
+		token, err := newResumeToken()
+		if err != nil {
+			return fail(err)
+		}
+		options.ResumeToken = token
+		execCtx.ResumeURL = options.ResumeBaseURL + "/resume/" + token
+		if options.Resume != nil {
+			execCtx.NodeOutputs = options.State.Outputs
+			execCtx.RunOutputs = result.RunOutputs
+			if execCtx.RunOutputs == nil {
+				execCtx.RunOutputs = map[string][][][]model.Item{}
+			}
+		}
+	}
+	defer func() {
+		result.RunOutputs = execCtx.RunOutputs
+		if options.State != nil {
+			options.State.Outputs = execCtx.NodeOutputs
+		}
+	}()
 	execCtx.TriggerData = options.TriggerData
 	ctx, err = workflowContext(ctx, wf.ID)
 	if err != nil {
 		return fail(err)
 	}
 	execCtx.Context = ctx
+	result.CallStack, _ = ctx.Value(workflowStackKey{}).([]string)
 	execCtx.RunWorkflow = func(callCtx context.Context, id string, input []model.Item) (*model.ExecutionResult, error) {
 		if e.workflowRunner == nil {
 			return nil, fmt.Errorf("The workflow service is unavailable")
@@ -236,6 +332,20 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 		}
 		execCtx.SetNodeOutput(id, snapshot)
 	}
+	for id, runs := range options.SeedRuns {
+		if _, exists := options.SeedOutputs[id]; exists {
+			var copied [][][]model.Item
+			if err := deepcopy.Copy(&copied, runs); err != nil {
+				return fail(err)
+			}
+			execCtx.RunOutputs[id] = copied
+		}
+	}
+	if options.OnStart != nil {
+		if err := options.OnStart(result); err != nil {
+			return fail(fmt.Errorf("Execution history could not be started: %w", err))
+		}
+	}
 	if options.NodeID != "" && !options.PreviousOnly {
 		current, exists := g.nodes[options.NodeID]
 		if !exists {
@@ -251,6 +361,11 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 			}
 		}
 		res := e.executeNode(ctx, execCtx, current, options.InputData, options.InputSources, options)
+		if res.Status == "waiting" {
+			storeWaitingResult(result, res, options)
+			return result, nil
+		}
+		execCtx.SetNodeOutput(current.ID, res.Data)
 		result.NodeResults[current.ID] = res
 		result.Status = res.Status
 		if res.Status == "skipped" {
@@ -322,7 +437,7 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	if err != nil {
 		return result, err
 	}
-	if result.Status == "error" || result.Status == "cancelled" {
+	if result.Status == "error" || result.Status == "cancelled" || result.Status == "waiting" {
 		return result, nil
 	}
 	if options.PreviousOnly {
@@ -347,7 +462,8 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 		}
 		if terminal {
 			for output := range result.NodeResults[id].Data {
-				result.OutputData = append(result.OutputData, execCtx.GetNodeOutput(id, output)...)
+				items := execCtx.GetNodeOutput(id, output)
+				result.OutputData = append(result.OutputData, execCtx.LinkInputs(items, []model.InputSource{{NodeID: id, OutputIndex: output, Data: items}})...)
 			}
 		}
 	}
@@ -356,6 +472,8 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 }
 
 func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions) model.NodeExecutionResult {
+	execCtx.CurrentNodeID = current.ID
+	input = execCtx.LinkInputs(input, sources)
 	execCtx.ClearNodeLogs(current.ID)
 	result := model.NodeExecutionResult{NodeID: current.ID, NodeName: current.Name, Status: "running", InputData: []model.Item{}, InputSources: sources}
 	notify := func() {
@@ -423,6 +541,9 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 		}
 	}
 	execCtx.SetNodeInputs(current.ID, grouped)
+	if len(descriptorHandler.Descriptor().Inputs) < 2 {
+		grouped[0] = input
+	}
 	execCtx.SetSubExecutionID(current.ID, "")
 	result.RunCount = 1
 	if current.ExecuteOnce && len(input) > 1 {
@@ -484,7 +605,35 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 			current.Parameters, err = node.PrepareParameters(handler.Descriptor().Properties, current.Parameters, hasCredential)
 		}
 		if err == nil {
+			current.Parameters, err = node.ResolveTypedParameters(handler.Descriptor().Properties, current.Parameters, input, execCtx, hasCredential)
+		}
+		if err == nil {
 			notify()
+			if options.ResumeWait != nil && options.ResumeWait.NodeID == current.ID && options.ResumeWait.Scope == options.Scope {
+				result = resumeNode(result, input, options)
+				notify()
+				return result
+			}
+			if current.Type == "deskmation.wait" && options.Durable {
+				waiting, waitErr := prepareWait(ctx, execCtx, current, input, options)
+				if waitErr != nil {
+					err = waitErr
+				} else if waiting != nil {
+					options.State.Wait = waiting
+					result.Status = "waiting"
+					if !waiting.Until.IsZero() {
+						result.WaitingUntil = waiting.Until.Format(time.RFC3339Nano)
+					}
+					notify()
+					return result
+				}
+			}
+			if err != nil {
+				result.Status = "error"
+				result.Error = err.Error()
+				notify()
+				return result
+			}
 			if current.Type == "deskmation.wait" {
 				result.Status = "waiting"
 				if duration, err := wait.Duration(ctx, execCtx, &current, input); err == nil {
@@ -508,6 +657,10 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 					break
 				}
 				result.Data, err = handler.Execute(ctx, execCtx, &current, input)
+				var waiting *model.ChildWaitingError
+				if errors.As(err, &waiting) {
+					break
+				}
 				if err == nil || ctx.Err() != nil {
 					break
 				}
@@ -528,10 +681,19 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 			}
 		}
 	}
+	var childWait *model.ChildWaitingError
+	if options.Durable && errors.As(err, &childWait) {
+		options.State.Wait = &model.WaitCheckpoint{NodeID: current.ID, Scope: options.Scope, Mode: "child", ChildExecutionID: childWait.ExecutionID}
+		result.Status = "waiting"
+		result.SubExecutionID = childWait.ExecutionID
+		notify()
+		return result
+	}
 	if ctx.Err() != nil {
 		err = ctx.Err()
 	}
 	if err == nil {
+		model.PairOutputs(result.Data, input)
 		if _, outputErr := json.Marshal(result.Data); outputErr != nil {
 			err = fmt.Errorf("Output data is not valid JSON: %w", outputErr)
 			result.Data = nil

@@ -12,6 +12,11 @@ type ExecutionContext struct {
 	Context         context.Context
 	Workflow        *Workflow
 	NodeOutputs     map[string][][]Item // map[NodeID][outputIndex] -> []Item
+	RunOutputs      map[string][][][]Item
+	CurrentNodeID   string
+	ExecutionID     string
+	Manual          bool
+	ResumeURL       string
 	NodeInputs      map[string]map[int][]Item
 	SubExecutionIDs map[string]string
 	RunWorkflow     func(context.Context, string, []Item) (*ExecutionResult, error)
@@ -26,6 +31,7 @@ func NewExecutionContext(wf *Workflow) *ExecutionContext {
 		Context:         context.Background(),
 		Workflow:        wf,
 		NodeOutputs:     make(map[string][][]Item),
+		RunOutputs:      make(map[string][][][]Item),
 		NodeInputs:      make(map[string]map[int][]Item),
 		SubExecutionIDs: make(map[string]string),
 		Credentials:     make(map[string]map[string]interface{}),
@@ -96,6 +102,7 @@ func (c *ExecutionContext) SetNodeOutput(nodeID string, outputs [][]Item) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.NodeOutputs[nodeID] = outputs
+	c.RunOutputs[nodeID] = append(c.RunOutputs[nodeID], outputs)
 }
 
 // GetNodeOutput lấy kết quả tại một cổng ra cụ thể của node
@@ -114,4 +121,10 @@ func (c *ExecutionContext) HasNodeOutput(id string) bool {
 	defer c.mu.RUnlock()
 	_, exists := c.NodeOutputs[id]
 	return exists
+}
+
+func (c *ExecutionContext) ClearNodeOutput(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.NodeOutputs[id] = nil
 }

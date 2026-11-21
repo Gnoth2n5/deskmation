@@ -493,3 +493,103 @@ describe('Header behavior', () => {
 		expect(next.onImport).toHaveBeenCalledWith('{"nodes":[]}');
 	});
 });
+
+describe('Workflow snapshots and publishing', () => {
+	it('keeps new edits while publishing the saved snapshot', async () => {
+		await draft();
+		const publication = pending<Workflow>();
+		window.go.main.App.SaveDraft = vi.fn(async (workflow: Workflow) => ({
+			...workflow,
+			active: false,
+			versionId: 'draft2',
+			publishedVersionId: 'published1',
+		}));
+		window.go.main.App.PublishWorkflow = vi.fn(() => publication.promise);
+		let publishing!: Promise<void>;
+		await act(async () => {
+			publishing = state().saved.handlePublishWorkflow();
+		});
+		expect(window.go.main.App.PublishWorkflow).toHaveBeenCalledWith('current', 'draft2');
+		await act(async () => {
+			await expect(state().saved.handleSaveWorkflow()).rejects.toThrow('Wait');
+		});
+		await act(async () =>
+			state().editor.setWorkflow((previous) => ({ ...previous, name: 'New edit' })),
+		);
+		await act(async () => {
+			publication.resolve({
+				...stored,
+				active: true,
+				versionId: 'draft2',
+				publishedVersionId: 'draft2',
+			});
+			await publishing;
+		});
+		expect(state().editor.workflow.name).toBe('New edit');
+		expect(state().editor.workflow.active).toBe(true);
+		expect(state().editor.workflow.publishedVersionId).toBe('draft2');
+	});
+	it('saves current edits before restoring another version as a draft', async () => {
+		await draft();
+		window.go.main.App.SaveDraft = vi.fn(async (workflow: Workflow) => ({
+			...workflow,
+			versionId: 'draft2',
+		}));
+		window.go.main.App.RestoreWorkflowVersion = vi.fn(async () => ({
+			...stored,
+			name: 'Restored',
+			versionId: 'draft3',
+			publishedVersionId: 'published1',
+		}));
+		await act(async () => state().saved.handleRestoreVersion('version1'));
+		expect(window.go.main.App.SaveDraft).toHaveBeenCalledWith(
+			expect.objectContaining({ name: 'Live name' }),
+		);
+		expect(window.go.main.App.RestoreWorkflowVersion).toHaveBeenCalledWith('current', 'version1');
+		expect(state().editor.workflow.name).toBe('Restored');
+		expect(state().editor.workflow.publishedVersionId).toBe('published1');
+		expect(state().editor.nodes[0].position).toEqual({ x: 0, y: 0 });
+	});
+	it('loads a snapshot and uses its execution data to run a prepared node', async () => {
+		const item = { json: { value: 7 } };
+		const historical = { ...stored, name: 'Historical' };
+		window.go.main.App.LoadExecution = vi.fn(async () => ({
+			executionId: 'history',
+			workflowId: stored.id,
+			status: 'success' as const,
+			startedAt: '',
+			finishedAt: '',
+			workflow: historical,
+			nodeResults: {
+				source: {
+					nodeId: 'source',
+					nodeName: 'Source',
+					status: 'success' as const,
+					executionTime: 0,
+					data: [[], [], [], [], [item]],
+				},
+				target: {
+					nodeId: 'target',
+					nodeName: 'Target',
+					status: 'ready' as const,
+					executionTime: 0,
+					inputData: [item],
+					inputSources: [{ nodeId: 'source', outputIndex: 4, inputIndex: 0, data: [item] }],
+				},
+			},
+		}));
+		await act(async () => state().saved.handleLoadExecution('history'));
+		expect(state().view).toBe('editor');
+		expect(state().editor.workflow.name).toBe('Historical');
+		step.mockResolvedValue({
+			executionId: 'step',
+			workflowId: stored.id,
+			status: 'success',
+			nodeResults: { target: { nodeId: 'target', status: 'success', data: [[item]] } },
+		});
+		await act(async () => state().execution.handleRunNode(stored.nodes[1], false));
+		expect(step).toHaveBeenCalledWith(
+			expect.objectContaining({ sourceExecutionId: 'history', runPrevious: false }),
+		);
+	});
+});

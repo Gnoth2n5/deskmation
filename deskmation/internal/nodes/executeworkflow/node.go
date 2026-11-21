@@ -31,6 +31,9 @@ func (*ExecuteWorkflowNode) Execute(ctx context.Context, execution *model.Execut
 	if err != nil {
 		return nil, err
 	}
+	if result != nil && result.Status == "waiting" {
+		return nil, &model.ChildWaitingError{ExecutionID: result.ExecutionID}
+	}
 	if result == nil || result.Status != "success" {
 		if result != nil {
 			return nil, &model.NodeErrorData{Message: "The child workflow failed: " + result.Error, Data: map[string]interface{}{"executionId": result.ExecutionID}}

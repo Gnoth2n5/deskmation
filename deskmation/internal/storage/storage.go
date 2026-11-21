@@ -83,8 +83,10 @@ func (s *Storage) initSchema() error {
 		updated_at DATETIME NOT NULL
 	);
 	`
-	_, err := s.db.Exec(query)
-	return err
+	if _, err := s.db.Exec(query); err != nil {
+		return err
+	}
+	return s.initVersions()
 }
 
 // SetVault liên kết Vault mã hóa với Storage
@@ -179,78 +181,6 @@ func (s *Storage) DeleteCredential(id string) error {
 	return err
 }
 
-// SaveWorkflow lưu hoặc cập nhật một workflow
-func (s *Storage) SaveWorkflow(wf *model.Workflow) error {
-	dataBytes, err := json.Marshal(wf)
-	if err != nil {
-		return fmt.Errorf("Storage operation failed: %w", err)
-	}
-
-	activeInt := 0
-	if wf.Active {
-		activeInt = 1
-	}
-
-	now := time.Now()
-	if wf.CreatedAt.IsZero() {
-		wf.CreatedAt = now
-	}
-	wf.UpdatedAt = now
-
-	query := `
-	INSERT INTO workflows (id, name, active, data_json, created_at, updated_at)
-	VALUES (?, ?, ?, ?, ?, ?)
-	ON CONFLICT(id) DO UPDATE SET
-		name = excluded.name,
-		active = excluded.active,
-		data_json = excluded.data_json,
-		updated_at = excluded.updated_at;
-	`
-	_, err = s.db.Exec(query, wf.ID, wf.Name, activeInt, string(dataBytes), wf.CreatedAt, wf.UpdatedAt)
-	return err
-}
-
-// GetWorkflow lấy workflow theo ID
-func (s *Storage) GetWorkflow(id string) (*model.Workflow, error) {
-	row := s.db.QueryRow("SELECT data_json FROM workflows WHERE id = ?", id)
-	var dataJSON string
-	if err := row.Scan(&dataJSON); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("Workflow '%s' does not exist", id)
-		}
-		return nil, err
-	}
-
-	var wf model.Workflow
-	if err := json.Unmarshal([]byte(dataJSON), &wf); err != nil {
-		return nil, fmt.Errorf("Storage operation failed: %w", err)
-	}
-	return &wf, nil
-}
-
-// ListWorkflows lấy danh sách tóm tắt tất cả workflows
-func (s *Storage) ListWorkflows() ([]*model.Workflow, error) {
-	rows, err := s.db.Query("SELECT data_json FROM workflows ORDER BY updated_at DESC")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var list []*model.Workflow
-	for rows.Next() {
-		var dataJSON string
-		if err := rows.Scan(&dataJSON); err != nil {
-			return nil, err
-		}
-		var wf model.Workflow
-		if err := json.Unmarshal([]byte(dataJSON), &wf); err != nil {
-			return nil, fmt.Errorf("Workflow data could not be read: %w", err)
-		}
-		list = append(list, &wf)
-	}
-	return list, rows.Err()
-}
-
 // DeleteWorkflow removes a workflow by its ID
 func (s *Storage) DeleteWorkflow(id string) error {
 	tx, err := s.db.Begin()
@@ -260,6 +190,11 @@ func (s *Storage) DeleteWorkflow(id string) error {
 	defer tx.Rollback()
 	if _, err := tx.Exec("DELETE FROM workflows WHERE id = ?", id); err != nil {
 		return err
+	}
+	for _, table := range []string{"workflow_publications", "workflow_versions"} {
+		if _, err := tx.Exec("DELETE FROM "+table+" WHERE workflow_id = ?", id); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.Exec("DELETE FROM imap_cursors WHERE workflow_id = ?", id); err != nil {
 		return err
@@ -291,6 +226,7 @@ func (s *Storage) SaveExecution(res *model.ExecutionResult) error {
 	query := `
 	INSERT INTO executions (id, workflow_id, status, data_json, started_at, finished_at)
 	VALUES (?, ?, ?, ?, ?, ?)
+	ON CONFLICT(id) DO UPDATE SET status=excluded.status, data_json=excluded.data_json, finished_at=excluded.finished_at
 	`
 	_, err = s.db.Exec(query, res.ExecutionID, res.WorkflowID, res.Status, string(dataBytes), res.StartedAt, res.FinishedAt)
 	return err
@@ -322,7 +258,11 @@ func (s *Storage) ListExecutions(limit int) ([]*model.ExecutionSummary, error) {
 		if err := rows.Scan(&item.ExecutionID, &item.WorkflowID, &item.WorkflowName, &item.Status, &item.StartedAt, &item.FinishedAt); err != nil {
 			return nil, err
 		}
-		item.DurationMs = item.FinishedAt.Sub(item.StartedAt).Milliseconds()
+		if item.FinishedAt.IsZero() {
+			item.DurationMs = time.Since(item.StartedAt).Milliseconds()
+		} else {
+			item.DurationMs = max(0, item.FinishedAt.Sub(item.StartedAt).Milliseconds())
+		}
 		list = append(list, &item)
 	}
 	return list, rows.Err()
@@ -348,7 +288,7 @@ func (s *Storage) GetExecution(id string) (*model.ExecutionResult, error) {
 
 // ClearExecutions deletes all execution history records
 func (s *Storage) ClearExecutions() error {
-	_, err := s.db.Exec("DELETE FROM executions")
+	_, err := s.db.Exec(`DELETE FROM executions WHERE status NOT IN ('waiting','running') AND id NOT IN (SELECT json_extract(data_json,'$.checkpoint.wait.childExecutionId') FROM executions WHERE status='waiting' AND json_extract(data_json,'$.checkpoint.wait.childExecutionId') IS NOT NULL)`)
 	return err
 }
 

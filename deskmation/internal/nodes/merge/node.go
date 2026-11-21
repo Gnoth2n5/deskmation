@@ -51,6 +51,7 @@ func (*MergeNode) Execute(ctx context.Context, execution *model.ExecutionContext
 		for key, value := range b.Binary {
 			combined.Binary[key] = value
 		}
+		combined.PairedItem = model.PairAll([]model.Item{a, b})
 		return combined, nil
 	}
 	field1, _ := current.Parameters["field1"].(string)

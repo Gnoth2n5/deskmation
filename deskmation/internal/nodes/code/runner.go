@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 	"github.com/dop251/goja"
 )
@@ -66,8 +67,14 @@ func normalizeItem(val interface{}, bin map[string]model.BinaryData) model.Item 
 				_ = json.Unmarshal(data, &bin)
 			}
 		}
+		links := []model.ItemLink{}
+		if raw, exists := m["pairedItem"]; exists {
+			if data, err := json.Marshal(raw); err == nil {
+				_ = json.Unmarshal(data, &links)
+			}
+		}
 		if innerJSON, ok := m["json"].(map[string]interface{}); ok {
-			return model.Item{JSON: innerJSON, Binary: bin}
+			return model.Item{JSON: innerJSON, Binary: bin, PairedItem: links}
 		}
 		return model.Item{JSON: m, Binary: bin}
 	}
@@ -102,34 +109,11 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 
 	wrappedScript := fmt.Sprintf("(function() {\n%s\n})()", jsCode)
 
-	// Mode 2: Run Once for All Items (Mặc định)
-	var rawInputList []map[string]interface{}
-	for _, it := range inputItems {
-		m := map[string]interface{}{"json": it.JSON}
-		if it.Binary != nil {
-			m["binary"] = it.Binary
-		}
-		rawInputList = append(rawInputList, m)
+	first := model.Item{}
+	if len(inputItems) > 0 {
+		first = inputItems[0]
 	}
-
-	inputObj := vm.NewObject()
-	_ = inputObj.Set("all", func(call goja.FunctionCall) goja.Value {
-		return vm.ToValue(rawInputList)
-	})
-	_ = inputObj.Set("first", func(call goja.FunctionCall) goja.Value {
-		if len(rawInputList) > 0 {
-			return vm.ToValue(rawInputList[0])
-		}
-		return vm.ToValue(map[string]interface{}{"json": map[string]interface{}{}})
-	})
-	_ = inputObj.Set("item", func(call goja.FunctionCall) goja.Value {
-		idx := int(call.Argument(0).ToInteger())
-		if idx >= 0 && idx < len(rawInputList) {
-			return vm.ToValue(rawInputList[idx])
-		}
-		return goja.Undefined()
-	})
-	_ = vm.Set("$input", inputObj)
+	expr.Bind(vm, first, inputItems, execCtx)
 
 	// Mode 1: Run Once for Each Item
 	if mode == "eachItem" {
@@ -139,6 +123,7 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 
 		var outputItems []model.Item
 		for i, it := range inputItems {
+			expr.Bind(vm, it, inputItems, execCtx)
 			_ = vm.Set("$json", it.JSON)
 			_ = vm.Set("$binary", it.Binary)
 			_ = vm.Set("$itemIndex", i)
@@ -152,7 +137,7 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 			if exported == nil {
 				if v := vm.Get("$json"); v != nil {
 					if m, ok := v.Export().(map[string]interface{}); ok && len(m) > 0 {
-						outputItems = append(outputItems, model.Item{JSON: m, Binary: it.Binary})
+						outputItems = append(outputItems, model.WithPair(model.Item{JSON: m, Binary: it.Binary}, it))
 					}
 				}
 				continue
@@ -161,14 +146,26 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 			switch v := exported.(type) {
 			case []map[string]interface{}:
 				for _, raw := range v {
-					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
+					item, pairErr := normalizeLinkedItem(raw, it.Binary, inputItems, execCtx, &it)
+					if pairErr != nil {
+						return nil, pairErr
+					}
+					outputItems = append(outputItems, item)
 				}
 			case []interface{}:
 				for _, raw := range v {
-					outputItems = append(outputItems, normalizeItem(raw, it.Binary))
+					item, pairErr := normalizeLinkedItem(raw, it.Binary, inputItems, execCtx, &it)
+					if pairErr != nil {
+						return nil, pairErr
+					}
+					outputItems = append(outputItems, item)
 				}
 			default:
-				outputItems = append(outputItems, normalizeItem(v, it.Binary))
+				item, pairErr := normalizeLinkedItem(v, it.Binary, inputItems, execCtx, &it)
+				if pairErr != nil {
+					return nil, pairErr
+				}
+				outputItems = append(outputItems, item)
 			}
 		}
 
@@ -186,12 +183,20 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 	switch v := exported.(type) {
 	case []map[string]interface{}:
 		for _, raw := range v {
-			outputItems = append(outputItems, normalizeItem(raw, nil))
+			item, pairErr := normalizeLinkedItem(raw, nil, inputItems, execCtx, nil)
+			if pairErr != nil {
+				return nil, pairErr
+			}
+			outputItems = append(outputItems, item)
 		}
 	case []interface{}:
 		for _, raw := range v {
 			// Output positions do not identify source files after a reorder.
-			outputItems = append(outputItems, normalizeItem(raw, nil))
+			item, pairErr := normalizeLinkedItem(raw, nil, inputItems, execCtx, nil)
+			if pairErr != nil {
+				return nil, pairErr
+			}
+			outputItems = append(outputItems, item)
 		}
 	case nil:
 		outputItems = []model.Item{}
@@ -200,7 +205,11 @@ func (n *CodeNode) Execute(ctx context.Context, execCtx *model.ExecutionContext,
 		if len(inputItems) > 0 {
 			bin = inputItems[0].Binary
 		}
-		outputItems = append(outputItems, normalizeItem(v, bin))
+		item, pairErr := normalizeLinkedItem(v, bin, inputItems, execCtx, nil)
+		if pairErr != nil {
+			return nil, pairErr
+		}
+		outputItems = append(outputItems, item)
 	}
 
 	return [][]model.Item{outputItems}, nil

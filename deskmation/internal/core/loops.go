@@ -170,13 +170,26 @@ func (e *Engine) runSubset(ctx context.Context, g *executionGraph, included, roo
 			}
 		}
 		current := g.nodes[id]
+		completed := map[string]bool{}
+		if options.State != nil {
+			if options.State.Completed[options.Scope] == nil {
+				options.State.Completed[options.Scope] = map[string]bool{}
+			}
+			completed = options.State.Completed[options.Scope]
+		}
 		_, cached := options.SeedOutputs[id]
-		if (!options.PreviousOnly || !cached) && (roots[id] || len(input) > 0) {
+		if completed[id] {
+			// The checkpoint already contains this node's output.
+		} else if (!options.PreviousOnly || !cached) && (roots[id] || len(input) > 0) {
 			var record model.NodeExecutionResult
 			if current.Type == "deskmation.loop" {
 				record = e.runLoop(ctx, g, execution, current, input, sources, options, result)
 			} else {
 				record = e.executeNode(ctx, execution, current, input, sources, options)
+			}
+			if record.Status == "waiting" {
+				storeWaitingResult(result, record, options)
+				return active, nil
 			}
 			execution.SetNodeOutput(id, record.Data)
 			addNodeResult(result, record, aggregate)
@@ -193,6 +206,7 @@ func (e *Engine) runSubset(ctx context.Context, g *executionGraph, included, roo
 				options.OnNode(record)
 			}
 		}
+		completed[id] = true
 		for _, child := range g.children[id] {
 			if active[child] {
 				pending[child]--
@@ -246,71 +260,99 @@ func addNodeResult(result *model.ExecutionResult, current model.NodeExecutionRes
 
 func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions, result *model.ExecutionResult) model.NodeExecutionResult {
 	started := time.Now()
-	initial := options
-	initial.OnNode = nil
-	record := e.executeNode(ctx, execution, current, input, sources, initial)
-	if record.Status != "success" || record.Pinned {
-		if options.OnNode != nil {
-			options.OnNode(record)
+	key := options.Scope + "/" + current.ID
+	var state *model.LoopCheckpoint
+	if options.State != nil {
+		state = options.State.Loops[key]
+	}
+	if state == nil {
+		initial := options
+		initial.OnNode = nil
+		record := e.executeNode(ctx, execution, current, input, sources, initial)
+		if record.Status != "success" || record.Pinned {
+			if options.OnNode != nil {
+				options.OnNode(record)
+			}
+			return record
 		}
-		return record
+		input = record.InputData
+		if current.ExecuteOnce && len(input) > 1 {
+			input = input[:1]
+		}
+		size, count, err := loop.Limits(current, len(input))
+		if err != nil {
+			record.Status = "error"
+			record.Error = err.Error()
+			return record
+		}
+		state = &model.LoopCheckpoint{Record: record, Input: input, Output: []model.Item{}, BatchSize: size, Count: count}
+		if options.State != nil {
+			options.State.Loops[key] = state
+		}
 	}
-	size, count, err := loop.Limits(current, len(input))
-	if current.ExecuteOnce && len(input) > 1 {
-		input = input[:1]
-		size, count, err = loop.Limits(current, len(input))
-	}
-	if err != nil {
-		record.Status = "error"
-		record.Error = err.Error()
-		return record
-	}
+	record := state.Record
 	record.Status = "running"
 	if options.OnNode != nil {
 		options.OnNode(record)
 	}
-	output := []model.Item{}
-	completed := 0
-	for iteration := 0; iteration < count; iteration++ {
+	for state.Iteration < state.Count {
 		if err := ctx.Err(); err != nil {
 			record.Status = "cancelled"
 			record.Error = err.Error()
 			break
 		}
-		for id := range g.loopBodies[current.ID] {
-			execution.SetNodeOutput(id, nil)
+		batch := state.Input[state.Iteration*state.BatchSize : min((state.Iteration+1)*state.BatchSize, len(state.Input))]
+		if !state.Started {
+			for id := range g.loopBodies[current.ID] {
+				execution.ClearNodeOutput(id)
+			}
+			execution.SetNodeOutput(current.ID, [][]model.Item{{}, batch})
+			state.Started = true
 		}
-		batch := input[iteration*size : min((iteration+1)*size, len(input))]
-		execution.SetNodeOutput(current.ID, [][]model.Item{{}, batch})
-		bodyOptions := options
-		bodyOptions.PreviousOnly = false
-		bodyOptions.SeedOutputs = nil
-		_, err := e.runSubset(ctx, g, g.loopBodies[current.ID], map[string]bool{}, execution, bodyOptions, result, true)
-		completed++
+		body := options
+		body.PreviousOnly = false
+		body.SeedOutputs = nil
+		body.Scope = fmt.Sprintf("%s/%d", key, state.Iteration)
+		_, err := e.runSubset(ctx, g, g.loopBodies[current.ID], map[string]bool{}, execution, body, result, true)
+		if result.Status == "waiting" {
+			record.Status = "waiting"
+			record.RunCount = state.Iteration
+			record.ExecutionTime = time.Since(started)
+			return record
+		}
 		if err != nil || result.Status == "error" || result.Status == "cancelled" {
 			record.Status = result.Status
 			record.Error = result.Error
 			break
 		}
 		if len(g.loopReturns[current.ID]) == 0 {
-			output = append(output, batch...)
+			state.Output = append(state.Output, batch...)
 		} else {
 			for _, link := range g.loopReturns[current.ID] {
-				output = append(output, execution.GetNodeOutput(link.source, link.output)...)
+				items := execution.GetNodeOutput(link.source, link.output)
+				state.Output = append(state.Output, execution.LinkInputs(items, []model.InputSource{{NodeID: link.source, OutputIndex: link.output, Data: items}})...)
 			}
 		}
+		if options.State != nil {
+			delete(options.State.Completed, body.Scope)
+		}
+		state.Iteration++
+		state.Started = false
 	}
 	if record.Status == "running" {
 		record.Status = "success"
 	}
-	record.RunCount = completed
-	record.Data = [][]model.Item{output, input}
+	record.RunCount = state.Iteration
+	record.Data = [][]model.Item{state.Output, state.Input}
 	if record.Status == "error" && current.OnError == "continue" {
 		result.Status = "running"
 		result.Error = ""
 		record.Data[0] = []model.Item{{JSON: map[string]interface{}{"error": record.Error}}}
 	}
-	record.ExecutionTime = time.Since(started)
+	record.ExecutionTime += time.Since(started)
+	if options.State != nil {
+		delete(options.State.Loops, key)
+	}
 	if options.OnNode != nil {
 		options.OnNode(record)
 	}

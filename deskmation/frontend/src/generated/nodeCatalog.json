@@ -4247,7 +4247,14 @@
         "type": "number",
         "default": 5,
         "description": "Duration or amount to add or subtract",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "interval"
+            ]
+          }
+        }
       },
       {
         "name": "unit",
@@ -4268,7 +4275,14 @@
             "name": "Minutes",
             "value": "minutes"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "interval"
+            ]
+          }
+        }
       },
       {
         "name": "mode",
@@ -4283,6 +4297,14 @@
           {
             "name": "Specific date",
             "value": "until"
+          },
+          {
+            "name": "Webhook call",
+            "value": "webhook"
+          },
+          {
+            "name": "Form submission",
+            "value": "form"
           }
         ]
       },
@@ -4298,6 +4320,74 @@
             ]
           }
         }
+      },
+      {
+        "name": "formTitle",
+        "displayName": "Form title",
+        "type": "string",
+        "default": "Continue workflow",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "form"
+            ]
+          }
+        }
+      },
+      {
+        "name": "formFields",
+        "displayName": "Form fields",
+        "type": "collection",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "form"
+            ]
+          }
+        },
+        "properties": [
+          {
+            "name": "name",
+            "displayName": "Field name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "label",
+            "displayName": "Label",
+            "type": "string"
+          },
+          {
+            "name": "type",
+            "displayName": "Field type",
+            "type": "options",
+            "default": "text",
+            "options": [
+              {
+                "name": "Text",
+                "value": "text"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Email",
+                "value": "email"
+              },
+              {
+                "name": "Checkbox",
+                "value": "checkbox"
+              }
+            ]
+          },
+          {
+            "name": "required",
+            "displayName": "Required",
+            "type": "boolean",
+            "default": false
+          }
+        ]
       }
     ]
   },

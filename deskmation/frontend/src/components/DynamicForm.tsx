@@ -6,6 +6,7 @@ import type { PropertyDefinition, Workflow } from '../types/workflow';
 import { collectionRows, getDefaultParameters, isPropertyVisible } from '../editor/formUtils';
 import { FixedCollection } from './FixedCollection';
 import { Button } from './ui/Button';
+import { ParameterField } from './ExpressionField';
 
 interface DynamicFormProps {
 	properties: PropertyDefinition[];
@@ -103,194 +104,201 @@ export function DynamicForm({ properties, values: saved, onChange }: DynamicForm
 								{property.displayName}
 								{property.required && <span aria-hidden="true"> *</span>}
 							</label>
-							{property.type === 'collection' ? (
-								<div className="form-collection" id={id}>
-									{rows.map((row, index) => (
-										<div className="form-row" key={index}>
-											<div className="form-row-heading">
-												<span>
-													{t('dynamicForm.rule')}
-													{index + 1}
-												</span>
-												<Button
-													variant="ghost"
-													size="icon"
-													aria-label="Move rule up"
-													disabled={index === 0}
-													onClick={() => {
-														const next = [...rows];
-														[next[index - 1], next[index]] = [next[index], next[index - 1]];
-														onChange(property.name, next);
-													}}
-												>
-													<ArrowUp className="w-4 h-4" />
-												</Button>
-												<Button
-													variant="ghost"
-													size="icon"
-													aria-label="Move rule down"
-													disabled={index === rows.length - 1}
-													onClick={() => {
-														const next = [...rows];
-														[next[index], next[index + 1]] = [next[index + 1], next[index]];
-														onChange(property.name, next);
-													}}
-												>
-													<ArrowDown className="w-4 h-4" />
-												</Button>
-												<Button
-													variant="ghost"
-													size="icon"
-													aria-label={t('dynamicForm.deleteRule', { p0: index + 1 })}
-													onClick={() =>
+							<ParameterField
+								property={property}
+								value={value}
+								id={id}
+								onChange={(next) => onChange(property.name, next)}
+							>
+								{property.type === 'collection' ? (
+									<div className="form-collection" id={id}>
+										{rows.map((row, index) => (
+											<div className="form-row" key={index}>
+												<div className="form-row-heading">
+													<span>
+														{t('dynamicForm.rule')}
+														{index + 1}
+													</span>
+													<Button
+														variant="ghost"
+														size="icon"
+														aria-label="Move rule up"
+														disabled={index === 0}
+														onClick={() => {
+															const next = [...rows];
+															[next[index - 1], next[index]] = [next[index], next[index - 1]];
+															onChange(property.name, next);
+														}}
+													>
+														<ArrowUp className="w-4 h-4" />
+													</Button>
+													<Button
+														variant="ghost"
+														size="icon"
+														aria-label="Move rule down"
+														disabled={index === rows.length - 1}
+														onClick={() => {
+															const next = [...rows];
+															[next[index], next[index + 1]] = [next[index + 1], next[index]];
+															onChange(property.name, next);
+														}}
+													>
+														<ArrowDown className="w-4 h-4" />
+													</Button>
+													<Button
+														variant="ghost"
+														size="icon"
+														aria-label={t('dynamicForm.deleteRule', { p0: index + 1 })}
+														onClick={() =>
+															onChange(
+																property.name,
+																rows.filter((_, current) => current !== index),
+															)
+														}
+													>
+														<Trash2 size={16} />
+													</Button>
+												</div>
+												<DynamicForm
+													properties={property.properties ?? []}
+													values={row}
+													onChange={(key, next) =>
 														onChange(
 															property.name,
-															rows.filter((_, current) => current !== index),
+															rows.map((item, current) =>
+																current === index ? { ...item, [key]: next } : item,
+															),
 														)
 													}
-												>
-													<Trash2 size={16} />
-												</Button>
+												/>
 											</div>
-											<DynamicForm
-												properties={property.properties ?? []}
-												values={row}
-												onChange={(key, next) =>
-													onChange(
-														property.name,
-														rows.map((item, current) =>
-															current === index ? { ...item, [key]: next } : item,
-														),
-													)
-												}
-											/>
-										</div>
-									))}
-									<Button
-										variant="secondary"
-										size="sm"
-										onClick={() =>
-											onChange(property.name, [
-												...rows,
-												{
-													...getDefaultParameters(property.properties ?? []),
-													...(property.properties?.some((child) => child.name === 'id')
-														? { id: crypto.randomUUID() }
-														: {}),
-												},
-											])
+										))}
+										<Button
+											variant="secondary"
+											size="sm"
+											onClick={() =>
+												onChange(property.name, [
+													...rows,
+													{
+														...getDefaultParameters(property.properties ?? []),
+														...(property.properties?.some((child) => child.name === 'id')
+															? { id: crypto.randomUUID() }
+															: {}),
+													},
+												])
+											}
+										>
+											<Plus size={16} />
+											{t('editor.addRule')}
+										</Button>
+									</div>
+								) : property.type === 'fixedCollection' ? (
+									<FixedCollection
+										values={
+											Array.isArray(value)
+												? value.filter(isRecord).map((row) => ({
+														name: displayValue(row.name),
+														value: displayValue(row.value),
+													}))
+												: []
+										}
+										placeholderName={property.placeholder}
+										onChange={(next) => onChange(property.name, next)}
+									/>
+								) : property.type === 'workflow' ? (
+									<WorkflowSelect
+										id={id}
+										value={displayValue(value)}
+										onChange={(next) => onChange(property.name, next)}
+									/>
+								) : property.type === 'boolean' ? (
+									<input
+										id={id}
+										type="checkbox"
+										checked={value === true}
+										onChange={(event) => onChange(property.name, event.target.checked)}
+									/>
+								) : property.type === 'options' ? (
+									<select
+										id={id}
+										className="form-input"
+										value={displayValue(value)}
+										onChange={(event) =>
+											onChange(
+												property.name,
+												property.options?.find(
+													(option) => String(option.value) === event.target.value,
+												)?.value ?? event.target.value,
+											)
 										}
 									>
-										<Plus size={16} />
-										{t('editor.addRule')}
+										{property.options?.map((option) => (
+											<option key={String(option.value)} value={String(option.value)}>
+												{option.name}
+											</option>
+										))}
+									</select>
+								) : property.type === 'textarea' || property.type === 'json' ? (
+									<textarea
+										id={id}
+										className="form-input form-code"
+										rows={property.name === 'jsCode' ? 12 : 4}
+										value={displayValue(value)}
+										placeholder={property.placeholder}
+										required={property.required}
+										spellCheck={false}
+										onChange={(event) => onChange(property.name, event.target.value)}
+									/>
+								) : (
+									<input
+										id={id}
+										className="form-input"
+										type={
+											property.type === 'number'
+												? 'number'
+												: property.type === 'password'
+													? 'password'
+													: 'text'
+										}
+										value={displayValue(value)}
+										placeholder={property.placeholder}
+										required={property.required}
+										min={property.min}
+										max={property.max}
+										step={property.type === 'number' ? 'any' : undefined}
+										autoComplete={property.type === 'password' ? 'new-password' : 'off'}
+										onChange={(event) =>
+											onChange(
+												property.name,
+												property.type === 'number' && event.target.value !== ''
+													? Number(event.target.value)
+													: event.target.value,
+											)
+										}
+									/>
+								)}
+								{/Path$/.test(property.name) && window.go?.main?.App?.ChoosePath && (
+									<Button
+										size="sm"
+										variant="ghost"
+										onClick={async () => {
+											const kind =
+												property.name === 'folderPath' ||
+												values.operation === 'list' ||
+												(property.name === 'destinationPath' && values.operation === 'unzip')
+													? 'directory'
+													: property.name === 'destinationPath' ||
+															String(values.operation).startsWith('write')
+														? 'save'
+														: 'file';
+											const path = await window.go.main.App.ChoosePath(kind);
+											if (path) onChange(property.name, path);
+										}}
+									>
+										Choose path
 									</Button>
-								</div>
-							) : property.type === 'fixedCollection' ? (
-								<FixedCollection
-									values={
-										Array.isArray(value)
-											? value.filter(isRecord).map((row) => ({
-													name: displayValue(row.name),
-													value: displayValue(row.value),
-												}))
-											: []
-									}
-									placeholderName={property.placeholder}
-									onChange={(next) => onChange(property.name, next)}
-								/>
-							) : property.type === 'workflow' ? (
-								<WorkflowSelect
-									id={id}
-									value={displayValue(value)}
-									onChange={(next) => onChange(property.name, next)}
-								/>
-							) : property.type === 'boolean' ? (
-								<input
-									id={id}
-									type="checkbox"
-									checked={value === true}
-									onChange={(event) => onChange(property.name, event.target.checked)}
-								/>
-							) : property.type === 'options' ? (
-								<select
-									id={id}
-									className="form-input"
-									value={displayValue(value)}
-									onChange={(event) =>
-										onChange(
-											property.name,
-											property.options?.find(
-												(option) => String(option.value) === event.target.value,
-											)?.value ?? event.target.value,
-										)
-									}
-								>
-									{property.options?.map((option) => (
-										<option key={String(option.value)} value={String(option.value)}>
-											{option.name}
-										</option>
-									))}
-								</select>
-							) : property.type === 'textarea' || property.type === 'json' ? (
-								<textarea
-									id={id}
-									className="form-input form-code"
-									rows={property.name === 'jsCode' ? 12 : 4}
-									value={displayValue(value)}
-									placeholder={property.placeholder}
-									required={property.required}
-									spellCheck={false}
-									onChange={(event) => onChange(property.name, event.target.value)}
-								/>
-							) : (
-								<input
-									id={id}
-									className="form-input"
-									type={
-										property.type === 'number'
-											? 'number'
-											: property.type === 'password'
-												? 'password'
-												: 'text'
-									}
-									value={displayValue(value)}
-									placeholder={property.placeholder}
-									required={property.required}
-									min={property.min}
-									max={property.max}
-									step={property.type === 'number' ? 'any' : undefined}
-									autoComplete={property.type === 'password' ? 'new-password' : 'off'}
-									onChange={(event) =>
-										onChange(
-											property.name,
-											property.type === 'number' && event.target.value !== ''
-												? Number(event.target.value)
-												: event.target.value,
-										)
-									}
-								/>
-							)}
-							{/Path$/.test(property.name) && window.go?.main?.App?.ChoosePath && (
-								<Button
-									size="sm"
-									variant="ghost"
-									onClick={async () => {
-										const kind =
-											property.name === 'folderPath' ||
-											values.operation === 'list' ||
-											(property.name === 'destinationPath' && values.operation === 'unzip')
-												? 'directory'
-												: property.name === 'destinationPath' ||
-														String(values.operation).startsWith('write')
-													? 'save'
-													: 'file';
-										const path = await window.go.main.App.ChoosePath(kind);
-										if (path) onChange(property.name, path);
-									}}
-								>
-									Choose path
-								</Button>
-							)}
+								)}
+							</ParameterField>
 							{property.description && <p className="form-help">{property.description}</p>}
 						</div>
 					);

@@ -16,6 +16,9 @@ var exprRegex = regexp.MustCompile(`\{\{([\s\S]+?)\}\}`)
 
 // EvaluateString phân giải một chuỗi có chứa các biểu thức {{ ... }}
 func EvaluateString(tmpl string, currentItem model.Item, allItems []model.Item, execCtx *model.ExecutionContext) (string, error) {
+	if strings.HasPrefix(tmpl, "={{") || strings.HasPrefix(tmpl, "= {{") {
+		tmpl = strings.TrimPrefix(tmpl, "=")
+	}
 	if !strings.Contains(tmpl, "{{") {
 		return tmpl, nil
 	}
@@ -60,6 +63,9 @@ func EvaluateString(tmpl string, currentItem model.Item, allItems []model.Item, 
 func EvaluateValue(val interface{}, currentItem model.Item, allItems []model.Item, execCtx *model.ExecutionContext) (interface{}, error) {
 	switch v := val.(type) {
 	case string:
+		if strings.HasPrefix(v, "={{") || strings.HasPrefix(v, "= {{") {
+			v = strings.TrimPrefix(v, "=")
+		}
 		trimmed := strings.TrimSpace(v)
 		if strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}") && !strings.Contains(trimmed[2:len(trimmed)-2], "{{") {
 			return evalCode(strings.TrimSpace(trimmed[2:len(trimmed)-2]), currentItem, allItems, execCtx)
@@ -105,54 +111,7 @@ func evalCode(code string, currentItem model.Item, allItems []model.Item, execCt
 	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
 	defer stop()
 
-	if currentItem.JSON == nil {
-		currentItem.JSON = make(map[string]interface{})
-	}
-	_ = vm.Set("$json", currentItem.JSON)
-
-	var rawAllItems []map[string]interface{}
-	for _, it := range allItems {
-		rawAllItems = append(rawAllItems, map[string]interface{}{"json": it.JSON})
-	}
-	_ = vm.Set("$item", func(call goja.FunctionCall) goja.Value {
-		idx := int(call.Argument(0).ToInteger())
-		if idx >= 0 && idx < len(rawAllItems) {
-			return vm.ToValue(rawAllItems[idx])
-		}
-		if len(rawAllItems) > 0 {
-			return vm.ToValue(rawAllItems[0])
-		}
-		return vm.ToValue(map[string]interface{}{"json": currentItem.JSON})
-	})
-
-	inputObj := vm.NewObject()
-	_ = inputObj.Set("all", func(call goja.FunctionCall) goja.Value {
-		return vm.ToValue(rawAllItems)
-	})
-	_ = inputObj.Set("first", func(call goja.FunctionCall) goja.Value {
-		if len(rawAllItems) > 0 {
-			return vm.ToValue(rawAllItems[0])
-		}
-		return vm.ToValue(map[string]interface{}{"json": currentItem.JSON})
-	})
-	_ = vm.Set("$input", inputObj)
-
-	nodeObj := vm.NewObject()
-	if execCtx != nil && execCtx.Workflow != nil {
-		for _, n := range execCtx.Workflow.Nodes {
-			outputs := execCtx.GetNodeOutput(n.ID, 0)
-			nodeJSON := make(map[string]interface{})
-			if len(outputs) > 0 {
-				nodeJSON = outputs[0].JSON
-			}
-			inner := map[string]interface{}{"json": nodeJSON}
-			_ = nodeObj.Set(n.Name, inner)
-			if n.Name != n.ID {
-				_ = nodeObj.Set(n.ID, inner)
-			}
-		}
-	}
-	_ = vm.Set("$node", nodeObj)
+	Bind(vm, currentItem, allItems, execCtx)
 
 	val, err := vm.RunString(code)
 	if ctx.Err() != nil {

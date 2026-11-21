@@ -47,7 +47,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 					} else {
 						data["value"] = elem
 					}
-					outputItems = append(outputItems, model.Item{JSON: data, Binary: item.Binary})
+					outputItems = append(outputItems, model.WithPair(model.Item{JSON: data, Binary: item.Binary}, item))
 				}
 			}
 		}
@@ -76,6 +76,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		}
 
 		outItem := model.Item{
+			PairedItem: model.PairAll(inputItems),
 			JSON: map[string]interface{}{
 				destField: list,
 			},
@@ -187,7 +188,7 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 				value += number
 			}
 		}
-		return [][]model.Item{{{JSON: map[string]interface{}{"value": value, "count": len(inputItems)}}}}, nil
+		return [][]model.Item{{{JSON: map[string]interface{}{"value": value, "count": len(inputItems)}, PairedItem: model.PairAll(inputItems)}}}, nil
 	default:
 		return nil, fmt.Errorf("Operation '%s' is not supported", operation)
 	}

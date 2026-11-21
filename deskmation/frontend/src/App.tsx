@@ -10,10 +10,13 @@ import { DashboardLayout } from './components/dashboard/DashboardLayout';
 import { NodeEditor } from './components/editor/NodeEditor';
 import { Button } from './components/ui/Button';
 import { t } from './i18n';
+import { WorkflowHistory } from './components/WorkflowHistory';
+import { ExecutionPause } from './components/ExecutionPause';
 
 export default function App() {
 	const [currentView, setCurrentView] = useState<AppView>('dashboard');
 	const [activeDashboardTab, setActiveDashboardTab] = useState<DashboardTab>('workflows');
+	const [historyOpen, setHistoryOpen] = useState(false);
 	const editor = useWorkflowEditor(currentView === 'editor');
 	const execution = useExecution(editor);
 	const saved = useWorkflows(editor, execution, currentView, setCurrentView);
@@ -77,6 +80,8 @@ export default function App() {
 	} = saved;
 	const { getSerializedWorkflow } = editor;
 	const waitingUntil = nodes.find((node) => node.id === selectedNode?.id)?.data.waitingUntil;
+	const executionPending =
+		isRunning || executionResult?.status === 'waiting' || executionResult?.status === 'running';
 	if (startupError) {
 		return (
 			<main className="flex flex-col items-center justify-center w-screen h-screen bg-slate-950 text-slate-100">
@@ -106,6 +111,7 @@ export default function App() {
 				onImportWorkflow={handleImportWorkflow}
 				onExportWorkflow={handleExportWorkflow}
 				onOpenWorkflowById={handleOpenWorkflowById}
+				onLoadExecution={saved.handleLoadExecution}
 			/>
 		);
 	}
@@ -114,6 +120,10 @@ export default function App() {
 	return (
 		<div className="flex flex-col w-screen h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
 			<Header
+				onPublish={window.go?.main?.App?.PublishWorkflow ? saved.handlePublishWorkflow : undefined}
+				onHistory={
+					window.go?.main?.App?.ListWorkflowVersions ? () => setHistoryOpen(true) : undefined
+				}
 				errorWorkflowId={
 					typeof workflow.settings?.errorWorkflowId === 'string'
 						? workflow.settings.errorWorkflowId
@@ -140,7 +150,7 @@ export default function App() {
 				onCancelRun={handleCancelWorkflow}
 				onSave={handleSaveWorkflow}
 				onBackToDashboard={handleBackToDashboard}
-				isRunning={isRunning}
+				isRunning={executionPending}
 				onExport={() => handleExportWorkflow()}
 				onImport={handleImportWorkflow}
 				onDuplicate={() => handleDuplicateWorkflow(getSerializedWorkflow())}
@@ -198,6 +208,7 @@ export default function App() {
 								</Button>
 							</div>
 
+							<ExecutionPause result={executionResult} onCancel={handleCancelWorkflow} />
 							<pre
 								role="region"
 								aria-label={t('app.executionOutputJson')}
@@ -226,13 +237,22 @@ export default function App() {
 					onUpdateNode={handleUpdateNode}
 				/>
 			</div>
+			{historyOpen && (
+				<WorkflowHistory
+					workflowId={workflow.id}
+					onClose={() => setHistoryOpen(false)}
+					onRestore={saved.handleRestoreVersion}
+				/>
+			)}
 			{nodeEditorOpen && selectedNode && (
 				<NodeEditor
+					workflow={getSerializedWorkflow()}
+					execution={executionResult}
 					key={selectedNode.id}
 					node={selectedNode}
 					descriptor={descriptors.find((item) => item.type === selectedNode.type)}
 					result={executionResult?.nodeResults[selectedNode.id]}
-					running={isRunning}
+					running={executionPending}
 					waitingUntil={typeof waitingUntil === 'string' ? waitingUntil : undefined}
 					stale={
 						!!executionResult?.nodeResults[selectedNode.id] &&

@@ -93,7 +93,11 @@ func (s *Service) RunNode(request model.NodeExecutionRequest) (*model.ExecutionR
 			request.InputData, request.InputSources = previous.InputData, previous.InputSources
 		}
 	}
-	result, err := s.run(request.Workflow, core.RunOptions{NodeID: request.NodeID, InputData: request.InputData, PreviousOnly: request.RunPrevious, Manual: true, SeedOutputs: request.PreviousOutputs, InputSources: request.InputSources}, request.RequestID, cached)
+	var runs map[string][][][]model.Item
+	if cached != nil {
+		runs = cached.RunOutputs
+	}
+	result, err := s.run(request.Workflow, core.RunOptions{NodeID: request.NodeID, InputData: request.InputData, PreviousOnly: request.RunPrevious, Manual: true, SeedOutputs: request.PreviousOutputs, SeedRuns: runs, InputSources: request.InputSources}, request.RequestID, cached)
 	return result, err
 }
 
@@ -108,7 +112,7 @@ func (s *Service) run(wf *model.Workflow, options core.RunOptions, requestID str
 	}
 
 	return s.execute(wf, prior, func(ctx context.Context) (*model.ExecutionResult, error) {
-		return s.engine.Run(ctx, wf, options)
+		return s.runEngine(ctx, wf, options)
 	})
 }
 
@@ -132,7 +136,7 @@ func (s *Service) ListenForTrigger(request model.NodeExecutionRequest, listen fu
 			}
 			return &model.ExecutionResult{ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()), WorkflowID: request.Workflow.ID, Status: status, Error: err.Error(), StartedAt: time.Now(), FinishedAt: time.Now(), NodeResults: map[string]model.NodeExecutionResult{request.NodeID: {NodeID: request.NodeID, Status: status, Error: err.Error(), InputData: []model.Item{}}}}, nil
 		}
-		return s.engine.Run(ctx, request.Workflow, core.RunOptions{NodeID: request.NodeID, TriggerData: items, Manual: true})
+		return s.runEngine(ctx, request.Workflow, core.RunOptions{NodeID: request.NodeID, TriggerData: items, Manual: true})
 	})
 }
 
@@ -146,14 +150,15 @@ func (s *Service) execute(wf *model.Workflow, prior *model.ExecutionResult, acti
 	}
 	runCtx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	s.mu.Lock()
-	if s.activeCancel != nil {
+	if s.activeCancel != nil || s.closing {
 		s.mu.Unlock()
 		cancel()
 		return nil, fmt.Errorf("An execution is already running")
 	}
 	s.activeCancel = cancel
+	s.wg.Add(1)
 	s.mu.Unlock()
-	defer func() { cancel(); s.mu.Lock(); s.activeCancel = nil; s.mu.Unlock() }()
+	defer func() { cancel(); s.mu.Lock(); s.activeCancel = nil; s.mu.Unlock(); s.wg.Done() }()
 	result, err := action(runCtx)
 	if result == nil {
 		return nil, err
@@ -188,10 +193,25 @@ func (s *Service) execute(wf *model.Workflow, prior *model.ExecutionResult, acti
 
 func (s *Service) CancelExecution() error {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.activeCancel != nil {
 		s.activeCancel()
+		s.mu.Unlock()
 		return nil
+	}
+	id := ""
+	if s.lastExecution != nil {
+		if cancel := s.resuming[s.lastExecution.ExecutionID]; cancel != nil {
+			cancel()
+			s.mu.Unlock()
+			return nil
+		}
+	}
+	if s.lastExecution != nil && s.lastExecution.Status == "waiting" {
+		id = s.lastExecution.ExecutionID
+	}
+	s.mu.Unlock()
+	if id != "" {
+		return s.CancelSavedExecution(id)
 	}
 	return fmt.Errorf("No workflow is running")
 }

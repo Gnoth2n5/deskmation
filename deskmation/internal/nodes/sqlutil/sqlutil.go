@@ -148,6 +148,9 @@ func Run(ctx context.Context, execCtx *model.ExecutionContext, current *model.No
 				}
 			}
 		}
+		for i := range rows {
+			rows[i] = model.WithPair(rows[i], item)
+		}
 		output = append(output, rows...)
 	}
 	if transaction != nil {

@@ -1,7 +1,14 @@
 import { t } from '../../i18n';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pin, Play, Square, X } from 'lucide-react';
-import type { Item, NodeDescriptor, NodeExecutionResult, WorkflowNode } from '../../types/workflow';
+import type {
+	Item,
+	NodeDescriptor,
+	NodeExecutionResult,
+	WorkflowNode,
+	Workflow,
+	ExecutionResult,
+} from '../../types/workflow';
 import { getNodeOutputs } from '../../editor/nodePorts';
 import { validateParameters } from '../../editor/formUtils';
 import { PropertyPanel } from '../PropertyPanel';
@@ -9,6 +16,8 @@ import { Button } from '../ui/Button';
 import { DataPane } from './DataPane';
 
 interface NodeEditorProps {
+	workflow?: Workflow;
+	execution?: ExecutionResult | null;
 	node: WorkflowNode;
 	descriptor?: NodeDescriptor;
 	result?: NodeExecutionResult;
@@ -28,6 +37,8 @@ interface NodeEditorProps {
 }
 
 export function NodeEditor({
+	workflow,
+	execution,
 	node,
 	descriptor,
 	result,
@@ -316,6 +327,26 @@ export function NodeEditor({
 						}}
 					/>
 					<PropertyPanel
+						expressionContext={
+							workflow
+								? {
+										workflow,
+										nodeId: node.id,
+										items: result?.inputData ?? [],
+										inputSources: result?.inputSources,
+										outputs: Object.fromEntries(
+											Object.entries(execution?.nodeResults ?? {}).map(([id, record]) => [
+												id,
+												record.data ?? [],
+											]),
+										),
+										runOutputs: execution?.runOutputs,
+										executionId: execution?.executionId,
+										manual: execution?.manual ?? true,
+										resumeUrl: execution?.checkpoint?.wait?.resumeUrl,
+									}
+								: undefined
+						}
 						node={node}
 						descriptor={resolvedDescriptor}
 						nodeResult={result}

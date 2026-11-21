@@ -43,6 +43,7 @@ func (h *WebhookServer) Start() error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/webhook/", h.handleWebhook(false))
 	mux.HandleFunc("/webhook-test/", h.handleWebhook(true))
+	mux.HandleFunc("/resume/", h.handleResume)
 
 	h.server = &http.Server{
 		Addr:              h.webhookAddr,
@@ -56,6 +57,15 @@ func (h *WebhookServer) Start() error {
 		return err
 	}
 	h.server.Addr = listener.Addr().String()
+	host, port, err := net.SplitHostPort(h.server.Addr)
+	if err != nil {
+		listener.Close()
+		return err
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	h.execution.SetResumeBaseURL("http://" + net.JoinHostPort(host, port))
 
 	go func() {
 		fmt.Printf("[Deskmation] Webhook server listening at http://%s\n", h.server.Addr)
@@ -177,7 +187,7 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			return
 		}
 
-		workflows, err := h.storage.ListWorkflows()
+		workflows, err := h.storage.ListPublishedWorkflows()
 		if err != nil {
 			http.Error(w, fmt.Sprintf(`{"error": "%v"}`, err), http.StatusInternalServerError)
 			return
@@ -265,6 +275,11 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 		}
 
 		code := 200
+		if result.Status == "waiting" {
+			w.WriteHeader(http.StatusAccepted)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "waiting", "executionId": result.ExecutionID})
+			return
+		}
 		if value, ok := triggerNode.Parameters["responseCode"]; ok {
 			code = node.ToInt(value, 200)
 		}

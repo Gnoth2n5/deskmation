@@ -83,10 +83,10 @@ func TestWebhookReportsHistoryFailure(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if response.Code != 200 || body.Status != "success" || !strings.Contains(body.Error, "history could not be saved") {
-		t.Fatalf("Keep the execution outcome and report the history error: %d, %+v", response.Code, body)
+	if response.Code != 500 || body.Status != "error" || !strings.Contains(body.Error, "history could not be started") {
+		t.Fatalf("Report the history start error: %d, %+v", response.Code, body)
 	}
-	if !strings.Contains(notification, "history not saved") || !strings.Contains(notification, "history could not be saved") {
+	if !strings.Contains(notification, "history could not be started") {
 		t.Fatal("The notification must report the history error")
 	}
 }

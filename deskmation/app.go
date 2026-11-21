@@ -107,6 +107,13 @@ func (a *App) startup(ctx context.Context) {
 			a.mu.Unlock()
 		}
 	}
+	if a.GetStartupError() == "" {
+		if err := a.execution.Start(ctx); err != nil {
+			a.mu.Lock()
+			a.startupErr = fmt.Errorf("Waiting executions could not be restored: %w", err)
+			a.mu.Unlock()
+		}
+	}
 }
 
 // HideWindow ẩn cửa sổ ứng dụng để chạy nền
@@ -154,11 +161,13 @@ func (a *App) SetAutoStart(enable bool) error {
 
 // shutdown is called when the app closes
 func (a *App) shutdown(ctx context.Context) {
-	_ = a.CancelExecution()
+	_ = a.execution.Stop(ctx)
 	if a.triggers != nil {
 		_ = a.triggers.Stop(ctx)
 	}
 }
+
+func (a *App) CancelSavedExecution(id string) error { return a.execution.CancelSavedExecution(id) }
 
 // GetAvailableNodes trả về danh mục node cho UI Sidebar
 func (a *App) GetAvailableNodes() []nodes.NodeDescriptor {
@@ -250,6 +259,91 @@ func (a *App) SaveWorkflow(wf *model.Workflow) error {
 	return nil
 }
 
+func (a *App) SaveDraft(wf *model.Workflow) (*model.Workflow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	if err := a.storage.SaveDraft(wf); err != nil {
+		return nil, err
+	}
+	return wf, nil
+}
+
+func (a *App) PublishWorkflow(id, version string) (*model.Workflow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	wf, err := a.storage.GetWorkflow(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.execution.ValidateWorkflow(wf); err != nil {
+		return nil, err
+	}
+	if wf.Active && wf.VersionID == version && wf.PublishedVersionID == version {
+		return wf, nil
+	}
+	wf, err = a.storage.PublishWorkflow(id, version)
+	if err == nil && a.triggers != nil {
+		a.triggers.ReloadWorkflows()
+	}
+	return wf, err
+}
+
+func (a *App) SetWorkflowActive(id string, active bool) (*model.Workflow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	if active {
+		wf, err := a.storage.GetWorkflow(id)
+		if err != nil {
+			return nil, err
+		}
+		return a.PublishWorkflow(id, wf.VersionID)
+	}
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	wf, err := a.storage.SetWorkflowActive(id, false)
+	if err == nil && a.triggers != nil {
+		a.triggers.ReloadWorkflows()
+	}
+	return wf, err
+}
+
+func (a *App) ListWorkflowVersions(id string) ([]model.WorkflowVersion, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.ListWorkflowVersions(id)
+}
+
+func (a *App) GetWorkflowVersion(id, version string) (*model.Workflow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.GetWorkflowVersion(id, version)
+}
+
+func (a *App) RestoreWorkflowVersion(id, version string) (*model.Workflow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.RestoreWorkflowVersion(id, version)
+}
+
+func (a *App) LoadExecution(id string) (*model.ExecutionResult, error) {
+	return a.execution.LoadExecution(id)
+}
+
+func (a *App) RetryExecution(id string, useCurrent bool, requestID string) (*model.ExecutionResult, error) {
+	return a.execution.RetryExecution(id, useCurrent, requestID)
+}
+
+func (a *App) PreviewExpression(request execution.ExpressionPreviewRequest) execution.ExpressionPreview {
+	return a.execution.PreviewExpression(request)
+}
+
 // ListWorkflows lấy danh sách tất cả workflows từ SQLite
 func (a *App) ListWorkflows() ([]*model.Workflow, error) {
 	if a.storage != nil {
@@ -294,6 +388,13 @@ func (a *App) GetExecution(id string) (*model.ExecutionResult, error) {
 		return a.storage.GetExecution(id)
 	}
 	return nil, fmt.Errorf("storage not ready")
+}
+
+func (a *App) GetExecutionState(id string) (*model.ExecutionState, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.GetExecutionState(id)
 }
 
 // ClearExecutions purges all execution history

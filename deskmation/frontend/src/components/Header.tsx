@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 
 interface HeaderProps {
+	onPublish?: () => Promise<void>;
+	onHistory?: () => void;
 	errorWorkflowId?: string;
 	errorWorkflows?: { id: string; name: string }[];
 	onErrorWorkflowChange?: (id: string) => void;
@@ -35,6 +37,8 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+	onPublish,
+	onHistory,
 	errorWorkflowId = '',
 	errorWorkflows = [],
 	onErrorWorkflowChange,
@@ -277,6 +281,21 @@ export const Header: React.FC<HeaderProps> = ({
 						{saving ? t('header.saving') : saved ? t('header.saved') : t('header.save')}
 					</span>
 				</Button>
+				{onHistory && (
+					<Button size="sm" variant="ghost" disabled={isPersisting} onClick={onHistory}>
+						{t('versions.title')}
+					</Button>
+				)}
+				{onPublish && (
+					<Button
+						size="sm"
+						variant="secondary"
+						disabled={isPersisting || saving}
+						onClick={() => void runAction(onPublish, t('versions.publishFailed'))}
+					>
+						{t('versions.publish')}
+					</Button>
+				)}
 				{isRunning ? (
 					<Button
 						variant="danger"

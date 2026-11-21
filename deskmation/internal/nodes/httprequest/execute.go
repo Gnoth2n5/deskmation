@@ -399,6 +399,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			outputBinaryField = "data"
 		}
 		return model.Item{
+			PairedItem: currentItem.PairedItem,
 			JSON: map[string]interface{}{
 				"statusCode": resp.StatusCode,
 				"headers":    resp.Header,
@@ -435,6 +436,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		return model.Item{}, fmt.Errorf("HTTP request returned status %d", resp.StatusCode)
 	}
 	return model.Item{
+		PairedItem: currentItem.PairedItem,
 		JSON: map[string]interface{}{
 			"statusCode": resp.StatusCode,
 			"headers":    resp.Header,
@@ -559,6 +561,9 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 		time.Sleep(20 * time.Millisecond)
 	}
 
+	for i := range aggregatedItems {
+		aggregatedItems[i] = model.WithPair(aggregatedItems[i], currentItem)
+	}
 	return [][]model.Item{aggregatedItems}, nil
 }
 
@@ -571,5 +576,9 @@ func responseItems(item model.Item, current *model.Node) ([]model.Item, error) {
 	if !ok {
 		return nil, fmt.Errorf("Response item field %q must contain an array", path)
 	}
-	return unpackItems(values), nil
+	out := unpackItems(values)
+	for i := range out {
+		out[i] = model.WithPair(out[i], item)
+	}
+	return out, nil
 }

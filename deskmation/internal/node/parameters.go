@@ -11,6 +11,28 @@ import (
 	"deskmation/internal/model"
 )
 
+func parameterVisible(property model.PropertyDefinition, values map[string]interface{}) bool {
+	visible := true
+	if property.DisplayOptions != nil {
+		for key, expected := range property.DisplayOptions.Show {
+			matched := false
+			for _, value := range expected {
+				matched = matched || fmt.Sprint(values[key]) == fmt.Sprint(value)
+			}
+			visible = visible && matched
+		}
+		for key, expected := range property.DisplayOptions.Hide {
+			for _, value := range expected {
+				if fmt.Sprint(values[key]) == fmt.Sprint(value) {
+					visible = false
+				}
+			}
+		}
+	}
+
+	return visible
+}
+
 func PrepareParameters(properties []model.PropertyDefinition, saved map[string]interface{}, hasCredential bool) (map[string]interface{}, error) {
 	values := make(map[string]interface{}, len(saved)+len(properties))
 	for key, value := range saved {
@@ -35,24 +57,7 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 		}
 	}
 	for _, property := range properties {
-		visible := true
-		if property.DisplayOptions != nil {
-			for key, expected := range property.DisplayOptions.Show {
-				matched := false
-				for _, value := range expected {
-					matched = matched || fmt.Sprint(values[key]) == fmt.Sprint(value)
-				}
-				visible = visible && matched
-			}
-			for key, expected := range property.DisplayOptions.Hide {
-				for _, value := range expected {
-					if fmt.Sprint(values[key]) == fmt.Sprint(value) {
-						visible = false
-					}
-				}
-			}
-		}
-		if !visible {
+		if !parameterVisible(property, values) {
 			continue
 		}
 		value := values[property.Name]
@@ -117,7 +122,7 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 
 func ResolveJSON(value interface{}, item model.Item, all []model.Item, ctx *model.ExecutionContext) (interface{}, error) {
 	if text, ok := value.(string); ok {
-		if strings.HasPrefix(strings.TrimSpace(text), "{{") {
+		if strings.HasPrefix(strings.TrimSpace(text), "{{") || strings.HasPrefix(strings.TrimSpace(text), "={{") {
 			return expr.EvaluateValue(text, item, all, ctx)
 		}
 		if text == "" {
@@ -128,4 +133,52 @@ func ResolveJSON(value interface{}, item model.Item, all []model.Item, ctx *mode
 		}
 	}
 	return expr.EvaluateValue(value, item, all, ctx)
+}
+
+// ResolveTypedParameters evaluates node options with the first input item.
+func ResolveTypedParameters(properties []model.PropertyDefinition, values map[string]interface{}, input []model.Item, ctx *model.ExecutionContext, credential bool) (map[string]interface{}, error) {
+	item := model.Item{}
+	if len(input) > 0 {
+		item = input[0]
+	}
+	for _, property := range properties {
+		if property.Type == "options" {
+			if text, ok := values[property.Name].(string); ok && strings.Contains(text, "{{") {
+				resolved, err := expr.EvaluateValue(text, item, input, ctx)
+				if err != nil {
+					return nil, err
+				}
+				values[property.Name] = resolved
+			}
+		}
+	}
+	for _, property := range properties {
+		if !parameterVisible(property, values) {
+			continue
+		}
+
+		value := values[property.Name]
+		if property.Type == "number" || property.Type == "boolean" || property.Type == "options" || property.Type == "workflow" {
+			if text, ok := value.(string); ok && strings.Contains(text, "{{") {
+				resolved, err := expr.EvaluateValue(text, item, input, ctx)
+				if err != nil {
+					return nil, err
+				}
+				values[property.Name] = resolved
+				if property.Type == "number" {
+					number, parseErr := strconv.ParseFloat(fmt.Sprint(resolved), 64)
+					if parseErr != nil {
+						return nil, fmt.Errorf("%s must evaluate to a number", property.DisplayName)
+					}
+					values[property.Name] = number
+				}
+				if property.Type == "boolean" {
+					if _, ok := resolved.(bool); !ok {
+						return nil, fmt.Errorf("%s must evaluate to a boolean", property.DisplayName)
+					}
+				}
+			}
+		}
+	}
+	return PrepareParameters(properties, values, credential)
 }

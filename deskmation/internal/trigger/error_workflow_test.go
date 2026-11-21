@@ -29,6 +29,9 @@ func TestAutomaticFailureRunsSelectedErrorWorkflow(t *testing.T) {
 	if err := store.SaveWorkflow(handler); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := store.PublishWorkflow(handler.ID); err != nil {
+		t.Fatal(err)
+	}
 	wf := &model.Workflow{ID: "main", Name: "Main", Settings: map[string]interface{}{"errorWorkflowId": "handler"}, Nodes: []model.Node{{ID: "start", Type: "deskmation.manualTrigger"}, {ID: "stop", Type: "deskmation.stopAndError", Parameters: map[string]interface{}{"errorMessage": "Sample failure"}}}, Connections: model.Connections{"start": {"main": {{{Node: "stop", Type: "main"}}}}}}
 	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
 	defer manager.Stop(context.Background())

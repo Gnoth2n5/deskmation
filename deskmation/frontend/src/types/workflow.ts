@@ -9,6 +9,7 @@ export interface BinaryData {
 export interface Item {
 	json: Record<string, unknown>;
 	binary?: Record<string, BinaryData>;
+	pairedItem?: { nodeId: string; outputIndex: number; itemIndex: number; runIndex: number }[];
 }
 
 export interface NodePosition {
@@ -43,6 +44,8 @@ export interface ConnectionTarget {
 export type Connections = Record<string, Record<string, ConnectionTarget[][]>>;
 
 export interface Workflow {
+	versionId?: string;
+	publishedVersionId?: string;
 	id: string;
 	name: string;
 	active: boolean;
@@ -52,6 +55,28 @@ export interface Workflow {
 	pinData?: Record<string, Item[][]>;
 	createdAt?: string;
 	updatedAt?: string;
+}
+
+export interface WorkflowVersion {
+	versionId: string;
+	workflowId: string;
+	name: string;
+	createdAt: string;
+	published: boolean;
+}
+
+export interface ExpressionPreviewRequest {
+	inputSources?: NodeExecutionResult['inputSources'];
+	expression: string;
+	workflow: Workflow;
+	nodeId: string;
+	itemIndex: number;
+	items: Item[];
+	outputs: Record<string, Item[][]>;
+	runOutputs?: Record<string, Item[][][]>;
+	executionId?: string;
+	manual?: boolean;
+	resumeUrl?: string;
 }
 
 export interface NodeExecutionResult {
@@ -73,10 +98,25 @@ export interface NodeExecutionResult {
 }
 
 export interface ExecutionResult {
+	workflow?: Workflow;
+	triggerId?: string;
+	triggerData?: Item[];
+	manual?: boolean;
+	retryOf?: string;
+	runOutputs?: Record<string, Item[][][]>;
+	checkpoint?: {
+		wait?: {
+			nodeId: string;
+			mode: string;
+			until?: string;
+			resumeUrl?: string;
+			childExecutionId?: string;
+		};
+	};
 	parentExecutionId?: string;
 	executionId: string;
 	workflowId: string;
-	status: 'running' | 'success' | 'error' | 'cancelled';
+	status: 'running' | 'waiting' | 'success' | 'error' | 'cancelled';
 	startedAt: string;
 	finishedAt: string;
 	nodeResults: Record<string, NodeExecutionResult>;
@@ -87,7 +127,7 @@ export interface ExecutionSummary {
 	executionId: string;
 	workflowId: string;
 	workflowName?: string;
-	status: 'running' | 'success' | 'error' | 'cancelled';
+	status: 'running' | 'waiting' | 'success' | 'error' | 'cancelled';
 	startedAt: string;
 	finishedAt: string;
 	durationMs: number;

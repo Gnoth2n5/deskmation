@@ -29,14 +29,22 @@ func GetBinaryTempDir() string {
 
 // Item đại diện cho 1 phần tử dữ liệu trong luồng thực thi (tương tự như { json, binary } trong n8n)
 type Item struct {
-	JSON   map[string]interface{} `json:"json"`
-	Binary map[string]BinaryData  `json:"binary,omitempty"`
+	JSON       map[string]interface{} `json:"json"`
+	Binary     map[string]BinaryData  `json:"binary,omitempty"`
+	PairedItem []ItemLink             `json:"pairedItem,omitempty"`
+}
+
+type ItemLink struct {
+	NodeID      string `json:"nodeId"`
+	OutputIndex int    `json:"outputIndex"`
+	ItemIndex   int    `json:"itemIndex"`
+	RunIndex    int    `json:"runIndex"`
 }
 
 type IMAPCursor struct {
-	Identity    string
-	UIDValidity uint32
-	UID         uint32
+	Identity    string `json:"identity"`
+	UIDValidity uint32 `json:"uidValidity"`
+	UID         uint32 `json:"uid"`
 }
 
 // Position tọa độ node trên React Flow canvas [X, Y]
@@ -74,15 +82,25 @@ type Connections map[string]map[string][][]ConnectionTarget
 
 // Workflow cấu trúc dữ liệu workflow hoàn chỉnh
 type Workflow struct {
-	ID          string                 `json:"id"`
-	Name        string                 `json:"name"`
-	Active      bool                   `json:"active"`
-	Nodes       []Node                 `json:"nodes"`
-	Connections Connections            `json:"connections"`
-	Settings    map[string]interface{} `json:"settings,omitempty"`
-	PinData     map[string][][]Item    `json:"pinData,omitempty"`
-	CreatedAt   time.Time              `json:"createdAt"`
-	UpdatedAt   time.Time              `json:"updatedAt"`
+	VersionID          string                 `json:"versionId,omitempty"`
+	PublishedVersionID string                 `json:"publishedVersionId,omitempty"`
+	ID                 string                 `json:"id"`
+	Name               string                 `json:"name"`
+	Active             bool                   `json:"active"`
+	Nodes              []Node                 `json:"nodes"`
+	Connections        Connections            `json:"connections"`
+	Settings           map[string]interface{} `json:"settings,omitempty"`
+	PinData            map[string][][]Item    `json:"pinData,omitempty"`
+	CreatedAt          time.Time              `json:"createdAt"`
+	UpdatedAt          time.Time              `json:"updatedAt"`
+}
+
+type WorkflowVersion struct {
+	VersionID  string    `json:"versionId"`
+	WorkflowID string    `json:"workflowId"`
+	Name       string    `json:"name"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Published  bool      `json:"published"`
 }
 
 // NodeExecutionResult kết quả chạy của 1 node cụ thể
@@ -124,6 +142,11 @@ type NodeExecutionRequest struct {
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow
 type ExecutionResult struct {
+	NodeID            string                         `json:"nodeId,omitempty"`
+	PreviousOnly      bool                           `json:"previousOnly,omitempty"`
+	TriggerCursor     *IMAPCursor                    `json:"triggerCursor,omitempty"`
+	Checkpoint        *ExecutionCheckpoint           `json:"checkpoint,omitempty"`
+	CallStack         []string                       `json:"callStack,omitempty"`
 	OutputData        []Item                         `json:"-"`
 	ParentExecutionID string                         `json:"parentExecutionId,omitempty"`
 	ExecutionID       string                         `json:"executionId"`
@@ -133,6 +156,12 @@ type ExecutionResult struct {
 	FinishedAt        time.Time                      `json:"finishedAt"`
 	NodeResults       map[string]NodeExecutionResult `json:"nodeResults"`
 	Error             string                         `json:"error,omitempty"`
+	Workflow          *Workflow                      `json:"workflow,omitempty"`
+	TriggerID         string                         `json:"triggerId,omitempty"`
+	TriggerData       []Item                         `json:"triggerData,omitempty"`
+	Manual            bool                           `json:"manual,omitempty"`
+	RetryOf           string                         `json:"retryOf,omitempty"`
+	RunOutputs        map[string][][][]Item          `json:"runOutputs,omitempty"`
 }
 
 // ExecutionSummary tóm tắt 1 lượt thực thi cho Dashboard

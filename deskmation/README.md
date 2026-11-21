@@ -103,6 +103,34 @@ Each poll handles at most 10 messages. Messages are limited to 50 MiB. Attachmen
 
 Extract PDF accepts a file path or binary input. It reads the PDF text layer and returns text, page data, page count, and a hasText flag. It does not perform OCR. Use First page and Last page to select a range. Last page 0 includes all remaining pages. Extraction runs in a separate process with a 30-second limit. Limits are 100 MiB per file, 1,000 pages, and 2 MiB of extracted text.
 
+## Expressions and linked items
+
+Each input item keeps references to its source node, output, item index, and run index. Sort, Filter, Split, Merge, Loop, and workflow calls keep these references. Use `$('Node').item.json` or `$node['Node'].json` to read the matching source item. Use `.first()`, `.last()`, `.all(outputIndex, runIndex)`, or `.itemMatching(inputIndex)` when you need an explicit selection. An ambiguous link produces an error.
+
+Code can return the original items to keep their links. Code can also return `pairedItem: { item: inputIndex }` or an array of input references when it creates new items. Aggregates can link to more than one source item.
+
+Expressions accept `{{ ... }}` and `={{ ... }}`. Expressions and Code share `$json`, `$binary`, `$input`, `$itemIndex`, `$workflow`, `$execution`, `$vars`, `$now`, and `$today`. Store workflow variables in `settings.variables`. Date helpers use JavaScript Date. They provide `toISO()` and `toMillis()`. They do not provide the complete Luxon API.
+
+Use Fixed or Expression in the node form. Insert field lists data fields and node references. Preview uses the selected input item. Numeric and boolean node options use the first input item. Assignment fields keep their item-level evaluation.
+
+## Saved drafts and published versions
+
+Save stores a draft. Publish saves and validates the current graph before it enables automatic runs. Automatic triggers, child calls, and error workflows use published snapshots. Manual tests use drafts. Publish child and error workflows before you use them in an automatic workflow.
+
+Open Versions to inspect a saved snapshot or restore it as a new draft. The editor saves the current draft before it restores another version. Restore does not change the published snapshot. Publish the restored draft when it is ready. The database migration publishes the existing snapshot of each active workflow.
+
+## Execution history and resume
+
+Execution history stores the workflow snapshot and trigger input. Retry original version uses the saved snapshot. Retry current version uses the latest draft for manual runs or the published version for automatic runs. Load in editor restores the snapshot and its captured data for debugging. Older execution records have no snapshot. Use Retry current version for these records.
+
+Wait stores its execution state in SQLite. It keeps completed nodes, loop batches, item links, and child calls. Timers resume while the app runs. A timer that expires while the app is closed resumes after startup. A forced stop during an action marks that execution as interrupted. Retry it explicitly.
+
+Webhook mode resumes from a JSON POST to the one-use resume URL. Form mode accepts text, numbers, email addresses, and checkboxes. Use the resume link in execution details or `$execution.resumeUrl`. The request body limit is 16 MiB. Source and binary files must remain available until the execution finishes.
+
+Cancel stops a waiting execution and its waiting child. Clear history keeps running and waiting executions. It also keeps child results that a waiting parent needs. IMAP waits keep the receipt pending until the workflow succeeds.
+
+The app saves a start record before a node can perform an action. A storage error stops execution if that start record cannot be saved.
+
 ## Code structure
 
 The frontend uses `useWorkflowEditor` for graph state, selection, history, and node changes. React Flow nodes and edges are the canonical graph. Workflow metadata does not store another graph. `useExecution` owns requests, progress events, cancellation, and result signatures. `useWorkflows` owns saved workflows, persistence, import, export, and navigation. `App.tsx` composes these owners and renders the UI.

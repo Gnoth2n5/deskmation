@@ -66,10 +66,27 @@ func (m *Manager) pollEmail(ctx context.Context, wf *model.Workflow, current mod
 			}
 			return io.EOF
 		}
-		result, runErr := m.execution.RunTriggered(ctx, wf, current.ID, []model.Item{item})
+		if cursor.Identity != next.Identity || cursor.UIDValidity != next.UIDValidity {
+			cursor = model.IMAPCursor{Identity: next.Identity, UIDValidity: next.UIDValidity}
+			if err := m.storage.SaveIMAPCursor(wf.ID, current.ID, cursor); err != nil {
+				return err
+			}
+		}
+		pending, pendingErr := m.storage.HasPendingIMAPExecution(wf.ID, current.ID, next)
+		if pendingErr != nil {
+			return pendingErr
+		}
+		if pending {
+			return io.EOF
+		}
+		result, runErr := m.execution.RunTriggered(ctx, wf, current.ID, []model.Item{item}, next)
 		m.notify("Email", wf.Name, runErr, result, "Email processed")
 		if runErr != nil {
 			return runErr
+		}
+		if result != nil && result.Status == "waiting" {
+			received = true
+			return io.EOF
 		}
 		if result == nil || result.Status != "success" {
 			if result != nil {
@@ -83,8 +100,23 @@ func (m *Manager) pollEmail(ctx context.Context, wf *model.Workflow, current mod
 		}
 		return err
 	})
-	if onEvent != nil && received && errors.Is(err, io.EOF) {
-		return true, nil
+	if errors.Is(err, io.EOF) {
+		return received, nil
 	}
 	return received, err
+}
+
+func (m *Manager) CompleteExecution(result *model.ExecutionResult) error {
+	if m.storage == nil || result.TriggerCursor == nil || result.ParentExecutionID != "" {
+		return nil
+	}
+	current, err := m.storage.GetIMAPCursor(result.WorkflowID, result.TriggerID)
+	if err != nil {
+		return err
+	}
+	next := *result.TriggerCursor
+	if current.Identity != next.Identity || current.UIDValidity != next.UIDValidity || current.UID >= next.UID {
+		return nil
+	}
+	return m.storage.SaveIMAPCursor(result.WorkflowID, result.TriggerID, next)
 }

@@ -8,6 +8,8 @@ import type {
 	Item,
 	NodeDescriptor,
 	Workflow,
+	WorkflowVersion,
+	ExpressionPreviewRequest,
 } from './workflow';
 
 declare global {
@@ -26,9 +28,36 @@ declare global {
 					ListWorkflows(): Promise<Workflow[]>;
 					GetWorkflow(id: string): Promise<Workflow>;
 					SaveWorkflow(workflow: Workflow): Promise<void>;
+					SaveDraft?(workflow: Workflow): Promise<Workflow>;
+					PublishWorkflow?(id: string, version: string): Promise<Workflow>;
+					SetWorkflowActive?(id: string, active: boolean): Promise<Workflow>;
+					ListWorkflowVersions?(id: string): Promise<WorkflowVersion[]>;
+					GetWorkflowVersion?(id: string, version: string): Promise<Workflow>;
+					RestoreWorkflowVersion?(id: string, version: string): Promise<Workflow>;
 					DeleteWorkflow(id: string): Promise<void>;
 					ListExecutions(limit: number): Promise<ExecutionSummary[]>;
 					GetExecution(id: string): Promise<ExecutionResult>;
+					GetExecutionState?(id: string): Promise<{
+						executionId: string;
+						status: ExecutionResult['status'];
+						wait?: {
+							nodeId: string;
+							mode: string;
+							until?: string;
+							resumeUrl?: string;
+							childExecutionId?: string;
+						};
+					}>;
+					LoadExecution?(id: string): Promise<ExecutionResult>;
+					RetryExecution?(
+						id: string,
+						useCurrent: boolean,
+						requestId: string,
+					): Promise<ExecutionResult>;
+					CancelSavedExecution?(id: string): Promise<void>;
+					PreviewExpression?(
+						request: ExpressionPreviewRequest,
+					): Promise<{ value: unknown; error?: string }>;
 					ClearExecutions(): Promise<void>;
 					RunWorkflow(workflow: Workflow): Promise<ExecutionResult>;
 					RunWorkflowWithRequest?(workflow: Workflow, requestId: string): Promise<ExecutionResult>;

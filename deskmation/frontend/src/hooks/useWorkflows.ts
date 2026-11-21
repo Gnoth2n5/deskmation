@@ -82,25 +82,30 @@ export function useWorkflows(
 		initData();
 	}, [refreshWorkflowsList]);
 
-	const persistWorkflow = async (savedWorkflow: Workflow) => {
+	const persistWorkflow = async (
+		savedWorkflow: Workflow,
+		afterSave?: (stored: Workflow) => Promise<Workflow>,
+	) => {
 		if (persistencePending.current) {
 			throw new Error(t('app.waitForTheCurrentSaveAndTryAgain'));
 		}
 		persistencePending.current = true;
 		setIsPersisting(true);
 		try {
-			if (window.go?.main?.App?.SaveWorkflow) {
+			let stored = savedWorkflow;
+			if (window.go?.main?.App?.SaveDraft) {
+				stored = await window.go.main.App.SaveDraft(savedWorkflow);
+			} else if (window.go?.main?.App?.SaveWorkflow) {
 				await window.go.main.App.SaveWorkflow(savedWorkflow);
 			}
-			const next = [
-				savedWorkflow,
-				...workflowsRef.current.filter((item) => item.id !== savedWorkflow.id),
-			];
+			if (afterSave) stored = await afterSave(stored);
+			const next = [stored, ...workflowsRef.current.filter((item) => item.id !== savedWorkflow.id)];
 			if (!window.go?.main?.App?.SaveWorkflow) {
 				localStorage.setItem('deskmation_workflows', JSON.stringify(next));
 			}
 			workflowsRef.current = next;
 			setWorkflows(next);
+			return stored;
 		} finally {
 			persistencePending.current = false;
 			setIsPersisting(false);
@@ -221,8 +226,63 @@ export function useWorkflows(
 
 	const handleSaveWorkflow = async () => {
 		const currentWf = getSerializedWorkflow();
-		await persistWorkflow(currentWf);
-		setWorkflow((previous) => ({ ...previous, updatedAt: currentWf.updatedAt }));
+		const stored = await persistWorkflow(currentWf);
+		setWorkflow((previous) =>
+			previous.id === stored.id
+				? {
+						...previous,
+						active: stored.active,
+						updatedAt: stored.updatedAt,
+						versionId: stored.versionId,
+						publishedVersionId: stored.publishedVersionId,
+					}
+				: previous,
+		);
+	};
+
+	const handlePublishWorkflow = async () => {
+		const stored = await persistWorkflow(
+			{ ...getSerializedWorkflow(), active: true },
+			async (snapshot) => {
+				return (
+					(await window.go?.main?.App?.PublishWorkflow?.(snapshot.id, snapshot.versionId ?? '')) ??
+					snapshot
+				);
+			},
+		);
+		setWorkflow((previous) =>
+			previous.id === stored.id
+				? {
+						...previous,
+						active: stored.active,
+						versionId: stored.versionId,
+						publishedVersionId: stored.publishedVersionId,
+						updatedAt: stored.updatedAt,
+					}
+				: previous,
+		);
+	};
+
+	const handleRestoreVersion = async (version: string) => {
+		const revision = workflowRevisionRef.current;
+		const restored = await persistWorkflow(getSerializedWorkflow(), async (snapshot) => {
+			if (!window.go?.main?.App?.RestoreWorkflowVersion) throw new Error(t('versions.unavailable'));
+			return window.go.main.App.RestoreWorkflowVersion(snapshot.id, version);
+		});
+		if (revision !== workflowRevisionRef.current) throw new Error(t('versions.editsChanged'));
+		handleOpenWorkflow(restored);
+	};
+
+	const handleLoadExecution = async (id: string) => {
+		const revision = workflowRevisionRef.current;
+		if (currentView === 'editor') await handleSaveWorkflow();
+		if (!window.go?.main?.App?.LoadExecution) throw new Error(t('executionsTab.loadUnavailable'));
+		const result = await window.go.main.App.LoadExecution(id);
+		if (revision !== workflowRevisionRef.current) throw new Error(t('versions.editsChanged'));
+		if (!result.workflow) throw new Error(t('executionsTab.noSnapshot'));
+		editor.loadWorkflow(result.workflow);
+		execution.loadData(result);
+		setCurrentView('editor');
 	};
 
 	const handleBackToDashboard = async () => {
@@ -274,12 +334,12 @@ export function useWorkflows(
 					return;
 				}
 			}
-			await persistWorkflow(imported);
+			const savedImport = await persistWorkflow(imported);
 			if (currentView === 'editor' && revision !== workflowRevisionRef.current) {
 				alert(t('app.theWorkflowChangedDuringImportSaveYourCurrentWork'));
 				return;
 			}
-			handleOpenWorkflow(imported);
+			handleOpenWorkflow(savedImport);
 		} catch {
 			alert(t('app.theWorkflowCouldnTBeImportedYourCurrentWorkflow'));
 		}
@@ -287,11 +347,20 @@ export function useWorkflows(
 
 	const handleToggleActiveInEditor = async () => {
 		const updated = { ...getSerializedWorkflow(), active: !workflow.active };
-		await persistWorkflow(updated);
+		const stored = await persistWorkflow(updated, async (snapshot) => {
+			if (updated.active)
+				return (
+					(await window.go?.main?.App?.PublishWorkflow?.(snapshot.id, snapshot.versionId ?? '')) ??
+					snapshot
+				);
+			return (await window.go?.main?.App?.SetWorkflowActive?.(snapshot.id, false)) ?? snapshot;
+		});
 		setWorkflow((previous) => ({
 			...previous,
-			active: updated.active,
-			updatedAt: updated.updatedAt,
+			active: stored.active,
+			updatedAt: stored.updatedAt,
+			versionId: stored.versionId,
+			publishedVersionId: stored.publishedVersionId,
 		}));
 	};
 
@@ -311,5 +380,8 @@ export function useWorkflows(
 		handleExportWorkflow,
 		handleImportWorkflow,
 		handleToggleActiveInEditor,
+		handlePublishWorkflow,
+		handleRestoreVersion,
+		handleLoadExecution,
 	};
 }

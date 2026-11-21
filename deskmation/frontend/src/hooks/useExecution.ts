@@ -26,6 +26,11 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 		try {
 			if (window.go?.main?.App?.CancelExecution) {
 				await window.go.main.App.CancelExecution();
+				if (
+					(executionResult?.status === 'waiting' || executionResult?.status === 'running') &&
+					window.go.main.App.GetExecution
+				)
+					loadData(await window.go.main.App.GetExecution(executionResult.executionId));
 			}
 		} catch (err) {
 			console.error('Error cancelling workflow:', err);
@@ -34,6 +39,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 	};
 
 	const handleRunWorkflow = async () => {
+		let paused = false;
 		setIsRunning(true);
 		setExecutionResult(null);
 
@@ -54,6 +60,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 				? window.go.main.App.RunWorkflowWithRequest(currentWf, requestId)
 				: window.go.main.App.RunWorkflow(currentWf));
 			if (workflowRevisionRef.current !== revision) return;
+			paused = result.status === 'waiting';
 			setResultSignatures(
 				Object.fromEntries(
 					Object.keys(result.nodeResults).map((id) => [id, getNodeResultSignature(currentWf, id)]),
@@ -77,6 +84,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 							...n.data,
 							status: nodeRes ? nodeRes.status : undefined,
 							outputCounts: nodeRes?.data?.map((items) => items.length),
+							waitingUntil: nodeRes.waitingUntil,
 						},
 					};
 				}),
@@ -91,7 +99,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 			activeRequest.current = null;
 			setNodes((prior) =>
 				prior.map((node) =>
-					node.data.status === 'running' || node.data.status === 'waiting'
+					node.data.status === 'running' || (!paused && node.data.status === 'waiting')
 						? { ...node, data: { ...node.data, status: undefined } }
 						: node,
 				),
@@ -100,6 +108,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 	};
 
 	const handleRunNode = async (selected: WorkflowNode, previous: boolean, listen = false) => {
+		let paused = false;
 		if (isRunning) return;
 		setNodeError('');
 		const currentWf = getSerializedWorkflow();
@@ -143,6 +152,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 				? await window.go.main.App.ListenForTrigger(request)
 				: await window.go.main.App.RunNode(request);
 			if (workflowRevisionRef.current !== revision) return;
+			paused = next.status === 'waiting';
 			const signatures = Object.fromEntries(
 				Object.keys(next.nodeResults).map((id) => [id, getNodeResultSignature(currentWf, id)]),
 			);
@@ -163,6 +173,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 									...node.data,
 									status: next.nodeResults[node.id].status,
 									outputCounts: next.nodeResults[node.id].data?.map((items) => items.length),
+									waitingUntil: next.nodeResults[node.id].waitingUntil,
 								},
 							}
 						: node,
@@ -174,7 +185,7 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 			listeningRequest.current = false;
 			setNodes((prior) =>
 				prior.map((node) =>
-					node.data.status === 'running' || node.data.status === 'waiting'
+					node.data.status === 'running' || (!paused && node.data.status === 'waiting')
 						? { ...node, data: { ...node.data, status: undefined } }
 						: node,
 				),
@@ -231,6 +242,77 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 		setResultSignatures({});
 		inputSignatures.current = {};
 	}, []);
+	const loadData = useCallback(
+		(result: ExecutionResult) => {
+			const snapshot = result.workflow;
+			if (!snapshot) return;
+			setExecutionResult(result);
+			setResultSignatures(
+				Object.fromEntries(
+					Object.keys(result.nodeResults).map((id) => [id, getNodeResultSignature(snapshot, id)]),
+				),
+			);
+			inputSignatures.current = Object.fromEntries(
+				Object.keys(result.nodeResults).map((id) => [id, getNodeInputSignature(snapshot, id)]),
+			);
+			setNodes((prior) =>
+				prior.map((node) => ({
+					...node,
+					data: {
+						...node.data,
+						status: result.nodeResults[node.id]?.status,
+						outputCounts: result.nodeResults[node.id]?.data?.map((items) => items.length),
+						waitingUntil: result.nodeResults[node.id]?.waitingUntil,
+					},
+				})),
+			);
+		},
+		[setNodes],
+	);
+	useEffect(() => {
+		if (
+			(executionResult?.status !== 'waiting' && executionResult?.status !== 'running') ||
+			!window.go?.main?.App?.GetExecution
+		)
+			return;
+		let cancelled = false;
+		const id = executionResult.executionId;
+		const timer = setInterval(async () => {
+			try {
+				if (window.go.main.App.GetExecutionState) {
+					const state = await window.go.main.App.GetExecutionState(id);
+					if (
+						state.status === executionResult.status &&
+						state.wait?.resumeUrl === executionResult.checkpoint?.wait?.resumeUrl &&
+						state.wait?.childExecutionId === executionResult.checkpoint?.wait?.childExecutionId
+					)
+						return;
+				}
+				const next = await window.go.main.App.GetExecution(id);
+				if (
+					!cancelled &&
+					(next.status !== executionResult.status ||
+						next.checkpoint?.wait?.resumeUrl !== executionResult.checkpoint?.wait?.resumeUrl ||
+						next.checkpoint?.wait?.childExecutionId !==
+							executionResult.checkpoint?.wait?.childExecutionId)
+				)
+					loadData(next);
+			} catch (error) {
+				if (!cancelled)
+					setNodeError(error instanceof Error ? error.message : t('executionsTab.refreshFailed'));
+			}
+		}, 1000);
+		return () => {
+			cancelled = true;
+			clearInterval(timer);
+		};
+	}, [
+		executionResult?.executionId,
+		executionResult?.status,
+		executionResult?.checkpoint?.wait?.resumeUrl,
+		executionResult?.checkpoint?.wait?.childExecutionId,
+		loadData,
+	]);
 	return {
 		isRunning,
 		executionResult,
@@ -242,5 +324,6 @@ export function useExecution(editor: ReturnType<typeof useWorkflowEditor>) {
 		handleExecuteNode,
 		handleCloseDetails,
 		reset,
+		loadData,
 	};
 }

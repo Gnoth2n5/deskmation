@@ -6,13 +6,16 @@ import type {
 	NodeDescriptor,
 	NodeExecutionResult,
 	WorkflowNode,
+	ExpressionPreviewRequest,
 } from '../types/workflow';
 import { getDefaultParameters } from '../editor/formUtils';
 import { DynamicForm } from './DynamicForm';
 import { CredentialsModal } from './CredentialsModal';
 import { Button } from './ui/Button';
+import { ExpressionContext } from './ExpressionField';
 
 interface PropertyPanelProps {
+	expressionContext?: Omit<ExpressionPreviewRequest, 'expression' | 'itemIndex'>;
 	node: WorkflowNode | null;
 	descriptor?: NodeDescriptor;
 	nodeResult?: NodeExecutionResult;
@@ -23,6 +26,7 @@ interface PropertyPanelProps {
 }
 
 function NodeConfiguration({
+	expressionContext,
 	node,
 	descriptor,
 	onUpdate,
@@ -143,23 +147,25 @@ function NodeConfiguration({
 								)}
 							</section>
 						)}
-						<DynamicForm
-							properties={(descriptor?.properties ?? []).filter(
-								(property) =>
-									!descriptor?.supportedCredentials?.some((type) => node.credentials?.[type]) ||
-									![
-										'host',
-										'port',
-										'database',
-										'user',
-										'password',
-										'botToken',
-										'webhookUrl',
-									].includes(property.name),
-							)}
-							values={parameters}
-							onChange={(key, value) => update({ parameters: { ...parameters, [key]: value } })}
-						/>
+						<ExpressionContext.Provider value={expressionContext}>
+							<DynamicForm
+								properties={(descriptor?.properties ?? []).filter(
+									(property) =>
+										!descriptor?.supportedCredentials?.some((type) => node.credentials?.[type]) ||
+										![
+											'host',
+											'port',
+											'database',
+											'user',
+											'password',
+											'botToken',
+											'webhookUrl',
+										].includes(property.name),
+								)}
+								values={parameters}
+								onChange={(key, value) => update({ parameters: { ...parameters, [key]: value } })}
+							/>
+						</ExpressionContext.Provider>
 					</>
 				) : (
 					<DynamicForm

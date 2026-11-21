@@ -6,6 +6,10 @@ export function CancelExecution() {
   return window['go']['main']['App']['CancelExecution']();
 }
 
+export function CancelSavedExecution(arg1) {
+  return window['go']['main']['App']['CancelSavedExecution'](arg1);
+}
+
 export function ChoosePath(arg1) {
   return window['go']['main']['App']['ChoosePath'](arg1);
 }
@@ -42,12 +46,20 @@ export function GetExecution(arg1) {
   return window['go']['main']['App']['GetExecution'](arg1);
 }
 
+export function GetExecutionState(arg1) {
+  return window['go']['main']['App']['GetExecutionState'](arg1);
+}
+
 export function GetStartupError() {
   return window['go']['main']['App']['GetStartupError']();
 }
 
 export function GetWorkflow(arg1) {
   return window['go']['main']['App']['GetWorkflow'](arg1);
+}
+
+export function GetWorkflowVersion(arg1, arg2) {
+  return window['go']['main']['App']['GetWorkflowVersion'](arg1, arg2);
 }
 
 export function HideWindow() {
@@ -66,12 +78,20 @@ export function ListExecutions(arg1) {
   return window['go']['main']['App']['ListExecutions'](arg1);
 }
 
+export function ListWorkflowVersions(arg1) {
+  return window['go']['main']['App']['ListWorkflowVersions'](arg1);
+}
+
 export function ListWorkflows() {
   return window['go']['main']['App']['ListWorkflows']();
 }
 
 export function ListenForTrigger(arg1) {
   return window['go']['main']['App']['ListenForTrigger'](arg1);
+}
+
+export function LoadExecution(arg1) {
+  return window['go']['main']['App']['LoadExecution'](arg1);
 }
 
 export function Notify(arg1, arg2) {
@@ -82,8 +102,24 @@ export function OpenBinaryFile(arg1) {
   return window['go']['main']['App']['OpenBinaryFile'](arg1);
 }
 
+export function PreviewExpression(arg1) {
+  return window['go']['main']['App']['PreviewExpression'](arg1);
+}
+
+export function PublishWorkflow(arg1, arg2) {
+  return window['go']['main']['App']['PublishWorkflow'](arg1, arg2);
+}
+
 export function QuitApp() {
   return window['go']['main']['App']['QuitApp']();
+}
+
+export function RestoreWorkflowVersion(arg1, arg2) {
+  return window['go']['main']['App']['RestoreWorkflowVersion'](arg1, arg2);
+}
+
+export function RetryExecution(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RetryExecution'](arg1, arg2, arg3);
 }
 
 export function RunNode(arg1) {
@@ -102,12 +138,20 @@ export function SaveCredential(arg1) {
   return window['go']['main']['App']['SaveCredential'](arg1);
 }
 
+export function SaveDraft(arg1) {
+  return window['go']['main']['App']['SaveDraft'](arg1);
+}
+
 export function SaveWorkflow(arg1) {
   return window['go']['main']['App']['SaveWorkflow'](arg1);
 }
 
 export function SetAutoStart(arg1) {
   return window['go']['main']['App']['SetAutoStart'](arg1);
+}
+
+export function SetWorkflowActive(arg1, arg2) {
+  return window['go']['main']['App']['SetWorkflowActive'](arg1, arg2);
 }
 
 export function ShowWindow() {
