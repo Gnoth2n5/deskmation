@@ -14,12 +14,20 @@ export function ChoosePath(arg1) {
   return window['go']['main']['App']['ChoosePath'](arg1);
 }
 
+export function CleanupBinaryFiles(arg1) {
+  return window['go']['main']['App']['CleanupBinaryFiles'](arg1);
+}
+
 export function ClearExecutions() {
   return window['go']['main']['App']['ClearExecutions']();
 }
 
 export function DeleteCredential(arg1) {
   return window['go']['main']['App']['DeleteCredential'](arg1);
+}
+
+export function DeleteDataTable(arg1) {
+  return window['go']['main']['App']['DeleteDataTable'](arg1);
 }
 
 export function DeleteWorkflow(arg1) {
@@ -54,6 +62,10 @@ export function GetStartupError() {
   return window['go']['main']['App']['GetStartupError']();
 }
 
+export function GetWebhookBaseURL() {
+  return window['go']['main']['App']['GetWebhookBaseURL']();
+}
+
 export function GetWorkflow(arg1) {
   return window['go']['main']['App']['GetWorkflow'](arg1);
 }
@@ -72,6 +84,10 @@ export function IsAutoStartEnabled() {
 
 export function ListCredentials() {
   return window['go']['main']['App']['ListCredentials']();
+}
+
+export function ListDataTables() {
+  return window['go']['main']['App']['ListDataTables']();
 }
 
 export function ListExecutions(arg1) {
@@ -122,6 +138,10 @@ export function RetryExecution(arg1, arg2, arg3) {
   return window['go']['main']['App']['RetryExecution'](arg1, arg2, arg3);
 }
 
+export function RunDataTable(arg1) {
+  return window['go']['main']['App']['RunDataTable'](arg1);
+}
+
 export function RunNode(arg1) {
   return window['go']['main']['App']['RunNode'](arg1);
 }
@@ -136,6 +156,10 @@ export function RunWorkflowWithRequest(arg1, arg2) {
 
 export function SaveCredential(arg1) {
   return window['go']['main']['App']['SaveCredential'](arg1);
+}
+
+export function SaveDataTable(arg1) {
+  return window['go']['main']['App']['SaveDataTable'](arg1);
 }
 
 export function SaveDraft(arg1) {

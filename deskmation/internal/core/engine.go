@@ -32,6 +32,9 @@ type Engine struct {
 
 // RunOptions selects the graph and data for an execution.
 type RunOptions struct {
+	Respond           func(model.WebhookReply) error
+	StaticData        map[string]interface{}
+	StaticVersion     int64
 	TriggerCursor     *model.IMAPCursor
 	NodeID            string
 	InputData         []model.Item
@@ -120,7 +123,7 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 						return nil, fmt.Errorf("Loop Over Items has only input 0")
 					}
 					handler, _ := e.registry.Get(g.nodes[target.Node].Type)
-					if inputs := handler.Descriptor().Inputs; len(inputs) > 0 && target.Index >= len(inputs) {
+					if inputs := handler.Descriptor().Inputs; len(inputs) > 0 && target.Index >= len(inputs) && !(g.nodes[target.Node].Type == "deskmation.merge" && target.Index < 8) {
 						return nil, fmt.Errorf("Connection input index is outside the node's inputs")
 					}
 					g.parents[target.Node] = append(g.parents[target.Node], inputLink{source: source, output: output, target: target})
@@ -210,6 +213,11 @@ func (e *Engine) ExecutionSignatures(wf *model.Workflow) (map[string]string, map
 }
 
 func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions) (*model.ExecutionResult, error) {
+	stack, _ := ctx.Value(workflowStackKey{}).([]string)
+	if len(stack) == 0 {
+		model.BinaryUse.RLock()
+		defer model.BinaryUse.RUnlock()
+	}
 	result := &model.ExecutionResult{ExecutionID: fmt.Sprintf("exec_%d", time.Now().UnixNano()), Status: "running", StartedAt: time.Now(), NodeResults: map[string]model.NodeExecutionResult{}}
 	if options.Resume != nil {
 		if err := deepcopy.Copy(&result, options.Resume); err != nil {
@@ -287,7 +295,29 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	}
 	execCtx := model.NewExecutionContext(wf)
 	execCtx.Context = ctx
+	execCtx.Respond = options.Respond
+	if e.credResolver != nil {
+		execCtx.LoadCredential = e.credResolver.GetCredential
+		if writer, ok := e.credResolver.(interface{ SaveCredential(*model.Credential) error }); ok {
+			execCtx.SaveCredential = writer.SaveCredential
+		}
+	}
+	if tables, ok := e.credResolver.(interface {
+		RunDataTable(model.DataTableRequest) ([]model.DataRow, error)
+	}); ok {
+		execCtx.DataTable = tables.RunDataTable
+	}
 	execCtx.ExecutionID, execCtx.Manual = result.ExecutionID, options.Manual
+	if options.Resume != nil {
+		execCtx.StaticData = result.StaticData
+	} else if options.StaticData != nil {
+		execCtx.StaticData = options.StaticData
+		result.StaticVersion = options.StaticVersion
+	}
+	if execCtx.StaticData == nil {
+		execCtx.StaticData = map[string]interface{}{}
+	}
+	defer func() { result.StaticData = execCtx.StaticData }()
 	if options.Durable {
 		token, err := newResumeToken()
 		if err != nil {
@@ -471,11 +501,12 @@ func (e *Engine) Run(ctx context.Context, wf *model.Workflow, options RunOptions
 	return result, nil
 }
 
-func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions) model.NodeExecutionResult {
+func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContext, current model.Node, input []model.Item, sources []model.InputSource, options RunOptions) (result model.NodeExecutionResult) {
 	execCtx.CurrentNodeID = current.ID
 	input = execCtx.LinkInputs(input, sources)
 	execCtx.ClearNodeLogs(current.ID)
-	result := model.NodeExecutionResult{NodeID: current.ID, NodeName: current.Name, Status: "running", InputData: []model.Item{}, InputSources: sources}
+	result = model.NodeExecutionResult{NodeID: current.ID, NodeName: current.Name, Status: "running", InputData: []model.Item{}, InputSources: sources}
+	defer func() { finishErrorOutput(&result, current, input) }()
 	notify := func() {
 		if options.OnNode != nil {
 			options.OnNode(result)

@@ -575,3 +575,30 @@ body,
 .compact-node .react-flow__handle:hover::after {
 	outline: 2px solid currentColor;
 }
+
+.data-tables {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 5);
+	margin-block: calc(var(--spacing) * 4);
+	border: thin solid var(--color-slate-700);
+	border-radius: var(--radius-lg);
+}
+.data-tables label {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 2);
+}
+.data-tables table {
+	width: 100%;
+}
+.data-tables td {
+	padding: calc(var(--spacing) * 2);
+	vertical-align: top;
+}
+.data-tables pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-size: var(--text-xs);
+}

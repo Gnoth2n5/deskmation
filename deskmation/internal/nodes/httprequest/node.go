@@ -23,6 +23,7 @@ func (n *HTTPRequestNode) Descriptor() node.NodeDescriptor {
 			"httpBearerAuth",
 			"httpHeaderAuth",
 			"httpBasicAuth",
+			"httpOAuth2", "httpOAuth1", "httpDigestAuth",
 		},
 		Properties: Properties,
 	}

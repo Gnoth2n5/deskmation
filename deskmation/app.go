@@ -82,6 +82,43 @@ func (a *App) GetStartupError() string {
 	return ""
 }
 
+func (a *App) GetWebhookBaseURL() string { return a.execution.WebhookBaseURL() }
+
+func (a *App) CleanupBinaryFiles(days int) (int, error) {
+	if a.storage == nil {
+		return 0, fmt.Errorf("Storage is unavailable")
+	}
+	if days < 1 || days > 365 {
+		return 0, fmt.Errorf("Use a retention period from 1 to 365 days")
+	}
+	return a.storage.PruneBinaryFiles(time.Duration(days) * 24 * time.Hour)
+}
+
+func (a *App) ListDataTables() ([]model.DataTable, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.ListDataTables()
+}
+func (a *App) SaveDataTable(table model.DataTable) (model.DataTable, error) {
+	if a.storage == nil {
+		return table, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.SaveDataTable(table)
+}
+func (a *App) DeleteDataTable(id string) error {
+	if a.storage == nil {
+		return fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.DeleteDataTable(id)
+}
+func (a *App) RunDataTable(request model.DataTableRequest) ([]model.DataRow, error) {
+	if a.storage == nil {
+		return nil, fmt.Errorf("Storage is unavailable")
+	}
+	return a.storage.RunDataTable(request)
+}
+
 // startup is called when the app starts. The context is saved
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
@@ -400,7 +437,11 @@ func (a *App) GetExecutionState(id string) (*model.ExecutionState, error) {
 // ClearExecutions purges all execution history
 func (a *App) ClearExecutions() error {
 	if a.storage != nil {
-		return a.storage.ClearExecutions()
+		if err := a.storage.ClearExecutions(); err != nil {
+			return err
+		}
+		_, err := a.storage.PruneBinaryFiles(7 * 24 * time.Hour)
+		return err
 	}
 	return fmt.Errorf("Storage is unavailable. Restart Deskmation and try again")
 }

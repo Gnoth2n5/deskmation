@@ -15,6 +15,7 @@ func (*LoopNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{Type: "deskmation.loop", Name: "Loop Over Items", Category: "logic", Icon: "Repeat", Description: "Run the loop branch in batches. Connect its final output back to this node. Done emits the collected results.", Outputs: []string{"done", "loop"}, Properties: []model.PropertyDefinition{
 		{Name: "batchSize", DisplayName: "Batch size", Type: "number", Default: 1},
 		{Name: "maxIterations", DisplayName: "Maximum iterations", Type: "number", Default: 1000},
+		{Name: "reset", DisplayName: "Reset with returned items", Type: "boolean", Default: false, Description: "Use the returned items as the next input when this value is true. An empty return ends the loop."},
 	}}
 }
 func Limits(current model.Node, total int) (int, int, error) {

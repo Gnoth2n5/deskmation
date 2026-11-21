@@ -124,6 +124,11 @@ func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.Executi
 		if err != nil {
 			return nil, err
 		}
+		if sourceMode == "binary" {
+			if err := model.TrackBinaryFile(filePath); err != nil {
+				return nil, err
+			}
+		}
 		return [][]model.Item{{{
 			JSON: map[string]interface{}{
 				"success":     true,

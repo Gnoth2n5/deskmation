@@ -237,3 +237,9 @@ func init() {
 func init() {
 	Properties = append(Properties, model.PropertyDefinition{Name: "itemsPath", DisplayName: "Response item field", Type: "string", Description: "Array path in the response, such as data.items"})
 }
+
+func init() {
+	Properties = append(Properties,
+		model.PropertyDefinition{Name: "paginationMode", DisplayName: "Pagination mode", Type: "options", Default: "url", Options: []model.PropertyOption{{Name: "Next URL", Value: "url"}, {Name: "Offset", Value: "offset"}, {Name: "Page number", Value: "page"}, {Name: "Cursor", Value: "cursor"}}},
+		model.PropertyDefinition{Name: "paginationParameter", DisplayName: "Pagination parameter", Type: "string", Default: "offset"}, model.PropertyDefinition{Name: "paginationStart", DisplayName: "Start value", Type: "number", Default: 0}, model.PropertyDefinition{Name: "paginationStep", DisplayName: "Offset step", Type: "number", Default: 100}, model.PropertyDefinition{Name: "cursorPath", DisplayName: "Response cursor path", Type: "string", Default: "data.next_cursor"}, model.PropertyDefinition{Name: "pageIntervalMs", DisplayName: "Page interval (ms)", Type: "number", Default: 20}, model.PropertyDefinition{Name: "batchSize", DisplayName: "Request batch size", Type: "number", Default: 0}, model.PropertyDefinition{Name: "batchIntervalMs", DisplayName: "Batch interval (ms)", Type: "number", Default: 0})
+}

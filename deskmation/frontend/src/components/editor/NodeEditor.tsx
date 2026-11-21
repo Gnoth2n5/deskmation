@@ -57,6 +57,18 @@ export function NodeEditor({
 	onPin,
 }: NodeEditorProps) {
 	const root = useRef<HTMLDivElement>(null);
+	const [triggerUrl, setTriggerUrl] = useState('');
+	useEffect(() => {
+		if (node.type === 'deskmation.formTrigger' || node.type === 'deskmation.webhookTrigger') {
+			void window.go?.main?.App?.GetWebhookBaseURL?.().then((base) =>
+				setTriggerUrl(
+					base +
+						(node.type === 'deskmation.formTrigger' ? '/form/' : '/webhook/') +
+						String(node.parameters.path ?? ''),
+				),
+			);
+		}
+	}, [node.type, node.parameters.path]);
 	const resolvedDescriptor = useMemo(() => {
 		if (!descriptor || node.type !== 'deskmation.switch') return descriptor;
 		return {
@@ -326,6 +338,12 @@ export function NodeEditor({
 								setLeft(Math.max(20, Math.min(40, left + (event.key === 'ArrowRight' ? 1 : -1))));
 						}}
 					/>
+					{triggerUrl && (
+						<label className="form-help">
+							{t('editor.triggerUrl')}
+							<input className="form-input" readOnly value={triggerUrl} />
+						</label>
+					)}
 					<PropertyPanel
 						expressionContext={
 							workflow

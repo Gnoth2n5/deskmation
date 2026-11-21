@@ -134,7 +134,7 @@ export const CustomNode = memo(({ id, data, selected }: NodeProps) => {
 	const node = isWorkflowNode(data.nodeData) ? data.nodeData : undefined;
 	const descriptor = isNodeDescriptor(data.descriptor) ? data.descriptor : undefined;
 	const outputs = node ? getNodeOutputs(node, descriptor) : ['main'];
-	const inputs = getNodeInputs(descriptor);
+	const inputs = getNodeInputs(descriptor, node);
 	const signature = [...inputs, ...outputs].join('|');
 	useEffect(() => {
 		updateInternals(id);

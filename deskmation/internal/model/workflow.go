@@ -16,7 +16,6 @@ type BinaryData struct {
 	Temporary bool   `json:"temporary,omitempty"`
 }
 
-// shortcut: Temporary files persist, add expiry when ownership tracking supports safe cleanup.
 func GetBinaryTempDir() string {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -142,6 +141,8 @@ type NodeExecutionRequest struct {
 
 // ExecutionResult kết quả toàn bộ lượt chạy workflow
 type ExecutionResult struct {
+	StaticData        map[string]interface{}         `json:"staticData,omitempty"`
+	StaticVersion     int64                          `json:"staticVersion,omitempty"`
 	NodeID            string                         `json:"nodeId,omitempty"`
 	PreviousOnly      bool                           `json:"previousOnly,omitempty"`
 	TriggerCursor     *IMAPCursor                    `json:"triggerCursor,omitempty"`

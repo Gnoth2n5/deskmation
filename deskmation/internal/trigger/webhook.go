@@ -4,12 +4,12 @@ import (
 	"context"
 	"crypto/subtle"
 	"deskmation/internal/execution"
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"deskmation/internal/storage"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"strings"
@@ -44,6 +44,7 @@ func (h *WebhookServer) Start() error {
 	mux.HandleFunc("/webhook/", h.handleWebhook(false))
 	mux.HandleFunc("/webhook-test/", h.handleWebhook(true))
 	mux.HandleFunc("/resume/", h.handleResume)
+	mux.HandleFunc("/form/", h.handleForm)
 
 	h.server = &http.Server{
 		Addr:              h.webhookAddr,
@@ -136,21 +137,21 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			return
 		}
 
-		// Đọc Body
-		bodyBytes, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 16<<20))
-		if readErr != nil {
-			http.Error(w, "Request body could not be read", http.StatusRequestEntityTooLarge)
-			return
-		}
-		defer r.Body.Close()
-
 		var bodyData interface{}
-		if len(bodyBytes) > 0 {
-			if err := json.Unmarshal(bodyBytes, &bodyData); err != nil {
-				bodyData = string(bodyBytes)
+		var binary map[string]model.BinaryData
+		var bodyBytes []byte
+		parse := func() bool {
+			var readErr error
+			bodyData, binary, readErr = parseRequest(r, w)
+			if readErr != nil {
+				http.Error(w, "Request body could not be read", 413)
+				return false
 			}
-		} else {
-			bodyData = map[string]interface{}{}
+			bodyBytes, _ = r.Context().Value(requestRawKey{}).([]byte)
+			if bodyBytes == nil {
+				bodyBytes, _ = json.Marshal(bodyData)
+			}
+			return true
 		}
 
 		headers := flatten(r.Header)
@@ -170,7 +171,10 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			if !h.authenticateWebhook(w, r, listener.node) {
 				return
 			}
-			item := model.Item{JSON: map[string]interface{}{"headers": headers, "query": query, "body": webhookBody(listener.node, bodyBytes, bodyData), "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
+			if !parse() {
+				return
+			}
+			item := model.Item{Binary: binary, JSON: map[string]interface{}{"headers": headers, "query": query, "body": webhookBody(listener.node, bodyBytes, bodyData), "method": r.Method, "path": r.URL.Path, "timestamp": time.Now().Format(time.RFC3339)}}
 			select {
 			case listener.items <- []model.Item{item}:
 				w.WriteHeader(http.StatusAccepted)
@@ -195,6 +199,7 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 
 		var targetWorkflow *model.Workflow
 		var triggerNode model.Node
+		routeParams := map[string]interface{}{}
 		for _, wf := range workflows {
 			if !isTest && !wf.Active {
 				continue
@@ -209,12 +214,14 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 						nodeMethod = "GET"
 					}
 
-					pathMatch := (nodePath == targetPath || wf.ID == targetPath)
+					captured, pathMatch := matchRoute(nodePath, targetPath)
+					pathMatch = pathMatch || wf.ID == targetPath
 					methodMatch := (nodeMethod == r.Method || nodeMethod == "ANY")
 
 					if pathMatch && methodMatch {
 						targetWorkflow = wf
 						triggerNode = node
+						routeParams = captured
 						break
 					}
 				}
@@ -239,9 +246,14 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			return
 		}
 
+		if !parse() {
+			return
+		}
 		// Capture the accepted request.
 		triggerItem := model.Item{
+			Binary: binary,
 			JSON: map[string]interface{}{
+				"params":    routeParams,
 				"headers":   headers,
 				"query":     query,
 				"body":      webhookBody(triggerNode, bodyBytes, bodyData),
@@ -254,9 +266,27 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 		runCtx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 		defer cancel()
 
-		result, err := h.execution.RunTriggered(runCtx, targetWorkflow, triggerNode.ID, []model.Item{triggerItem})
+		responded := false
+		respond := func(reply model.WebhookReply) error {
+			configured, _ := triggerNode.Parameters["responseMode"].(string)
+			if configured != "node" {
+				return fmt.Errorf("Set the webhook response mode to Respond to Webhook node")
+			}
+			if responded {
+				return fmt.Errorf("The webhook already has a response")
+			}
+			if err := sendReply(w, r, reply); err != nil {
+				return err
+			}
+			responded = true
+			return nil
+		}
+		result, err := h.execution.RunWebhook(runCtx, targetWorkflow, triggerNode.ID, []model.Item{triggerItem}, respond)
 		h.notify("Webhook", targetWorkflow.Name, err, result, fmt.Sprintf("Received request %s %s", r.Method, r.URL.Path))
 
+		if responded {
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
 		if err != nil || result == nil || result.Status == "error" || result.Status == "cancelled" {
 			if err == nil {
@@ -287,6 +317,10 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			code = 200
 		}
 		mode, _ := triggerNode.Parameters["responseMode"].(string)
+		if mode == "node" {
+			http.Error(w, "Connect Respond to Webhook to send a response", 500)
+			return
+		}
 		if mode == "custom" {
 			items := []model.Item{triggerItem}
 			execution := model.NewExecutionContext(targetWorkflow)
@@ -317,9 +351,25 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 			for key, value := range headers {
 				w.Header().Set(key, value)
 			}
-			w.WriteHeader(code)
-			if r.Method != "HEAD" && code != 204 && code != 304 {
-				_ = json.NewEncoder(w).Encode(body)
+			kind, _ := triggerNode.Parameters["responseType"].(string)
+			reply := model.WebhookReply{Mode: kind, Status: code, Body: body, Headers: headers}
+			if kind == "text" {
+				text, _ := triggerNode.Parameters["responseText"].(string)
+				reply.Body, err = expr.EvaluateString(text, items[0], items, execution)
+				if err != nil {
+					http.Error(w, "Response text could not be evaluated", 500)
+					return
+				}
+			}
+			if kind == "binary" {
+				field, _ := triggerNode.Parameters["binaryProperty"].(string)
+				if field == "" {
+					field = "data"
+				}
+				reply.Binary = items[0].Binary[field]
+			}
+			if err := sendReply(w, r, reply); err != nil {
+				http.Error(w, err.Error(), 500)
 			}
 			return
 		}

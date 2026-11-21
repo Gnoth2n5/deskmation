@@ -8,6 +8,11 @@ import (
 
 // ExecutionContext lưu trữ trạng thái chạy và dữ liệu đầu ra của các node theo từng cổng ra
 type ExecutionContext struct {
+	Respond         func(WebhookReply) error
+	LoadCredential  func(string) (*Credential, error)
+	SaveCredential  func(*Credential) error
+	DataTable       func(DataTableRequest) ([]DataRow, error)
+	StaticData      map[string]interface{}
 	mu              sync.RWMutex
 	Context         context.Context
 	Workflow        *Workflow
@@ -31,6 +36,7 @@ func NewExecutionContext(wf *Workflow) *ExecutionContext {
 		Context:         context.Background(),
 		Workflow:        wf,
 		NodeOutputs:     make(map[string][][]Item),
+		StaticData:      make(map[string]interface{}),
 		RunOutputs:      make(map[string][][][]Item),
 		NodeInputs:      make(map[string]map[int][]Item),
 		SubExecutionIDs: make(map[string]string),

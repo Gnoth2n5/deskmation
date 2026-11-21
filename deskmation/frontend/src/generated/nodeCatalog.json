@@ -298,6 +298,76 @@
     ]
   },
   {
+    "type": "deskmation.dataTable",
+    "name": "Data Table",
+    "category": "action",
+    "description": "Read and store typed rows in local data tables",
+    "icon": "Table",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "tableId",
+        "displayName": "Data table",
+        "type": "dataTable",
+        "required": true
+      },
+      {
+        "name": "operation",
+        "displayName": "Operation",
+        "type": "options",
+        "default": "get",
+        "options": [
+          {
+            "name": "Get",
+            "value": "get"
+          },
+          {
+            "name": "Insert",
+            "value": "insert"
+          },
+          {
+            "name": "Update",
+            "value": "update"
+          },
+          {
+            "name": "Upsert",
+            "value": "upsert"
+          },
+          {
+            "name": "Delete",
+            "value": "delete"
+          }
+        ]
+      },
+      {
+        "name": "rowId",
+        "displayName": "Row ID",
+        "type": "string"
+      },
+      {
+        "name": "filter",
+        "displayName": "Filter",
+        "type": "json",
+        "default": "{}"
+      },
+      {
+        "name": "values",
+        "displayName": "Values",
+        "type": "json",
+        "default": "{}"
+      },
+      {
+        "name": "limit",
+        "displayName": "Row limit",
+        "type": "number",
+        "default": 100
+      }
+    ]
+  },
+  {
     "type": "deskmation.dateTime",
     "name": "Date \u0026 Time",
     "category": "action",
@@ -1410,6 +1480,79 @@
     ]
   },
   {
+    "type": "deskmation.formTrigger",
+    "name": "Form Trigger",
+    "category": "trigger",
+    "description": "Start a workflow when a form is submitted",
+    "icon": "FileText",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "path",
+        "displayName": "Form path",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "formTitle",
+        "displayName": "Form title",
+        "type": "string",
+        "default": "Continue workflow"
+      },
+      {
+        "name": "formFields",
+        "displayName": "Form fields",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "name",
+            "displayName": "Field name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "label",
+            "displayName": "Label",
+            "type": "string"
+          },
+          {
+            "name": "type",
+            "displayName": "Field type",
+            "type": "options",
+            "default": "text",
+            "options": [
+              {
+                "name": "Text",
+                "value": "text"
+              },
+              {
+                "name": "Number",
+                "value": "number"
+              },
+              {
+                "name": "Email",
+                "value": "email"
+              },
+              {
+                "name": "Checkbox",
+                "value": "checkbox"
+              }
+            ]
+          },
+          {
+            "name": "required",
+            "displayName": "Required",
+            "type": "boolean",
+            "default": false
+          }
+        ]
+      }
+    ]
+  },
+  {
     "type": "deskmation.htmlExtract",
     "name": "HTML Extract",
     "category": "action",
@@ -1598,7 +1741,10 @@
     "supportedCredentials": [
       "httpBearerAuth",
       "httpHeaderAuth",
-      "httpBasicAuth"
+      "httpBasicAuth",
+      "httpOAuth2",
+      "httpOAuth1",
+      "httpDigestAuth"
     ],
     "properties": [
       {
@@ -1968,6 +2114,72 @@
         "displayName": "Response item field",
         "type": "string",
         "description": "Array path in the response, such as data.items"
+      },
+      {
+        "name": "paginationMode",
+        "displayName": "Pagination mode",
+        "type": "options",
+        "default": "url",
+        "options": [
+          {
+            "name": "Next URL",
+            "value": "url"
+          },
+          {
+            "name": "Offset",
+            "value": "offset"
+          },
+          {
+            "name": "Page number",
+            "value": "page"
+          },
+          {
+            "name": "Cursor",
+            "value": "cursor"
+          }
+        ]
+      },
+      {
+        "name": "paginationParameter",
+        "displayName": "Pagination parameter",
+        "type": "string",
+        "default": "offset"
+      },
+      {
+        "name": "paginationStart",
+        "displayName": "Start value",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "paginationStep",
+        "displayName": "Offset step",
+        "type": "number",
+        "default": 100
+      },
+      {
+        "name": "cursorPath",
+        "displayName": "Response cursor path",
+        "type": "string",
+        "default": "data.next_cursor"
+      },
+      {
+        "name": "pageIntervalMs",
+        "displayName": "Page interval (ms)",
+        "type": "number",
+        "default": 20
+      },
+      {
+        "name": "batchSize",
+        "displayName": "Request batch size",
+        "type": "number",
+        "default": 0
+      },
+      {
+        "name": "batchIntervalMs",
+        "displayName": "Batch interval (ms)",
+        "type": "number",
+        "default": 0
       }
     ]
   },
@@ -2441,6 +2653,19 @@
             ]
           }
         }
+      },
+      {
+        "name": "acrossRuns",
+        "displayName": "Remove duplicates across executions",
+        "type": "boolean",
+        "default": false,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "removeDuplicates"
+            ]
+          }
+        }
       }
     ]
   },
@@ -2538,6 +2763,13 @@
         "displayName": "Maximum iterations",
         "type": "number",
         "default": 1000
+      },
+      {
+        "name": "reset",
+        "displayName": "Reset with returned items",
+        "type": "boolean",
+        "default": false,
+        "description": "Use the returned items as the next input when this value is true. An empty return ends the loop."
       }
     ]
   },
@@ -2585,6 +2817,10 @@
           {
             "name": "Match positions",
             "value": "position"
+          },
+          {
+            "name": "SQL Query",
+            "value": "sql"
           }
         ]
       },
@@ -2620,6 +2856,53 @@
         "type": "boolean",
         "default": false,
         "description": "Keep items that have no match. Input 2 replaces fields with the same name."
+      },
+      {
+        "name": "inputCount",
+        "displayName": "Number of inputs",
+        "type": "number",
+        "default": 2
+      },
+      {
+        "name": "joinMode",
+        "displayName": "Join",
+        "type": "options",
+        "default": "legacy",
+        "options": [
+          {
+            "name": "Use include unmatched",
+            "value": "legacy"
+          },
+          {
+            "name": "Inner join",
+            "value": "inner"
+          },
+          {
+            "name": "Left join",
+            "value": "left"
+          },
+          {
+            "name": "Right join",
+            "value": "right"
+          },
+          {
+            "name": "Full join",
+            "value": "full"
+          }
+        ]
+      },
+      {
+        "name": "query",
+        "displayName": "SQL query",
+        "type": "textarea",
+        "default": "SELECT * FROM input1",
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "sql"
+            ]
+          }
+        }
       }
     ]
   },
@@ -3161,6 +3444,68 @@
             "value": "text"
           }
         ]
+      }
+    ]
+  },
+  {
+    "type": "deskmation.respondToWebhook",
+    "name": "Respond to Webhook",
+    "category": "action",
+    "description": "Send a response from the workflow branch",
+    "icon": "Send",
+    "outputs": [
+      "main"
+    ],
+    "supportedCredentials": null,
+    "properties": [
+      {
+        "name": "responseType",
+        "displayName": "Response type",
+        "type": "options",
+        "default": "json",
+        "options": [
+          {
+            "name": "JSON",
+            "value": "json"
+          },
+          {
+            "name": "Text",
+            "value": "text"
+          },
+          {
+            "name": "Binary",
+            "value": "binary"
+          }
+        ]
+      },
+      {
+        "name": "responseCode",
+        "displayName": "Status code",
+        "type": "number",
+        "default": 200
+      },
+      {
+        "name": "responseBody",
+        "displayName": "Response body",
+        "type": "json",
+        "default": "{}"
+      },
+      {
+        "name": "responseText",
+        "displayName": "Response text",
+        "type": "textarea"
+      },
+      {
+        "name": "responseHeaders",
+        "displayName": "Response headers",
+        "type": "json",
+        "default": "{}"
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Binary property",
+        "type": "string",
+        "default": "data"
       }
     ]
   },
@@ -4547,6 +4892,10 @@
           {
             "name": "Custom JSON",
             "value": "custom"
+          },
+          {
+            "name": "Respond to Webhook node",
+            "value": "node"
           }
         ]
       },
@@ -4575,6 +4924,37 @@
             ]
           }
         }
+      },
+      {
+        "name": "responseType",
+        "displayName": "Response type",
+        "type": "options",
+        "default": "json",
+        "options": [
+          {
+            "name": "JSON",
+            "value": "json"
+          },
+          {
+            "name": "Text",
+            "value": "text"
+          },
+          {
+            "name": "Binary",
+            "value": "binary"
+          }
+        ]
+      },
+      {
+        "name": "responseText",
+        "displayName": "Response text",
+        "type": "textarea"
+      },
+      {
+        "name": "binaryProperty",
+        "displayName": "Binary property",
+        "type": "string",
+        "default": "data"
       }
     ]
   },

@@ -6,6 +6,16 @@ export interface BinaryData {
 	temporary?: boolean;
 }
 
+export interface DataTable {
+	id: string;
+	name: string;
+	columns: { name: string; type: string }[];
+}
+export interface DataRow {
+	id: string;
+	values: Record<string, unknown>;
+}
+
 export interface Item {
 	json: Record<string, unknown>;
 	binary?: Record<string, BinaryData>;

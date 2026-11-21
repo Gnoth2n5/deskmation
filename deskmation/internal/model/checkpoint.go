@@ -15,6 +15,8 @@ type ExecutionCheckpoint struct {
 }
 
 type LoopCheckpoint struct {
+	Position  int                 `json:"position"`
+	Dynamic   bool                `json:"dynamic,omitempty"`
 	Record    NodeExecutionResult `json:"record"`
 	Input     []Item              `json:"input"`
 	Output    []Item              `json:"output"`

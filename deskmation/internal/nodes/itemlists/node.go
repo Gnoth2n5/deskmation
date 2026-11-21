@@ -1,6 +1,7 @@
 package itemlists
 
 import (
+	"deskmation/internal/model"
 	"deskmation/internal/node"
 )
 
@@ -19,7 +20,6 @@ func (n *ItemListsNode) Descriptor() node.NodeDescriptor {
 		Description: "Split, aggregate, sort, limit, or remove duplicate items",
 		Icon:        "ListOrdered",
 		Outputs:     []string{"main"},
-		Properties:  Properties,
+		Properties:  append(Properties, model.PropertyDefinition{Name: "acrossRuns", DisplayName: "Remove duplicates across executions", Type: "boolean", Default: false, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"removeDuplicates"}}}}),
 	}
 }
-

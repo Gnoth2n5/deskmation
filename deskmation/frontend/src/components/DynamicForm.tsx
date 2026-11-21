@@ -7,6 +7,7 @@ import { collectionRows, getDefaultParameters, isPropertyVisible } from '../edit
 import { FixedCollection } from './FixedCollection';
 import { Button } from './ui/Button';
 import { ParameterField } from './ExpressionField';
+import { DataTableSelect } from './DataTableSelect';
 
 interface DynamicFormProps {
 	properties: PropertyDefinition[];
@@ -203,6 +204,12 @@ export function DynamicForm({ properties, values: saved, onChange }: DynamicForm
 												: []
 										}
 										placeholderName={property.placeholder}
+										onChange={(next) => onChange(property.name, next)}
+									/>
+								) : property.type === 'dataTable' ? (
+									<DataTableSelect
+										id={id}
+										value={displayValue(value)}
 										onChange={(next) => onChange(property.name, next)}
 									/>
 								) : property.type === 'workflow' ? (

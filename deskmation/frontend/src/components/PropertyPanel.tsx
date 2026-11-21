@@ -208,6 +208,7 @@ function NodeConfiguration({
 								options: [
 									{ name: t('propertyPanel.stopWorkflow'), value: 'stop' },
 									{ name: t('propertyPanel.continueWithErrorData'), value: 'continue' },
+									{ name: t('propertyPanel.continueWithErrorOutput'), value: 'errorOutput' },
 								],
 							},
 						]}

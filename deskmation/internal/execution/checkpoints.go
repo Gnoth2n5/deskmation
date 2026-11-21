@@ -4,6 +4,7 @@ import (
 	"context"
 	"deskmation/internal/core"
 	"deskmation/internal/model"
+	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -30,7 +31,7 @@ func (s *Service) runEngine(ctx context.Context, wf *model.Workflow, options cor
 		s.mu.Unlock()
 		options.OnStart = s.storage.SaveExecution
 	}
-	return s.engine.Run(ctx, wf, options)
+	return s.runState(ctx, wf, options)
 }
 
 func (s *Service) Start(ctx context.Context) error {
@@ -65,9 +66,18 @@ func (s *Service) Start(ctx context.Context) error {
 	s.mu.Unlock()
 	go func() {
 		defer s.wg.Done()
+		lastPrune := time.Time{}
 		timer := time.NewTimer(0)
 		defer timer.Stop()
 		for {
+			if time.Since(lastPrune) > 24*time.Hour {
+				if cleaner, ok := s.storage.(interface {
+					PruneBinaryFiles(time.Duration) (int, error)
+				}); ok {
+					_, _ = cleaner.PruneBinaryFiles(7 * 24 * time.Hour)
+				}
+				lastPrune = time.Now()
+			}
 			delay := s.resumeDue(background, store)
 			if !timer.Stop() {
 				select {
@@ -198,7 +208,26 @@ func (s *Service) resume(ctx context.Context, id string, data []model.Item, chil
 			notify(id, record)
 		}
 	}
+	beforeState := []byte("{}")
+	if stateStore, ok := s.storage.(stateStore); ok {
+		current, _, loadErr := stateStore.LoadWorkflowState(previous.WorkflowID)
+		if loadErr != nil {
+			return nil, loadErr
+		}
+		beforeState, _ = json.Marshal(current)
+	}
 	result, err := s.engine.Run(ctx, previous.Workflow, options)
+	if result != nil && result.Status == "success" {
+		if store, ok := s.storage.(stateStore); ok {
+			after, _ := json.Marshal(result.StaticData)
+			if string(beforeState) != string(after) {
+				if stateErr := store.SaveWorkflowState(result.WorkflowID, result.StaticData, result.StaticVersion); stateErr != nil {
+					result.Status = "error"
+					result.Error = stateErr.Error()
+				}
+			}
+		}
+	}
 	if result == nil {
 		previous.Status = "error"
 		previous.Error = "Execution could not resume"
