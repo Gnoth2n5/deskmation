@@ -1,0 +1,34 @@
+{
+  "target": "http://127.0.0.1:5199",
+  "baseline": true,
+  "bridge": "Mock Wails bridge. Real Chromium renderer.",
+  "hardware": {
+    "os": "linux",
+    "release": "6.6.114.1-microsoft-standard-WSL2",
+    "cpu": "Intel(R) Core(TM) Ultra 5 238V",
+    "memoryGiB": 15.404399871826172
+  },
+  "measurements": [
+    {
+      "nodes": 50,
+      "selectionMs": 98.39042399999994,
+      "editorOpenMs": 82.47373200000015,
+      "dragMs": 122.44635900000003,
+      "branchCatalogOpenMs": 99.00403499999993
+    },
+    {
+      "nodes": 200,
+      "selectionMs": 121.92427000000043,
+      "editorOpenMs": 148.79244000000017,
+      "dragMs": 142.84033499999987,
+      "branchCatalogOpenMs": 101.15456099999938
+    },
+    {
+      "nodes": 500,
+      "selectionMs": 156.37760100000014,
+      "editorOpenMs": 182.36493400000109,
+      "dragMs": 222.30272999999943,
+      "branchCatalogOpenMs": 202.86968699999852
+    }
+  ]
+}

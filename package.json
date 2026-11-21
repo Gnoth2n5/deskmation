@@ -30,6 +30,8 @@
     "desktop:build": "pnpm --filter @n8n/desktop build",
     "desktop:start": "pnpm --filter @n8n/desktop start",
     "desktop:package": "pnpm --filter @n8n/desktop package:win",
+    "deskmation:build": "bash scripts/build-deskmation.sh",
+    "build:deskmation": "bash scripts/build-deskmation.sh",
     "session": "node scripts/cloud-session.mjs",
     "preview": "node scripts/codespace-preview/preview.mjs",
     "preview:serve": "node scripts/codespace-preview/preview-serve.mjs",

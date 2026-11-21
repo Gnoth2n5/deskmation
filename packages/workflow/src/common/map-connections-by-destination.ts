@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-for-in-array */
 
-import { UserError } from '../errors';
+import { UserError } from '@n8n/errors';
 import type { IConnections, NodeConnectionType } from '../interfaces';
 
 export const MAX_CONNECTION_INDEX = 1000;

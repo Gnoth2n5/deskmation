@@ -1,0 +1,8 @@
+{
+	"notification": "not checked",
+	"nativeWailsStartup": "passed",
+	"bridgeTests": "not checked",
+	"fileDialogs": "not checked",
+	"title": "Deskmation - Workflow Automation",
+	"os": "Windows"
+}

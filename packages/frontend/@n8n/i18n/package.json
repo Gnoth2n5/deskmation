@@ -3,7 +3,8 @@
   "type": "module",
   "version": "2.46.0",
   "files": [
-    "dist"
+    "dist",
+    "src/locales/deskmation.en.json"
   ],
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
@@ -18,7 +19,8 @@
       "types": "./dist/*.d.mts",
       "import": "./dist/*.mjs",
       "require": "./dist/*.cjs"
-    }
+    },
+    "./deskmation/en.json": "./src/locales/deskmation.en.json"
   },
   "scripts": {
     "clean": "rimraf dist .turbo",
