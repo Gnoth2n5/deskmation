@@ -111,20 +111,24 @@ export function DataPane({
 								className="schema-field"
 								style={{ paddingInlineStart: `calc(var(--editor-small-space) * ${field.depth})` }}
 							>
-								<button
-									type="button"
-									draggable={!!onInsertField}
-									className="schema-path"
-									aria-label={t('expression.insertPath', { path: field.path })}
-									onDragStart={(event) => {
-										event.dataTransfer.setData(FIELD_DRAG_TYPE, field.path);
-										event.dataTransfer.setData('text/plain', field.path);
-										event.dataTransfer.effectAllowed = 'copy';
-									}}
-									onClick={() => onInsertField?.(field.path)}
-								>
-									{field.path}
-								</button>
+								{onInsertField ? (
+									<button
+										type="button"
+										draggable
+										className="schema-path"
+										aria-label={t('expression.insertPath', { path: field.path })}
+										onDragStart={(event) => {
+											event.dataTransfer.setData(FIELD_DRAG_TYPE, field.path);
+											event.dataTransfer.setData('text/plain', field.path);
+											event.dataTransfer.effectAllowed = 'copy';
+										}}
+										onClick={() => onInsertField(field.path)}
+									>
+										{field.path}
+									</button>
+								) : (
+									<code className="schema-path">{field.path}</code>
+								)}
 								<span>
 									{Array.isArray(field.value)
 										? '[]'

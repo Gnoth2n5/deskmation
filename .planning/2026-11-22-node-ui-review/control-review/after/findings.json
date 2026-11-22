@@ -1,0 +1,157 @@
+{
+  "normal": {
+    "name": {
+      "x": 471.796875,
+      "y": 696,
+      "width": 224.203125,
+      "height": 78,
+      "right": 696,
+      "bottom": 774
+    },
+    "value": {
+      "x": 704,
+      "y": 696,
+      "width": 224.203125,
+      "height": 78,
+      "right": 928.203125,
+      "bottom": 774
+    },
+    "selector": {
+      "x": 792.953125,
+      "y": 718,
+      "width": 130.25,
+      "height": 26,
+      "right": 923.203125,
+      "bottom": 744
+    },
+    "buttons": [
+      {
+        "text": "Fixed",
+        "x": 793.953125,
+        "y": 719,
+        "width": 47.109375,
+        "height": 24,
+        "right": 841.0625,
+        "bottom": 743,
+        "fontSize": "12px"
+      },
+      {
+        "text": "Expression",
+        "x": 841.0625,
+        "y": 719,
+        "width": 81.140625,
+        "height": 24,
+        "right": 922.203125,
+        "bottom": 743,
+        "fontSize": "12px"
+      }
+    ],
+    "selectorFits": true
+  },
+  "narrow": {
+    "name": {
+      "x": 612.390625,
+      "y": 574,
+      "width": 175.21875,
+      "height": 78,
+      "right": 787.609375,
+      "bottom": 652
+    },
+    "value": {
+      "x": 612.390625,
+      "y": 660,
+      "width": 175.21875,
+      "height": 78,
+      "right": 787.609375,
+      "bottom": 738
+    },
+    "selector": {
+      "x": 652.359375,
+      "y": 682,
+      "width": 130.25,
+      "height": 26,
+      "right": 782.609375,
+      "bottom": 708
+    },
+    "buttons": [
+      {
+        "text": "Fixed",
+        "x": 653.359375,
+        "y": 683,
+        "width": 47.109375,
+        "height": 24,
+        "right": 700.46875,
+        "bottom": 707,
+        "fontSize": "12px"
+      },
+      {
+        "text": "Expression",
+        "x": 700.46875,
+        "y": 683,
+        "width": 81.140625,
+        "height": 24,
+        "right": 781.609375,
+        "bottom": 707,
+        "fontSize": "12px"
+      }
+    ],
+    "selectorFits": true
+  },
+  "completion": {
+    "scrollTop": 320,
+    "selected": "$today.toISO()",
+    "selectedIsVisible": true
+  },
+  "outputSchema": "read-only paths",
+  "codeLabel": true,
+  "minimumWindow": {
+    "name": {
+      "x": 505,
+      "y": 284,
+      "width": 182.5,
+      "height": 78,
+      "right": 687.5,
+      "bottom": 362
+    },
+    "value": {
+      "x": 695.5,
+      "y": 284,
+      "width": 182.5,
+      "height": 78,
+      "right": 878,
+      "bottom": 362
+    },
+    "selector": {
+      "x": 742.75,
+      "y": 306,
+      "width": 130.25,
+      "height": 26,
+      "right": 873,
+      "bottom": 332
+    },
+    "buttons": [
+      {
+        "text": "Fixed",
+        "x": 743.75,
+        "y": 307,
+        "width": 47.109375,
+        "height": 24,
+        "right": 790.859375,
+        "bottom": 331,
+        "fontSize": "12px"
+      },
+      {
+        "text": "Expression",
+        "x": 790.859375,
+        "y": 307,
+        "width": 81.140625,
+        "height": 24,
+        "right": 872,
+        "bottom": 331,
+        "fontSize": "12px"
+      }
+    ],
+    "selectorFits": true
+  },
+  "pageErrors": []
+}

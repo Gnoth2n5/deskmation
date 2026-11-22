@@ -36,42 +36,44 @@ export function FixedCollection({
 		<div className="form-collection" id={id}>
 			{items.map((item, index) => (
 				<div className="key-value-row" key={rowKeys.current[index]}>
-					<div className="form-field">
-						<label htmlFor={`${prefix}-${rowKeys.current[index]}-name`}>
-							{t('fixedCollection.headerName')}
-						</label>
-						<input
-							id={`${prefix}-${rowKeys.current[index]}-name`}
-							className="form-input"
-							value={item.name}
-							placeholder={placeholderName}
-							onChange={(event) => update(index, 'name', event.target.value)}
-						/>
-					</div>
-					<div className="form-field">
-						<label htmlFor={`${prefix}-${rowKeys.current[index]}-value`}>
-							{t('fixedCollection.valueOrJsonValue')}
-						</label>
-						<ParameterField
-							property={{
-								name: 'value',
-								displayName: t('fixedCollection.valueOrJsonValue'),
-								type: 'string',
-							}}
-							id={`${prefix}-${rowKeys.current[index]}-value`}
-							value={item.value}
-							onChange={(value) => {
-								if (typeof value === 'string') update(index, 'value', value);
-							}}
-						>
+					<div className="key-value-fields">
+						<div className="form-field">
+							<label htmlFor={`${prefix}-${rowKeys.current[index]}-name`}>
+								{t('fixedCollection.headerName')}
+							</label>
 							<input
-								id={`${prefix}-${rowKeys.current[index]}-value`}
+								id={`${prefix}-${rowKeys.current[index]}-name`}
 								className="form-input"
-								value={item.value}
-								placeholder={placeholderValue}
-								onChange={(event) => update(index, 'value', event.target.value)}
+								value={item.name}
+								placeholder={placeholderName}
+								onChange={(event) => update(index, 'name', event.target.value)}
 							/>
-						</ParameterField>
+						</div>
+						<div className="form-field">
+							<label htmlFor={`${prefix}-${rowKeys.current[index]}-value`}>
+								{t('fixedCollection.valueOrJsonValue')}
+							</label>
+							<ParameterField
+								property={{
+									name: 'value',
+									displayName: t('fixedCollection.valueOrJsonValue'),
+									type: 'string',
+								}}
+								id={`${prefix}-${rowKeys.current[index]}-value`}
+								value={item.value}
+								onChange={(value) => {
+									if (typeof value === 'string') update(index, 'value', value);
+								}}
+							>
+								<input
+									id={`${prefix}-${rowKeys.current[index]}-value`}
+									className="form-input"
+									value={item.value}
+									placeholder={placeholderValue}
+									onChange={(event) => update(index, 'value', event.target.value)}
+								/>
+							</ParameterField>
+						</div>
 					</div>
 					<Button
 						variant="ghost"

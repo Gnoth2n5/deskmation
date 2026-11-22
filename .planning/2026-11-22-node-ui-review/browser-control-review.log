@@ -1,0 +1,120 @@
+{
+  "normal": {
+    "field": {
+      "x": 704,
+      "y": 683,
+      "width": 224.203125,
+      "height": 76,
+      "right": 928.203125,
+      "bottom": 759
+    },
+    "selector": {
+      "x": 771.953125,
+      "y": 683,
+      "width": 156.25,
+      "height": 32,
+      "right": 928.203125,
+      "bottom": 715
+    },
+    "buttons": [
+      {
+        "text": "Fixed",
+        "x": 771.953125,
+        "y": 683,
+        "width": 57.109375,
+        "height": 32,
+        "right": 829.0625,
+        "bottom": 715,
+        "fontSize": "12px"
+      },
+      {
+        "text": "Expression",
+        "x": 837.0625,
+        "y": 683,
+        "width": 91.140625,
+        "height": 32,
+        "right": 928.203125,
+        "bottom": 715,
+        "fontSize": "12px"
+      }
+    ],
+    "input": {
+      "x": 704,
+      "y": 723,
+      "width": 224.203125,
+      "height": 36,
+      "right": 928.203125,
+      "bottom": 759
+    },
+    "selectorExceedsField": false
+  },
+  "narrow": {
+    "field": {
+      "x": 704,
+      "y": 662,
+      "width": 83.609375,
+      "height": 76,
+      "right": 787.609375,
+      "bottom": 738
+    },
+    "selector": {
+      "x": 631.359375,
+      "y": 662,
+      "width": 156.25,
+      "height": 32,
+      "right": 787.609375,
+      "bottom": 694
+    },
+    "buttons": [
+      {
+        "text": "Fixed",
+        "x": 631.359375,
+        "y": 662,
+        "width": 57.109375,
+        "height": 32,
+        "right": 688.46875,
+        "bottom": 694,
+        "fontSize": "12px"
+      },
+      {
+        "text": "Expression",
+        "x": 696.46875,
+        "y": 662,
+        "width": 91.140625,
+        "height": 32,
+        "right": 787.609375,
+        "bottom": 694,
+        "fontSize": "12px"
+      }
+    ],
+    "input": {
+      "x": 704,
+      "y": 702,
+      "width": 83.609375,
+      "height": 36,
+      "right": 787.609375,
+      "bottom": 738
+    },
+    "selectorExceedsField": true
+  },
+  "modeFocus": {
+    "tag": "BUTTON",
+    "text": "Expression"
+  },
+  "completion": {
+    "scrollTop": 0,
+    "selected": "$today.toISO()",
+    "selectedIsVisible": false
+  },
+  "outputSchema": {
+    "enabled": true,
+    "cursor": "grab",
+    "insertionCallback": false
+  },
+  "codeLabel": {
+    "associatedControl": false,
+    "activeElement": "DIV",
+    "editorHasFocus": false
+  },
+  "pageErrors": []
+}

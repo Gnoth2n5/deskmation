@@ -43,3 +43,25 @@
 - Ran the two regression test files. All 8 tests passed.
 - Source formatting, focused lint, and git diff --check passed.
 - The build retains its existing chunk size warning. Native Wails build was not run.
+
+## Control design review
+
+- Read n8n ParameterOptions, SegmentControl, InputLabel, and the local UI rules.
+- Verified the target size criteria against official W3C pages.
+- Measured Fixed/Expression in Chromium. The current targets are 32 px high.
+- Reproduced a 156 px selector in an 84 px value column.
+- Checked mode focus, completion scrolling, Code label focus, and Output Schema actions.
+- Wrote control-review/review.md with source links, measurements, and a screenshot.
+- Product code was not changed. Native Wails and screen readers were not checked.
+- The user asked to fix the six control findings.
+- The scope reaches ExpressionField, FixedCollection, DynamicForm labels, DataPane, CSS, schema copy, generated catalogs, and focused tests.
+- Attached a two-option selector to the input border. Each option has a 24 px target height.
+- Added radio group keyboard navigation and pointer focus for mode changes.
+- Used a responsive grid for Name and Value. Narrow rows stack without changing their saved values or keys.
+- Scrolled the active completion into view. Connected the Code label to its editor focus.
+- Rendered Output Schema paths as read-only code. Input mapping actions remain available.
+- Shortened the HTTP and Set Fields labels and placeholders. Regenerated the catalogs.
+- Final checks passed: 7 frontend files, 24 tests, and the full tsc and Vite build.
+- Chromium checks passed for wide panes, narrow Parameters panes, and a 960 by 600 window.
+- Source formatting, focused lint, catalog freshness, and git diff --check passed.
+- Native Wails rendering and screen readers remain unchecked. The build retains its existing chunk size warning.

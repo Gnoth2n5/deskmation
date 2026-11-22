@@ -43,6 +43,17 @@ export function ParameterField({
 		context &&
 		!['collection', 'fixedCollection', 'password', 'hidden'].includes(property.type) &&
 		property.name !== 'jsCode';
+	const selectMode = (nextExpression: boolean, focusEditor: boolean) => {
+		if (nextExpression !== expression) {
+			if (nextExpression) {
+				fixed.current = value;
+				onChange(`{{ ${JSON.stringify(value ?? property.default ?? '')} }}`);
+			} else {
+				onChange(fixed.current === value ? (property.default ?? '') : fixed.current);
+			}
+		}
+		if (focusEditor) requestAnimationFrame(() => document.getElementById(id)?.focus());
+	};
 	if (!eligible) return children;
 	return (
 		<div
@@ -66,29 +77,43 @@ export function ParameterField({
 		>
 			<div
 				className="expression-switch"
-				role="group"
+				role="radiogroup"
 				aria-label={t('expression.valueMode', { field: property.displayName })}
+				onKeyDown={(event) => {
+					if (
+						!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)
+					)
+						return;
+					event.preventDefault();
+					const group = event.currentTarget;
+					selectMode(
+						event.key === 'Home' ? false : event.key === 'End' ? true : !expression,
+						false,
+					);
+					requestAnimationFrame(() =>
+						group.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus(),
+					);
+				}}
 			>
 				<Button
 					size="sm"
 					variant="ghost"
-					aria-pressed={!expression}
-					onClick={() => {
-						if (expression)
-							onChange(fixed.current === value ? (property.default ?? '') : fixed.current);
-					}}
+					className="mode-option"
+					role="radio"
+					aria-checked={!expression}
+					tabIndex={expression ? -1 : 0}
+					onClick={(event) => selectMode(false, event.detail > 0)}
 				>
 					{t('expression.fixed')}
 				</Button>
 				<Button
 					size="sm"
 					variant="ghost"
-					aria-pressed={expression}
-					onClick={() => {
-						if (expression) return;
-						fixed.current = value;
-						onChange(`{{ ${JSON.stringify(value ?? property.default ?? '')} }}`);
-					}}
+					className="mode-option"
+					role="radio"
+					aria-checked={expression}
+					tabIndex={expression ? 0 : -1}
+					onClick={(event) => selectMode(true, event.detail > 0)}
 				>
 					{t('expression.expression')}
 				</Button>
@@ -161,6 +186,10 @@ function ExpressionField({
 			]),
 		].filter((candidate) => candidate.startsWith(prefix));
 	}, [context, itemIndex, prefix]);
+	useEffect(() => {
+		if (completion)
+			document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+	}, [active, completion, listId, suggestions]);
 	useEffect(() => {
 		let cancelled = false;
 		setPreview({ pending: true });

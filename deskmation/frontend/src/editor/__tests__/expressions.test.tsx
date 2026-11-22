@@ -99,3 +99,36 @@ it('keeps the latest preview when an older request finishes later', async () => 
 	await act(async () => resolve({ value: 999 }));
 	expect(container.querySelector('.expression-preview')?.textContent).toBe('20');
 });
+
+it('focuses the new input after pointer activation and restores the fixed value', async () => {
+	const expression = container.querySelector<HTMLButtonElement>(
+		'[role="radio"][aria-checked="false"]',
+	);
+	if (!expression) throw new Error('Missing expression control');
+	await act(async () =>
+		expression.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })),
+	);
+	await act(async () => vi.advanceTimersByTimeAsync(20));
+	expect(document.activeElement).toBe(container.querySelector('textarea'));
+	const fixed = container.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="false"]');
+	if (!fixed) throw new Error('Missing fixed control');
+	await act(async () => fixed.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })));
+	await act(async () => vi.advanceTimersByTimeAsync(20));
+	expect(document.activeElement).toBe(container.querySelector('input'));
+	expect(container.querySelector('input')?.value).toBe('1');
+});
+
+it('keeps keyboard focus in the mode selector while changing the selected mode', async () => {
+	const fixed = container.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]');
+	if (!fixed) throw new Error('Missing mode control');
+	await act(async () => {
+		fixed.focus();
+		fixed.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+	});
+	await act(async () => vi.advanceTimersByTimeAsync(20));
+	const selected = container.querySelector('[role="radio"][aria-checked="true"]');
+	expect(selected?.textContent).toBe('Expression');
+	expect(document.activeElement).toBe(selected);
+	expect(selected?.getAttribute('tabindex')).toBe('0');
+	expect(fixed.tabIndex).toBe(-1);
+});

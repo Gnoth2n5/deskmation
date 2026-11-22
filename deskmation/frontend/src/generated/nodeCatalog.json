@@ -1848,21 +1848,21 @@
       },
       {
         "name": "queryParameters",
-        "displayName": "Query Parameters (Key-Value Builder)",
+        "displayName": "Query parameters",
         "type": "fixedCollection",
-        "placeholder": "Parameter Name (vd: limit, page)",
+        "placeholder": "limit",
         "description": "URL query parameters. Values support expressions."
       },
       {
         "name": "headerParameters",
-        "displayName": "Headers (Key-Value Builder)",
+        "displayName": "Headers",
         "type": "fixedCollection",
-        "placeholder": "Header Name (vd: Accept, X-API-KEY)",
+        "placeholder": "Accept",
         "description": "HTTP headers. Values support expressions."
       },
       {
         "name": "headers",
-        "displayName": "Custom Headers (JSON Text)",
+        "displayName": "Headers (JSON)",
         "type": "json",
         "default": "{}",
         "placeholder": "{\"Accept\": \"application/json\", \"User-Agent\": \"Deskmation/1.0\"}",
@@ -3735,14 +3735,14 @@
       },
       {
         "name": "fieldsList",
-        "displayName": "Fields (Key - Value Builder)",
+        "displayName": "Fields",
         "type": "fixedCollection",
-        "placeholder": "Field Name (vd: userId, status)",
+        "placeholder": "status",
         "description": "Fields to add or update. Values support expressions and JSON types."
       },
       {
         "name": "fields",
-        "displayName": "Raw JSON Fields (Optional)",
+        "displayName": "Fields (JSON)",
         "type": "textarea",
         "default": "",
         "placeholder": "{\"status\": \"processed\", \"flag\": true}",

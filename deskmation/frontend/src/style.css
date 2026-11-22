@@ -7,38 +7,77 @@
 	grid-column: 1 / -1;
 }
 .parameter-input {
+	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: var(--editor-small-space);
+	gap: 0;
 	min-width: 0;
+	border: thin solid var(--editor-border);
+	border-radius: var(--editor-radius);
+	background: var(--editor-background);
 }
 .parameter-input > .expression-switch {
 	position: absolute;
 	inset-block-start: 0;
-	inset-inline-end: 0;
-	justify-content: flex-end;
+	inset-inline-end: calc(var(--editor-small-space) / 2);
+	transform: translateY(-50%);
+	gap: 0;
+	border: thin solid var(--editor-border);
+	border-radius: var(--radius-sm);
+	background: var(--editor-background);
 }
-.expression-switch [aria-pressed="true"] {
+.form-field:has(> .parameter-input),
+.key-value-fields > .form-field {
+	gap: calc(var(--editor-small-space) * 2);
+}
+.expression-switch .mode-option {
+	height: calc(var(--editor-small-space) * 3);
+	padding-inline: var(--editor-small-space);
+	border: 0;
+	border-radius: 0;
+}
+.expression-switch .mode-option:first-child {
+	border-start-start-radius: var(--radius-sm);
+	border-end-start-radius: var(--radius-sm);
+}
+.expression-switch .mode-option:last-child {
+	border-start-end-radius: var(--radius-sm);
+	border-end-end-radius: var(--radius-sm);
+}
+.expression-switch [aria-checked="true"] {
 	background: var(--editor-surface);
 	color: var(--editor-text);
 }
-.form-field:has(> .parameter-input) {
-	position: relative;
+.parameter-input:focus-within {
+	border-color: var(--editor-accent);
 }
-.form-field:has(> .parameter-input) > label,
-.key-value-row .form-field > label {
-	display: flex;
-	align-items: center;
-	min-height: calc(var(--editor-space) * 2);
+.parameter-input:has(.form-input:focus-visible) {
+	outline: thin solid var(--editor-accent);
+	outline-offset: calc(var(--editor-small-space) / 2);
 }
-.form-field:has(> .parameter-input) > label {
-	padding-inline-end: calc(var(--editor-space) * 10);
+.parameter-input:has([aria-invalid="true"]) {
+	border-color: var(--color-rose-400);
+}
+.parameter-input .form-input {
+	padding-block-start: calc(var(--editor-small-space) * 2);
+	border: 0;
+	border-radius: 0;
+	border-end-start-radius: var(--editor-radius);
+	border-end-end-radius: var(--editor-radius);
+}
+.parameter-input .form-input:focus-visible {
+	outline: none;
+}
+.parameter-input .expression-preview,
+.parameter-input .expression-completions {
+	margin: var(--editor-small-space);
 }
 .parameter-input > input[type="checkbox"] {
 	width: var(--editor-space);
 	height: var(--editor-space);
 	accent-color: var(--editor-accent);
 	color-scheme: dark;
+	margin: var(--editor-small-space);
 }
 .form-error {
 	color: var(--color-rose-300);
@@ -65,15 +104,24 @@
 }
 .key-value-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: start;
 	gap: var(--editor-small-space);
+}
+.key-value-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--editor-space) * 10)), 1fr));
+	gap: var(--editor-small-space);
+	min-width: 0;
 }
 .key-value-row .form-field {
 	min-width: 0;
 }
+.key-value-fields > .form-field > .form-input {
+	padding-block-start: calc(var(--editor-small-space) * 2);
+}
 .key-value-row > button {
-	margin-block-start: calc(var(--editor-space) * 2 + var(--editor-small-space));
+	margin-block-start: calc(var(--editor-space) * 2 + var(--editor-small-space) / 2);
 }
 .schema-field {
 	display: flex;
@@ -92,6 +140,10 @@
 }
 .schema-path:focus-visible {
 	outline: thin solid var(--editor-accent);
+}
+code.schema-path {
+	color: var(--editor-text);
+	cursor: text;
 }
 .schema-field > span {
 	color: var(--editor-muted);

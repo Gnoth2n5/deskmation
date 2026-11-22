@@ -18,14 +18,14 @@ var Properties = []model.PropertyDefinition{
 	},
 	{
 		Name:        "fieldsList",
-		DisplayName: "Fields (Key - Value Builder)",
+		DisplayName: "Fields",
 		Type:        "fixedCollection",
-		Placeholder: "Field Name (vd: userId, status)",
+		Placeholder: "status",
 		Description: "Fields to add or update. Values support expressions and JSON types.",
 	},
 	{
 		Name:        "fields",
-		DisplayName: "Raw JSON Fields (Optional)",
+		DisplayName: "Fields (JSON)",
 		Type:        "textarea",
 		Default:     "",
 		Placeholder: `{"status": "processed", "flag": true}`,

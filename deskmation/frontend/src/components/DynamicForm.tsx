@@ -136,7 +136,17 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 							key={property.name}
 							data-parameter-path={path + property.name}
 						>
-							<label htmlFor={id}>
+							<label
+								htmlFor={id}
+								onClick={
+									property.name === 'jsCode'
+										? (event) => {
+												event.preventDefault();
+												document.getElementById(id)?.focus();
+											}
+										: undefined
+								}
+							>
 								{property.displayName}
 								{property.required && <span aria-hidden="true"> *</span>}
 							</label>

@@ -15,10 +15,13 @@ Fix the nine findings in the Deskmation node UI review. Preserve saved workflow 
 - [x] Phase 7: Add shared expression mapping and a Code editor.
 - [x] Phase 8: Run focused tests, formatting, lint, and browser checks.
 - [x] Phase 9: Fix catalog types in the regression tests and run the full frontend build command.
+- [x] Phase 10: Review Fixed/Expression sizes, input placement, and remaining UI issues.
+- [x] Phase 11: Attach the compact mode selector to the input and fix the six control findings.
+- [x] Phase 12: Check keyboard use, narrow layouts, focused tests, and the full frontend build.
 
 ## Next Step
 
-The catalog type fix and full frontend build are complete. Report the checks.
+The six control fixes and their checks are complete. Share the updated control screenshots and the native runtime limit.
 
 ## Errors Encountered
 
