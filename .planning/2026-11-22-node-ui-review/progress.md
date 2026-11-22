@@ -14,3 +14,21 @@
 - Checked validation feedback and Form Trigger geometry in the browser.
 - Ran the focused frontend tests with one worker. All 7 tests passed.
 - Wrote review.md with nine findings, source links, screenshots, and limits.
+- The user asked to fix the findings. The scope now includes product changes.
+- Read all form and validation callers. Existing credential validation must keep its string error contract.
+- Checked the shared utility packages. No existing UI field-tree helper was found.
+- CodeMirror is installed in the workspace catalog. Use its existing packages for the Code editor.
+- Fixed the five-child trigger grid and added separate Webhook test and production URLs.
+- Added inline validation and focus for the first invalid field.
+- Put HTTP Method and URL first. Added one authentication selector and optional parameter groups.
+- Preserved existing credential combinations and hidden parameters during unrelated edits.
+- Added shared key-value expressions, nested field paths, schema insertion, and drag mapping.
+- Added a lazy CodeMirror editor with completion, line numbers, history, and expansion.
+- Made typed assignments the primary Set Fields form. Kept the old fields in Additional fields.
+- Kept row state with its row during deletion and reordering. Added a regression test.
+- Final frontend checks passed: 7 files, 21 tests.
+- HTTP Request backend tests passed.
+- Browser checks passed. They include drag mapping, clipboard feedback, completion, and Code undo.
+- The Vite build passed. The main chunk still has the existing size warning. The Code editor loads in a separate chunk.
+- Source formatting and focused Biome checks passed. The generated catalog check passed.
+- Full repository lint, type checks, and native Wails tests remain outside these focused checks.

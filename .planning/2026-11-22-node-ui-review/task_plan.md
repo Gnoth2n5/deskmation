@@ -2,7 +2,7 @@
 
 ## Goal
 
-Review the Deskmation node editor. Compare its behavior with the n8n source in this checkout. Record issues with concrete examples. Do not change product code.
+Fix the nine findings in the Deskmation node UI review. Preserve saved workflow parameters and credentials. Check the changed behavior with focused tests and a browser.
 
 ## Phases
 
@@ -10,10 +10,14 @@ Review the Deskmation node editor. Compare its behavior with the n8n source in t
 - [x] Phase 2: Check the rendered UI and key interactions.
 - [x] Phase 3: Compare the confirmed issues with n8n.
 - [x] Phase 4: Write the review and check its file links.
+- [x] Phase 5: Fix trigger layout, URLs, and parameter validation.
+- [x] Phase 6: Simplify HTTP configuration and collection inputs.
+- [x] Phase 7: Add shared expression mapping and a Code editor.
+- [x] Phase 8: Run focused tests, formatting, lint, and browser checks.
 
 ## Next Step
 
-Review complete. Share the findings and validation limits.
+The fixes and focused checks are complete. Share the changes and the native runtime limit.
 
 ## Errors Encountered
 
@@ -24,3 +28,10 @@ Review complete. Share the findings and validation limits.
 | ParameterField.tsx does not exist. | Read ParameterField in ExpressionField.tsx. |
 | The browser script used the wrong relative package path. | Resolve the package from the repository root. |
 | The Vite React module exposes a default export. | Use the default export in the browser harness. |
+| An edit patch did not match the formatted source. | Read the current lines and apply the edit again. |
+| The browser locator matched an expression group and an input. | Select the textbox role. |
+| Vite reloaded on the first lazy Code editor import. | Prebundle the existing editor dependencies. |
+| A row state edit omitted the useRef import. | Add the import. All focused tests then passed. |
+| Autocomplete completed after the browser assertion. | Wait for the completion list. |
+| Root Biome disables lint. | Run focused correctness checks with a temporary config. |
+| The generated catalog differs from Biome JSON layout. | Keep the generator format and run catalog -check. |

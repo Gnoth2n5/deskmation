@@ -1,0 +1,89 @@
+{
+  "webhook": {
+    "columns": "421.797px 8px 546.406px 8px 421.797px",
+    "rows": "817px",
+    "children": [
+      {
+        "class": "editor-input",
+        "x": 17,
+        "y": 66,
+        "width": 421.796875,
+        "height": 817
+      },
+      {
+        "class": "editor-divider",
+        "x": 438.796875,
+        "y": 66,
+        "width": 8,
+        "height": 817
+      },
+      {
+        "class": "node-configuration",
+        "x": 446.796875,
+        "y": 66,
+        "width": 546.40625,
+        "height": 817
+      },
+      {
+        "class": "editor-divider",
+        "x": 993.203125,
+        "y": 66,
+        "width": 8,
+        "height": 817
+      },
+      {
+        "class": "editor-output",
+        "x": 1001.203125,
+        "y": 66,
+        "width": 421.796875,
+        "height": 817
+      }
+    ]
+  },
+  "form": {
+    "columns": "421.797px 8px 546.406px 8px 421.797px",
+    "rows": "817px",
+    "children": [
+      {
+        "class": "editor-input",
+        "x": 17,
+        "y": 66,
+        "width": 421.796875,
+        "height": 817
+      },
+      {
+        "class": "editor-divider",
+        "x": 438.796875,
+        "y": 66,
+        "width": 8,
+        "height": 817
+      },
+      {
+        "class": "node-configuration",
+        "x": 446.796875,
+        "y": 66,
+        "width": 546.40625,
+        "height": 817
+      },
+      {
+        "class": "editor-divider",
+        "x": 993.203125,
+        "y": 66,
+        "width": 8,
+        "height": 817
+      },
+      {
+        "class": "editor-output",
+        "x": 1001.203125,
+        "y": 66,
+        "width": 421.796875,
+        "height": 817
+      }
+    ]
+  },
+  "http": {
+    "height": 733,
+    "contentHeight": 733
+  },
+  "pageErrors": []
+}

@@ -3,6 +3,14 @@ import type { ReactNode } from 'react';
 import type { ExpressionPreviewRequest, PropertyDefinition } from '../types/workflow';
 import { t } from '../i18n';
 import { Button } from './ui/Button';
+import { FIELD_DRAG_TYPE, getDataFields } from '../editor/dataFields';
+
+export interface MappingTarget {
+	id: string;
+	label: string;
+	insert: (path: string) => void;
+}
+export const MappingContext = createContext<(target: MappingTarget) => void>(() => {});
 
 export const ExpressionContext = createContext<
 	Omit<ExpressionPreviewRequest, 'expression' | 'itemIndex'> | undefined
@@ -14,14 +22,21 @@ export function ParameterField({
 	id,
 	onChange,
 	children,
+	'aria-invalid': invalid,
+	'aria-describedby': describedBy,
 }: {
 	property: PropertyDefinition;
 	value: unknown;
 	id: string;
 	onChange: (value: unknown) => void;
 	children: ReactNode;
+	'aria-invalid'?: boolean;
+	'aria-describedby'?: string;
 }) {
 	const context = useContext(ExpressionContext);
+	const activate = useContext(MappingContext);
+	const change = useRef(onChange);
+	change.current = onChange;
 	const fixed = useRef(value);
 	const expression = typeof value === 'string' && value.includes('{{');
 	const eligible =
@@ -30,7 +45,25 @@ export function ParameterField({
 		property.name !== 'jsCode';
 	if (!eligible) return children;
 	return (
-		<>
+		<div
+			className="parameter-input"
+			onFocusCapture={() =>
+				activate({
+					id,
+					label: property.displayName,
+					insert: (path) => change.current(`{{ ${path} }}`),
+				})
+			}
+			onDragOver={(event) => {
+				if (event.dataTransfer.types.includes(FIELD_DRAG_TYPE)) event.preventDefault();
+			}}
+			onDrop={(event) => {
+				const path = event.dataTransfer.getData(FIELD_DRAG_TYPE);
+				if (!path) return;
+				event.preventDefault();
+				onChange(`{{ ${path} }}`);
+			}}
+		>
 			<div
 				className="expression-switch"
 				role="group"
@@ -60,8 +93,18 @@ export function ParameterField({
 					{t('expression.expression')}
 				</Button>
 			</div>
-			{expression ? <ExpressionField id={id} value={value} onChange={onChange} /> : children}
-		</>
+			{expression ? (
+				<ExpressionField
+					id={id}
+					value={value}
+					onChange={onChange}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				/>
+			) : (
+				children
+			)}
+		</div>
 	);
 }
 
@@ -69,7 +112,15 @@ function ExpressionField({
 	id,
 	value,
 	onChange,
-}: { id: string; value: string; onChange: (value: string) => void }) {
+	'aria-invalid': invalid,
+	'aria-describedby': describedBy,
+}: {
+	id: string;
+	value: string;
+	onChange: (value: string) => void;
+	'aria-invalid'?: boolean;
+	'aria-describedby'?: string;
+}) {
 	const context = useContext(ExpressionContext);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const listId = useId();
@@ -85,7 +136,7 @@ function ExpressionField({
 		[context?.items.length],
 	);
 	const suggestions = useMemo(() => {
-		const keys = Object.keys(context?.items[itemIndex]?.json ?? {}).slice(0, 100);
+		const fields = getDataFields(context?.items[itemIndex]?.json ?? {});
 		return [
 			'$json',
 			'$input.item.json',
@@ -102,8 +153,7 @@ function ExpressionField({
 			'$vars',
 			'$now.toISO()',
 			'$today.toISO()',
-			...keys.map((key) => `$json[${JSON.stringify(key)}]`),
-			...keys.filter((key) => /^[A-Za-z_$][\w$]*$/.test(key)).map((key) => `$json.${key}`),
+			...fields.map((field) => field.path),
 			...(context?.workflow.nodes ?? []).flatMap((node) => [
 				`$(${JSON.stringify(node.name || node.id)}).item.json`,
 				`$(${JSON.stringify(node.name || node.id)}).first().json`,
@@ -159,6 +209,8 @@ function ExpressionField({
 		<div className="expression-field">
 			<textarea
 				id={id}
+				aria-invalid={invalid}
+				aria-describedby={describedBy}
 				ref={input}
 				className="form-input"
 				value={value}

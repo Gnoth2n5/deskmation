@@ -1863,7 +1863,7 @@
       {
         "name": "headers",
         "displayName": "Custom Headers (JSON Text)",
-        "type": "textarea",
+        "type": "json",
         "default": "{}",
         "placeholder": "{\"Accept\": \"application/json\", \"User-Agent\": \"Deskmation/1.0\"}",
         "description": "HTTP headers as a JSON object"
@@ -2013,6 +2013,9 @@
           "show": {
             "paginate": [
               true
+            ],
+            "paginationMode": [
+              "url"
             ]
           }
         }
@@ -2052,6 +2055,11 @@
         ],
         "displayOptions": {
           "show": {
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
             "sendBody": [
               true
             ]
@@ -2067,6 +2075,14 @@
           "show": {
             "bodyContentType": [
               "raw"
+            ],
+            "method": [
+              "POST",
+              "PUT",
+              "PATCH"
+            ],
+            "sendBody": [
+              true
             ]
           }
         }
@@ -2137,37 +2153,106 @@
             "name": "Cursor",
             "value": "cursor"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "url",
+              "offset",
+              "page",
+              "cursor"
+            ]
+          }
+        }
       },
       {
         "name": "paginationParameter",
         "displayName": "Pagination parameter",
         "type": "string",
-        "default": "offset"
+        "default": "offset",
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "offset",
+              "page",
+              "cursor"
+            ]
+          }
+        }
       },
       {
         "name": "paginationStart",
         "displayName": "Start value",
         "type": "number",
-        "default": 0
+        "default": 0,
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "offset",
+              "page"
+            ]
+          }
+        }
       },
       {
         "name": "paginationStep",
         "displayName": "Offset step",
         "type": "number",
-        "default": 100
+        "default": 100,
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "offset"
+            ]
+          }
+        }
       },
       {
         "name": "cursorPath",
         "displayName": "Response cursor path",
         "type": "string",
-        "default": "data.next_cursor"
+        "default": "data.next_cursor",
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "cursor"
+            ]
+          }
+        }
       },
       {
         "name": "pageIntervalMs",
         "displayName": "Page interval (ms)",
         "type": "number",
-        "default": 20
+        "default": 20,
+        "displayOptions": {
+          "show": {
+            "paginate": [
+              true
+            ],
+            "paginationMode": [
+              "url",
+              "offset",
+              "page",
+              "cursor"
+            ]
+          }
+        }
       },
       {
         "name": "batchSize",

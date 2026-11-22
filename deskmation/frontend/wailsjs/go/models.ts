@@ -1,13 +1,13 @@
 export namespace execution {
-
+	
 	export class ExpressionPreview {
 	    value: any;
 	    error?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExpressionPreview(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.value = source["value"];
@@ -26,11 +26,11 @@ export namespace execution {
 	    items: model.Item[];
 	    outputs: Record<string, Array<Array<model.Item>>>;
 	    runOutputs: Record<string, Array<Array<Array<model.Item>>>>;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExpressionPreviewRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.inputSources = this.convertValues(source["inputSources"], model.InputSource);
@@ -45,7 +45,7 @@ export namespace execution {
 	        this.outputs = this.convertValues(source["outputs"], Array<Array<model.Item>>, true);
 	        this.runOutputs = this.convertValues(source["runOutputs"], Array<Array<Array<model.Item>>>, true);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -68,18 +68,18 @@ export namespace execution {
 }
 
 export namespace model {
-
+	
 	export class BinaryData {
 	    fileName: string;
 	    mimeType: string;
 	    filePath: string;
 	    fileSize: number;
 	    temporary?: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new BinaryData(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.fileName = source["fileName"];
@@ -93,11 +93,11 @@ export namespace model {
 	    node: string;
 	    type: string;
 	    index: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectionTarget(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.node = source["node"];
@@ -115,11 +115,11 @@ export namespace model {
 	    createdAt: any;
 	    // Go type: time
 	    updatedAt: any;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Credential(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -130,7 +130,7 @@ export namespace model {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -157,11 +157,11 @@ export namespace model {
 	    createdAt: any;
 	    // Go type: time
 	    updatedAt: any;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new CredentialSummary(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -170,7 +170,7 @@ export namespace model {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -192,11 +192,11 @@ export namespace model {
 	export class DisplayOptions {
 	    show?: Record<string, Array<any>>;
 	    hide?: Record<string, Array<any>>;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DisplayOptions(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.show = source["show"];
@@ -207,11 +207,11 @@ export namespace model {
 	    name: string;
 	    value: any;
 	    description?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new PropertyOption(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -232,11 +232,11 @@ export namespace model {
 	    properties?: PropertyDefinition[];
 	    min?: number;
 	    max?: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new PropertyDefinition(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -252,7 +252,7 @@ export namespace model {
 	        this.min = source["min"];
 	        this.max = source["max"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -276,11 +276,11 @@ export namespace model {
 	    displayName: string;
 	    description: string;
 	    properties: PropertyDefinition[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new CredentialTypeDescriptor(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.type = source["type"];
@@ -288,7 +288,7 @@ export namespace model {
 	        this.description = source["description"];
 	        this.properties = this.convertValues(source["properties"], PropertyDefinition);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -310,11 +310,11 @@ export namespace model {
 	export class DataColumn {
 	    name: string;
 	    type: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DataColumn(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -324,11 +324,11 @@ export namespace model {
 	export class DataRow {
 	    id: string;
 	    values: Record<string, any>;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DataRow(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -339,18 +339,18 @@ export namespace model {
 	    id: string;
 	    name: string;
 	    columns: DataColumn[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DataTable(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
 	        this.name = source["name"];
 	        this.columns = this.convertValues(source["columns"], DataColumn);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -376,11 +376,11 @@ export namespace model {
 	    values: Record<string, any>;
 	    filter: Record<string, any>;
 	    limit: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DataTableRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tableId = source["tableId"];
@@ -391,17 +391,17 @@ export namespace model {
 	        this.limit = source["limit"];
 	    }
 	}
-
+	
 	export class FormField {
 	    name: string;
 	    label: string;
 	    type: string;
 	    required: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new FormField(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -421,11 +421,11 @@ export namespace model {
 	    childExecutionId?: string;
 	    formTitle?: string;
 	    formFields?: FormField[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new WaitCheckpoint(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.nodeId = source["nodeId"];
@@ -438,7 +438,7 @@ export namespace model {
 	        this.formTitle = source["formTitle"];
 	        this.formFields = this.convertValues(source["formFields"], FormField);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -462,11 +462,11 @@ export namespace model {
 	    outputIndex: number;
 	    inputIndex: number;
 	    data: Item[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new InputSource(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.nodeId = source["nodeId"];
@@ -474,7 +474,7 @@ export namespace model {
 	        this.inputIndex = source["inputIndex"];
 	        this.data = this.convertValues(source["data"], Item);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -498,11 +498,11 @@ export namespace model {
 	    outputIndex: number;
 	    itemIndex: number;
 	    runIndex: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ItemLink(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.nodeId = source["nodeId"];
@@ -515,18 +515,18 @@ export namespace model {
 	    json: Record<string, any>;
 	    binary?: Record<string, BinaryData>;
 	    pairedItem?: ItemLink[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Item(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.json = source["json"];
 	        this.binary = this.convertValues(source["binary"], BinaryData, true);
 	        this.pairedItem = this.convertValues(source["pairedItem"], ItemLink);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -561,11 +561,11 @@ export namespace model {
 	    inputSources?: InputSource[];
 	    pinned?: boolean;
 	    waitingUntil?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NodeExecutionResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.runCount = source["runCount"];
@@ -584,7 +584,7 @@ export namespace model {
 	        this.pinned = source["pinned"];
 	        this.waitingUntil = source["waitingUntil"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -613,11 +613,11 @@ export namespace model {
 	    batchSize: number;
 	    count: number;
 	    started: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new LoopCheckpoint(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.position = source["position"];
@@ -630,7 +630,7 @@ export namespace model {
 	        this.count = source["count"];
 	        this.started = source["started"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -659,11 +659,11 @@ export namespace model {
 	    previousOnly?: boolean;
 	    inputData?: Item[];
 	    inputSources?: InputSource[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExecutionCheckpoint(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.completed = source["completed"];
@@ -676,7 +676,7 @@ export namespace model {
 	        this.inputData = this.convertValues(source["inputData"], Item);
 	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -698,11 +698,11 @@ export namespace model {
 	export class Position {
 	    x: number;
 	    y: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Position(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.x = source["x"];
@@ -723,11 +723,11 @@ export namespace model {
 	    maxTries?: number;
 	    waitBetweenTries?: number;
 	    onError?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Node(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -744,7 +744,7 @@ export namespace model {
 	        this.waitBetweenTries = source["waitBetweenTries"];
 	        this.onError = source["onError"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -777,11 +777,11 @@ export namespace model {
 	    createdAt: any;
 	    // Go type: time
 	    updatedAt: any;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Workflow(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.versionId = source["versionId"];
@@ -796,7 +796,7 @@ export namespace model {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.updatedAt = this.convertValues(source["updatedAt"], null);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -819,11 +819,11 @@ export namespace model {
 	    identity: string;
 	    uidValidity: number;
 	    uid: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new IMAPCursor(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.identity = source["identity"];
@@ -855,11 +855,11 @@ export namespace model {
 	    manual?: boolean;
 	    retryOf?: string;
 	    runOutputs?: Record<string, Array<Array<Array<Item>>>>;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExecutionResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.staticData = source["staticData"];
@@ -884,7 +884,7 @@ export namespace model {
 	        this.retryOf = source["retryOf"];
 	        this.runOutputs = this.convertValues(source["runOutputs"], Array<Array<Array<Item>>>, true);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -907,18 +907,18 @@ export namespace model {
 	    executionId: string;
 	    status: string;
 	    wait?: WaitCheckpoint;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExecutionState(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.executionId = source["executionId"];
 	        this.status = source["status"];
 	        this.wait = this.convertValues(source["wait"], WaitCheckpoint);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -948,11 +948,11 @@ export namespace model {
 	    finishedAt: any;
 	    durationMs: number;
 	    error?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ExecutionSummary(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.executionId = source["executionId"];
@@ -964,7 +964,7 @@ export namespace model {
 	        this.durationMs = source["durationMs"];
 	        this.error = source["error"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -983,13 +983,13 @@ export namespace model {
 		    return a;
 		}
 	}
-
-
-
-
-
-
-
+	
+	
+	
+	
+	
+	
+	
 	export class NodeExecutionRequest {
 	    workflow?: Workflow;
 	    nodeId: string;
@@ -999,11 +999,11 @@ export namespace model {
 	    sourceExecutionId?: string;
 	    previousOutputs?: Record<string, Array<Array<Item>>>;
 	    inputSources?: InputSource[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NodeExecutionRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.workflow = this.convertValues(source["workflow"], Workflow);
@@ -1015,7 +1015,7 @@ export namespace model {
 	        this.previousOutputs = this.convertValues(source["previousOutputs"], Array<Array<Item>>, true);
 	        this.inputSources = this.convertValues(source["inputSources"], InputSource);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -1034,12 +1034,12 @@ export namespace model {
 		    return a;
 		}
 	}
-
-
-
-
-
-
+	
+	
+	
+	
+	
+	
 	export class WorkflowVersion {
 	    versionId: string;
 	    workflowId: string;
@@ -1047,11 +1047,11 @@ export namespace model {
 	    // Go type: time
 	    createdAt: any;
 	    published: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new WorkflowVersion(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.versionId = source["versionId"];
@@ -1060,7 +1060,7 @@ export namespace model {
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.published = source["published"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -1083,7 +1083,7 @@ export namespace model {
 }
 
 export namespace node {
-
+	
 	export class NodeDescriptor {
 	    type: string;
 	    name: string;
@@ -1095,11 +1095,11 @@ export namespace node {
 	    supportedCredentials: string[];
 	    defaultVersion?: number;
 	    properties: model.PropertyDefinition[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NodeDescriptor(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.type = source["type"];
@@ -1113,7 +1113,7 @@ export namespace node {
 	        this.defaultVersion = source["defaultVersion"];
 	        this.properties = this.convertValues(source["properties"], model.PropertyDefinition);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;

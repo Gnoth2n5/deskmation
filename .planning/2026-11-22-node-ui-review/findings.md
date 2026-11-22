@@ -24,3 +24,15 @@
 - Validation shows URL is required in a global alert. Focus stays on Execute step. The URL input is below the visible scroll area. No control has aria-invalid.
 - Form Trigger has the same 8 px Parameters issue.
 - The focused form, expression, and data display tests passed: 3 files, 7 tests.
+
+## Fix verification
+
+- The trigger grid has five children. Parameters is 546 px wide at 1440 by 900.
+- The Webhook test URL uses /webhook-test/. The copy action uses that URL.
+- HTTP Request displays Method, URL, Authentication, and collapsed optional groups in the first visible form area.
+- The form keeps unknown parameters and old credential combinations during an unrelated edit.
+- Schema fields include nested object paths. Buttons insert fields into the selected parameter. Drag mapping works in Chromium.
+- Key-value expressions show previews. Adding or deleting another row keeps the current row data.
+- Code supports line numbers, syntax colors, completion, undo, and expansion.
+- The final browser run produced no page errors.
+- The array schema uses the first array item as its sample. Users can still enter other paths manually.

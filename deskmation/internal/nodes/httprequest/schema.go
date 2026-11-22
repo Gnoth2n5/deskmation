@@ -79,7 +79,7 @@ var Properties = []model.PropertyDefinition{
 	{
 		Name:        "headers",
 		DisplayName: "Custom Headers (JSON Text)",
-		Type:        "textarea",
+		Type:        "json",
 		Default:     "{}",
 		Placeholder: `{"Accept": "application/json", "User-Agent": "Deskmation/1.0"}`,
 		Description: "HTTP headers as a JSON object",
@@ -242,4 +242,28 @@ func init() {
 	Properties = append(Properties,
 		model.PropertyDefinition{Name: "paginationMode", DisplayName: "Pagination mode", Type: "options", Default: "url", Options: []model.PropertyOption{{Name: "Next URL", Value: "url"}, {Name: "Offset", Value: "offset"}, {Name: "Page number", Value: "page"}, {Name: "Cursor", Value: "cursor"}}},
 		model.PropertyDefinition{Name: "paginationParameter", DisplayName: "Pagination parameter", Type: "string", Default: "offset"}, model.PropertyDefinition{Name: "paginationStart", DisplayName: "Start value", Type: "number", Default: 0}, model.PropertyDefinition{Name: "paginationStep", DisplayName: "Offset step", Type: "number", Default: 100}, model.PropertyDefinition{Name: "cursorPath", DisplayName: "Response cursor path", Type: "string", Default: "data.next_cursor"}, model.PropertyDefinition{Name: "pageIntervalMs", DisplayName: "Page interval (ms)", Type: "number", Default: 20}, model.PropertyDefinition{Name: "batchSize", DisplayName: "Request batch size", Type: "number", Default: 0}, model.PropertyDefinition{Name: "batchIntervalMs", DisplayName: "Batch interval (ms)", Type: "number", Default: 0})
+	for i := range Properties {
+		if Properties[i].Name == "bodyContentType" || Properties[i].Name == "contentType" {
+			Properties[i].DisplayOptions.Show["sendBody"] = []interface{}{true}
+			Properties[i].DisplayOptions.Show["method"] = []interface{}{"POST", "PUT", "PATCH"}
+		}
+		var modes []interface{}
+		switch Properties[i].Name {
+		case "paginationMode", "pageIntervalMs":
+			modes = []interface{}{"url", "offset", "page", "cursor"}
+		case "nextUrlPath":
+			modes = []interface{}{"url"}
+		case "paginationParameter":
+			modes = []interface{}{"offset", "page", "cursor"}
+		case "paginationStart":
+			modes = []interface{}{"offset", "page"}
+		case "paginationStep":
+			modes = []interface{}{"offset"}
+		case "cursorPath":
+			modes = []interface{}{"cursor"}
+		}
+		if modes != nil {
+			Properties[i].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"paginate": {true}, "paginationMode": modes}}
+		}
+	}
 }

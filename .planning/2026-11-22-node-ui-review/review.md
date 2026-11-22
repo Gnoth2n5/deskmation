@@ -1,5 +1,7 @@
 This review covers the Deskmation node editor. It compares the rendered UI with the n8n source in this checkout. The main gaps affect node setup, data mapping, and error feedback.
 
+The findings below describe the UI before the fixes. The fixes are complete. The final checks passed: 21 frontend tests, HTTP Request backend tests, the Vite build, and Chromium interaction checks. [Updated HTTP form](after/http-default.png). [Updated Code editor](after/code-editor.png). [Updated Webhook](after/webhook.png).
+
 The browser checks used Chromium with production React components. Native calls used test responses. The checks covered HTTP Request, Webhook Trigger, Form Trigger, Set Fields, and Code. Screenshots use 1440 by 900 unless the file name gives another size. This is a local source comparison. It does not compare the latest hosted n8n release.
 
 Fix findings 1 and 2 first. They affect the basic trigger test flow. Findings 3 through 8 affect common node setup tasks. Finding 9 affects labels and form density.

@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pin, Play, Square, X } from 'lucide-react';
 import type {
 	Item,
@@ -14,6 +14,7 @@ import { validateParameters } from '../../editor/formUtils';
 import { PropertyPanel } from '../PropertyPanel';
 import { Button } from '../ui/Button';
 import { DataPane } from './DataPane';
+import { MappingContext, type MappingTarget } from '../ExpressionField';
 
 interface NodeEditorProps {
 	workflow?: Workflow;
@@ -58,16 +59,30 @@ export function NodeEditor({
 }: NodeEditorProps) {
 	const root = useRef<HTMLDivElement>(null);
 	const [triggerUrl, setTriggerUrl] = useState('');
+	const [urlError, setUrlError] = useState('');
+	const [copiedUrl, setCopiedUrl] = useState('');
 	useEffect(() => {
+		let active = true;
+		setTriggerUrl('');
+		setUrlError('');
 		if (node.type === 'deskmation.formTrigger' || node.type === 'deskmation.webhookTrigger') {
-			void window.go?.main?.App?.GetWebhookBaseURL?.().then((base) =>
-				setTriggerUrl(
-					base +
-						(node.type === 'deskmation.formTrigger' ? '/form/' : '/webhook/') +
-						String(node.parameters.path ?? ''),
-				),
-			);
+			void window.go?.main?.App?.GetWebhookBaseURL?.()
+				.then(
+					(base) =>
+						active &&
+						setTriggerUrl(
+							base +
+								(node.type === 'deskmation.formTrigger' ? '/form/' : '/webhook/') +
+								String(node.parameters.path ?? ''),
+						),
+				)
+				.catch(() => {
+					if (active) setUrlError(t('nodeEditor.urlFailed'));
+				});
 		}
+		return () => {
+			active = false;
+		};
 	}, [node.type, node.parameters.path]);
 	const resolvedDescriptor = useMemo(() => {
 		if (!descriptor || node.type !== 'deskmation.switch') return descriptor;
@@ -92,6 +107,29 @@ export function NodeEditor({
 	const [port, setPort] = useState(0);
 	const [source, setSource] = useState(-1);
 	const [error, setError] = useState('');
+	const [showErrors, setShowErrors] = useState(false);
+	const [validationAttempt, setValidationAttempt] = useState(0);
+	const [mappingLabel, setMappingLabel] = useState('');
+	const mappingTarget = useRef<MappingTarget | null>(null);
+	const activateMapping = (target: MappingTarget) => {
+		mappingTarget.current = target;
+		setMappingLabel(target.label);
+	};
+	useEffect(() => {
+		if (!showErrors || validationAttempt === 0) return;
+		const frame = requestAnimationFrame(() => {
+			const control = root.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+			if (!control) return;
+			let parent = control.parentElement;
+			while (parent) {
+				if (parent instanceof HTMLDetailsElement) parent.open = true;
+				parent = parent.parentElement;
+			}
+			control.scrollIntoView?.({ block: 'nearest' });
+			control.focus();
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [validationAttempt, showErrors]);
 	const [left, setLeft] = useState(30);
 	const [right, setRight] = useState(30);
 	const [drag, setDrag] = useState<'left' | 'right' | null>(null);
@@ -120,19 +158,21 @@ export function NodeEditor({
 		});
 		element?.querySelector<HTMLButtonElement>('button')?.focus();
 		const keyboard = (event: KeyboardEvent) => {
+			if (event.defaultPrevented) return;
 			if (event.key === 'Escape') {
 				event.preventDefault();
 				event.stopPropagation();
 				closeRef.current();
 			}
 			if (event.key !== 'Tab') return;
+			const scope = element?.querySelector('.code-editor.is-expanded') ?? element;
 			const controls = Array.from(
-				element?.querySelectorAll<HTMLElement>(
-					'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
+				scope?.querySelectorAll<HTMLElement>(
+					'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"], [contenteditable="true"]',
 				) ?? [],
 			).filter((control) => control.getClientRects().length > 0);
 			if (!controls?.length) return;
-			if (!element?.contains(document.activeElement)) {
+			if (!scope?.contains(document.activeElement)) {
 				event.preventDefault();
 				controls[event.shiftKey ? controls.length - 1 : 0].focus();
 			} else if (event.shiftKey && document.activeElement === controls[0]) {
@@ -194,6 +234,8 @@ export function NodeEditor({
 			(property) => !hasCredential || !credentialFields.has(property.name),
 		);
 		const errors = previous ? [] : validateParameters(properties, node.parameters);
+		setShowErrors(!previous);
+		setValidationAttempt((attempt) => attempt + 1);
 		if (!node.name.trim()) errors.push(t('nodeEditor.nodeNameRequired'));
 		if (errors.length) {
 			setError(errors.join('. '));
@@ -297,181 +339,231 @@ export function NodeEditor({
 						{t('editor.output')}
 					</Button>
 				</nav>
-				<div
-					className="node-editor-grid"
-					style={{
-						gridTemplateColumns: `${left}% var(--editor-divider) minmax(0, 1fr) var(--editor-divider) ${right}%`,
-					}}
-				>
-					<div className="editor-input">
-						<DataPane title={t('editor.input')} items={input}>
-							{!!result?.inputSources?.length && (
-								<select
-									className="form-input"
-									aria-label={t('nodeEditor.inputSource')}
-									value={source}
-									onChange={(event) => setSource(Number(event.target.value))}
-								>
-									<option value={-1}>{t('nodeEditor.allConnectedInputs')}</option>
-									{result.inputSources.map((item, index) => (
-										<option value={index} key={`${item.nodeId}-${item.outputIndex}-${index}`}>
-											{workflowNodes?.find((node) => node.id === item.nodeId)?.name ?? item.nodeId}
-											{t('nodeEditor.sourceOutput', { index: item.outputIndex })}
-										</option>
-									))}
-								</select>
-							)}
-						</DataPane>
-					</div>
+				<MappingContext.Provider value={activateMapping}>
 					<div
-						className="editor-divider"
-						role="separator"
-						aria-orientation="vertical"
-						aria-valuemin={20}
-						aria-valuemax={40}
-						aria-valuenow={left}
-						aria-label={t('nodeEditor.resizeInputPane')}
-						tabIndex={0}
-						onPointerDown={() => setDrag('left')}
-						onKeyDown={(event) => {
-							if (event.key.startsWith('Arrow'))
-								setLeft(Math.max(20, Math.min(40, left + (event.key === 'ArrowRight' ? 1 : -1))));
+						className="node-editor-grid"
+						style={{
+							gridTemplateColumns: `${left}% var(--editor-divider) minmax(0, 1fr) var(--editor-divider) ${right}%`,
 						}}
-					/>
-					{triggerUrl && (
-						<label className="form-help">
-							{t('editor.triggerUrl')}
-							<input className="form-input" readOnly value={triggerUrl} />
-						</label>
-					)}
-					<PropertyPanel
-						expressionContext={
-							workflow
-								? {
-										workflow,
-										nodeId: node.id,
-										items: result?.inputData ?? [],
-										inputSources: result?.inputSources,
-										outputs: Object.fromEntries(
-											Object.entries(execution?.nodeResults ?? {}).map(([id, record]) => [
-												id,
-												record.data ?? [],
-											]),
-										),
-										runOutputs: execution?.runOutputs,
-										executionId: execution?.executionId,
-										manual: execution?.manual ?? true,
-										resumeUrl: execution?.checkpoint?.wait?.resumeUrl,
-									}
-								: undefined
-						}
-						node={node}
-						descriptor={resolvedDescriptor}
-						nodeResult={result}
-						onClose={onClose}
-						onUpdate={onUpdate}
-						onUpgradeSwitch={onUpgradeSwitch}
-						onUndoSwitch={onUndoSwitch}
-					/>
-					<div
-						className="editor-divider"
-						role="separator"
-						aria-orientation="vertical"
-						aria-valuemin={20}
-						aria-valuemax={40}
-						aria-valuenow={right}
-						aria-label={t('nodeEditor.resizeOutputPane')}
-						tabIndex={0}
-						onPointerDown={() => setDrag('right')}
-						onKeyDown={(event) => {
-							if (event.key.startsWith('Arrow'))
-								setRight(Math.max(20, Math.min(40, right + (event.key === 'ArrowLeft' ? 1 : -1))));
-						}}
-					/>
-					<div className="editor-output">
-						<DataPane
-							title={t('editor.output')}
-							unknownText={t('dataPane.noOutput')}
-							items={output ?? (result ? [] : undefined)}
-							emptyText={
-								running
-									? t('nodeEditor.waitingForThisExecutionToFinish')
-									: result?.status === 'skipped'
-										? t('nodeEditor.thisNodeWasSkipped')
-										: t('nodeEditor.noOutputItemsExecuteTheNodeToSeeData')
+					>
+						<div className="editor-input">
+							<DataPane
+								title={t('editor.input')}
+								items={input}
+								onInsertField={(path) => {
+									const target = mappingTarget.current;
+									if (target && document.getElementById(target.id)) target.insert(path);
+								}}
+								mappingLabel={mappingLabel}
+							>
+								{!!result?.inputSources?.length && (
+									<select
+										className="form-input"
+										aria-label={t('nodeEditor.inputSource')}
+										value={source}
+										onChange={(event) => setSource(Number(event.target.value))}
+									>
+										<option value={-1}>{t('nodeEditor.allConnectedInputs')}</option>
+										{result.inputSources.map((item, index) => (
+											<option value={index} key={`${item.nodeId}-${item.outputIndex}-${index}`}>
+												{workflowNodes?.find((node) => node.id === item.nodeId)?.name ??
+													item.nodeId}
+												{t('nodeEditor.sourceOutput', { index: item.outputIndex })}
+											</option>
+										))}
+									</select>
+								)}
+							</DataPane>
+						</div>
+						<div
+							className="editor-divider"
+							role="separator"
+							aria-orientation="vertical"
+							aria-valuemin={20}
+							aria-valuemax={40}
+							aria-valuenow={left}
+							aria-label={t('nodeEditor.resizeInputPane')}
+							tabIndex={0}
+							onPointerDown={() => setDrag('left')}
+							onKeyDown={(event) => {
+								if (event.key.startsWith('Arrow'))
+									setLeft(Math.max(20, Math.min(40, left + (event.key === 'ArrowRight' ? 1 : -1))));
+							}}
+						/>
+						<PropertyPanel
+							showErrors={showErrors}
+							expressionContext={
+								workflow
+									? {
+											workflow,
+											nodeId: node.id,
+											items: result?.inputData ?? [],
+											inputSources: result?.inputSources,
+											outputs: Object.fromEntries(
+												Object.entries(execution?.nodeResults ?? {}).map(([id, record]) => [
+													id,
+													record.data ?? [],
+												]),
+											),
+											runOutputs: execution?.runOutputs,
+											executionId: execution?.executionId,
+											manual: execution?.manual ?? true,
+											resumeUrl: execution?.checkpoint?.wait?.resumeUrl,
+										}
+									: undefined
 							}
+							node={node}
+							descriptor={resolvedDescriptor}
+							nodeResult={result}
+							onClose={onClose}
+							onUpdate={onUpdate}
+							onUpgradeSwitch={onUpgradeSwitch}
+							onUndoSwitch={onUndoSwitch}
 						>
-							<div className="output-controls">
-								<select
-									className="form-input"
-									aria-label={t('nodeEditor.outputBranch')}
-									value={currentPort}
-									onChange={(event) => setPort(Number(event.target.value))}
-								>
-									{(result?.data?.length
-										? result.data
-										: (resolvedDescriptor?.outputs ?? ['main'])
-									).map((_, index) => (
-										<option value={index} key={index}>
-											{result?.outputNames?.[index] ??
-												(stale
-													? t('generic.outputNumber', { index })
-													: resolvedDescriptor?.outputs?.[index]) ??
-												t('generic.outputNumber', { index })}{' '}
-											· {t('generic.itemCount', { count: result?.data?.[index]?.length ?? 0 })}
-										</option>
-									))}
-								</select>
-								<Button
-									size="sm"
-									variant={pinned ? 'secondary' : 'ghost'}
-									disabled={!pinned && !canPin}
-									onClick={() => onPin(pinned ? undefined : result?.data)}
-								>
-									<Pin className="w-4 h-4" />
-									{pinned ? t('nodeEditor.unpin') : t('nodeEditor.pinJsonData')}
-								</Button>
-							</div>
-							{result && (
-								<>
-									{!!result.runCount && result.runCount > 1 && (
-										<p className="execution-detail">
-											{t('nodeEditor.runCount', { count: result.runCount })}
-										</p>
-									)}
-									{result.subExecutionId && (
-										<p className="execution-detail">
-											{t('nodeEditor.childExecution', { id: result.subExecutionId })}
-										</p>
-									)}
-									<p className="execution-detail">
-										{t('nodeEditor.elapsed', {
-											status: result.status,
-											milliseconds: (result.executionTime / 1000000).toFixed(1),
-										})}
-									</p>
-								</>
-							)}
-							{result?.error && (
-								<p role="alert" className="editor-error">
-									{result.error}
+							{urlError && (
+								<p role="alert" className="form-error">
+									{urlError}
 								</p>
 							)}
-							{result?.errorData && (
-								<details className="execution-logs" open>
-									<summary>{t('nodeEditor.errorDetails')}</summary>
-									<pre>{JSON.stringify(result.errorData, null, 2)}</pre>
-								</details>
+							{triggerUrl && (
+								<div className="trigger-urls">
+									{[
+										...(node.type === 'deskmation.webhookTrigger'
+											? [
+													{
+														label: t('nodeEditor.testUrl'),
+														url: triggerUrl.replace('/webhook/', '/webhook-test/'),
+													},
+												]
+											: []),
+										{ label: t('nodeEditor.productionUrl'), url: triggerUrl },
+									].map(({ label, url }) => (
+										<div className="form-field" key={label}>
+											<label>
+												{label}
+												<input className="form-input" readOnly value={url} />
+											</label>
+											<Button
+												size="sm"
+												variant="ghost"
+												onClick={async () => {
+													try {
+														await navigator.clipboard.writeText(url);
+														setCopiedUrl(url);
+													} catch {
+														setUrlError(t('dataPane.dataCouldNotBeCopiedTryAgain'));
+													}
+												}}
+											>
+												{copiedUrl === url ? t('nodeEditor.urlCopied') : t('nodeEditor.copyUrl')}
+											</Button>
+										</div>
+									))}
+								</div>
 							)}
-							{!!result?.logs?.length && (
-								<details className="execution-logs" open>
-									<summary>{t('nodeEditor.logCount', { count: result.logs.length })}</summary>
-									<pre>{result.logs.slice(-500).join('\n')}</pre>
-								</details>
-							)}
-						</DataPane>
+						</PropertyPanel>
+						<div
+							className="editor-divider"
+							role="separator"
+							aria-orientation="vertical"
+							aria-valuemin={20}
+							aria-valuemax={40}
+							aria-valuenow={right}
+							aria-label={t('nodeEditor.resizeOutputPane')}
+							tabIndex={0}
+							onPointerDown={() => setDrag('right')}
+							onKeyDown={(event) => {
+								if (event.key.startsWith('Arrow'))
+									setRight(
+										Math.max(20, Math.min(40, right + (event.key === 'ArrowLeft' ? 1 : -1))),
+									);
+							}}
+						/>
+						<div className="editor-output">
+							<DataPane
+								title={t('editor.output')}
+								unknownText={t('dataPane.noOutput')}
+								items={output ?? (result ? [] : undefined)}
+								emptyText={
+									running
+										? t('nodeEditor.waitingForThisExecutionToFinish')
+										: result?.status === 'skipped'
+											? t('nodeEditor.thisNodeWasSkipped')
+											: t('nodeEditor.noOutputItemsExecuteTheNodeToSeeData')
+								}
+							>
+								<div className="output-controls">
+									<select
+										className="form-input"
+										aria-label={t('nodeEditor.outputBranch')}
+										value={currentPort}
+										onChange={(event) => setPort(Number(event.target.value))}
+									>
+										{(result?.data?.length
+											? result.data
+											: (resolvedDescriptor?.outputs ?? ['main'])
+										).map((_, index) => (
+											<option value={index} key={index}>
+												{result?.outputNames?.[index] ??
+													(stale
+														? t('generic.outputNumber', { index })
+														: resolvedDescriptor?.outputs?.[index]) ??
+													t('generic.outputNumber', { index })}{' '}
+												· {t('generic.itemCount', { count: result?.data?.[index]?.length ?? 0 })}
+											</option>
+										))}
+									</select>
+									<Button
+										size="sm"
+										variant={pinned ? 'secondary' : 'ghost'}
+										disabled={!pinned && !canPin}
+										onClick={() => onPin(pinned ? undefined : result?.data)}
+									>
+										<Pin className="w-4 h-4" />
+										{pinned ? t('nodeEditor.unpin') : t('nodeEditor.pinJsonData')}
+									</Button>
+								</div>
+								{result && (
+									<>
+										{!!result.runCount && result.runCount > 1 && (
+											<p className="execution-detail">
+												{t('nodeEditor.runCount', { count: result.runCount })}
+											</p>
+										)}
+										{result.subExecutionId && (
+											<p className="execution-detail">
+												{t('nodeEditor.childExecution', { id: result.subExecutionId })}
+											</p>
+										)}
+										<p className="execution-detail">
+											{t('nodeEditor.elapsed', {
+												status: result.status,
+												milliseconds: (result.executionTime / 1000000).toFixed(1),
+											})}
+										</p>
+									</>
+								)}
+								{result?.error && (
+									<p role="alert" className="editor-error">
+										{result.error}
+									</p>
+								)}
+								{result?.errorData && (
+									<details className="execution-logs" open>
+										<summary>{t('nodeEditor.errorDetails')}</summary>
+										<pre>{JSON.stringify(result.errorData, null, 2)}</pre>
+									</details>
+								)}
+								{!!result?.logs?.length && (
+									<details className="execution-logs" open>
+										<summary>{t('nodeEditor.logCount', { count: result.logs.length })}</summary>
+										<pre>{result.logs.slice(-500).join('\n')}</pre>
+									</details>
+								)}
+							</DataPane>
+						</div>
 					</div>
-				</div>
+				</MappingContext.Provider>
 			</div>
 		</div>
 	);
