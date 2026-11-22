@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import catalog from '../../generated/nodeCatalog.json';
 import { getDataFields } from '../dataFields';
+import { isNodeDescriptor } from '../nodePorts';
 import {
 	getDefaultParameters,
 	getParameterIssues,
 	isPropertyVisible,
 	validateParameters,
 } from '../formUtils';
+
+const candidates: unknown[] = catalog;
+const descriptors = candidates.filter(isNodeDescriptor);
 
 describe('Node configuration', () => {
 	it('uses nested field paths and quotes keys with special characters', () => {
@@ -42,7 +46,7 @@ describe('Node configuration', () => {
 	});
 	it('shows pagination controls only for the enabled mode and preserves hidden values', () => {
 		const properties =
-			catalog.find((node) => node.type === 'deskmation.httpRequest')?.properties ?? [];
+			descriptors.find((node) => node.type === 'deskmation.httpRequest')?.properties ?? [];
 		const saved = { custom: 'keep', paginationStart: 7, cursorPath: 'saved.cursor' };
 		const values = getDefaultParameters(properties, saved);
 		const shown = (parameters: Record<string, unknown>) =>

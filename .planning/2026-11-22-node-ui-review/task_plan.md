@@ -14,10 +14,11 @@ Fix the nine findings in the Deskmation node UI review. Preserve saved workflow 
 - [x] Phase 6: Simplify HTTP configuration and collection inputs.
 - [x] Phase 7: Add shared expression mapping and a Code editor.
 - [x] Phase 8: Run focused tests, formatting, lint, and browser checks.
+- [x] Phase 9: Fix catalog types in the regression tests and run the full frontend build command.
 
 ## Next Step
 
-The fixes and focused checks are complete. Share the changes and the native runtime limit.
+The catalog type fix and full frontend build are complete. Report the checks.
 
 ## Errors Encountered
 
@@ -35,3 +36,4 @@ The fixes and focused checks are complete. Share the changes and the native runt
 | Autocomplete completed after the browser assertion. | Wait for the completion list. |
 | Root Biome disables lint. | Run focused correctness checks with a temporary config. |
 | The generated catalog differs from Biome JSON layout. | Keep the generator format and run catalog -check. |
+| The regression tests used the inferred JSON catalog types. | Use the existing isNodeDescriptor guard. The full tsc and Vite build passed. |

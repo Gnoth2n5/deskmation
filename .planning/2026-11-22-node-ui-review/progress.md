@@ -32,3 +32,14 @@
 - The Vite build passed. The main chunk still has the existing size warning. The Code editor loads in a separate chunk.
 - Source formatting and focused Biome checks passed. The generated catalog check passed.
 - Full repository lint, type checks, and native Wails tests remain outside these focused checks.
+
+## Frontend build fix
+
+- The user reported TypeScript errors in both new regression test files.
+- The earlier Vite-only build did not run the TypeScript step in the package build script.
+- Used the production isNodeDescriptor guard for both test catalogs.
+- Kept properties optional. Used an empty array when a descriptor has no properties.
+- Ran pnpm --dir deskmation/frontend build. Both tsc and Vite passed.
+- Ran the two regression test files. All 8 tests passed.
+- Source formatting, focused lint, and git diff --check passed.
+- The build retains its existing chunk size warning. Native Wails build was not run.

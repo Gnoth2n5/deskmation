@@ -5,8 +5,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NodeEditor } from '../../components/editor/NodeEditor';
 import catalog from '../../generated/nodeCatalog.json';
 import { getDefaultParameters } from '../formUtils';
+import { isNodeDescriptor } from '../nodePorts';
 import type { WorkflowNode } from '../../types/workflow';
 
+const candidates: unknown[] = catalog;
+const descriptors = candidates.filter(isNodeDescriptor);
 let root: Root;
 let container: HTMLDivElement;
 let savedNode: WorkflowNode;
@@ -21,7 +24,7 @@ function Harness({
 	parameters?: Record<string, unknown>;
 	credentials?: Record<string, string>;
 }) {
-	const descriptor = catalog.find((entry) => entry.type === type);
+	const descriptor = descriptors.find((entry) => entry.type === type);
 	if (!descriptor) throw new Error('Missing descriptor');
 	const [node, setNode] = useState<WorkflowNode>({
 		id: 'target',
@@ -29,7 +32,7 @@ function Harness({
 		type,
 		typeVersion: 1,
 		position: { x: 0, y: 0 },
-		parameters: getDefaultParameters(descriptor.properties, parameters),
+		parameters: getDefaultParameters(descriptor.properties ?? [], parameters),
 		credentials,
 	});
 	savedNode = node;
