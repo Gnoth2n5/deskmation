@@ -158,6 +158,7 @@
 	"dataPane.theFileIsUnavailableRunTheNodeAgain": "The file is unavailable. Run the node again.",
 	"dynamicForm.addField": "Add field",
 	"dynamicForm.addItem": "Add item",
+	"dynamicForm.choosePath": "Choose path",
 	"dynamicForm.deleteItem": "Delete item {index}",
 	"dynamicForm.deleteRule": "Delete rule {p0}",
 	"dynamicForm.field": "Field {index}",

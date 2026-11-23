@@ -1,0 +1,93 @@
+{
+  "rest": {
+    "input": {
+      "border": "0px none oklch(0.968 0.007 247.896)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.968 0.007 247.896) none 3px",
+      "offset": "0px",
+      "width": 512.40625,
+      "height": 42,
+      "focus": false
+    },
+    "wrapper": {
+      "border": "1px solid oklch(0.372 0.044 257.287)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.968 0.007 247.896) none 3px",
+      "offset": "0px",
+      "width": 514.40625,
+      "height": 76,
+      "focus": false
+    },
+    "button": {
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "background": "rgba(0, 0, 0, 0)",
+      "outline": "oklch(0.869 0.022 252.894) none 3px",
+      "offset": "0px",
+      "width": 512.40625,
+      "height": 32,
+      "focus": false
+    },
+    "buttonInWrapper": true
+  },
+  "inputFocus": {
+    "input": {
+      "border": "0px none oklch(0.968 0.007 247.896)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.968 0.007 247.896) none 3px",
+      "offset": "2px",
+      "width": 512.40625,
+      "height": 42,
+      "focus": true
+    },
+    "wrapper": {
+      "border": "1px solid oklch(0.746 0.16 232.661)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.746 0.16 232.661) solid 1px",
+      "offset": "4px",
+      "width": 514.40625,
+      "height": 76,
+      "focus": false
+    },
+    "button": {
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "background": "rgba(0, 0, 0, 0)",
+      "outline": "oklch(0.869 0.022 252.894) none 3px",
+      "offset": "0px",
+      "width": 512.40625,
+      "height": 32,
+      "focus": false
+    },
+    "buttonInWrapper": true
+  },
+  "buttonFocus": {
+    "input": {
+      "border": "0px none oklch(0.968 0.007 247.896)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.968 0.007 247.896) none 3px",
+      "offset": "0px",
+      "width": 512.40625,
+      "height": 42,
+      "focus": false
+    },
+    "wrapper": {
+      "border": "1px solid oklch(0.746 0.16 232.661)",
+      "background": "oklch(0.129 0.042 264.695)",
+      "outline": "oklch(0.968 0.007 247.896) none 3px",
+      "offset": "0px",
+      "width": 514.40625,
+      "height": 76,
+      "focus": false
+    },
+    "button": {
+      "border": "1px solid rgba(0, 0, 0, 0)",
+      "background": "rgba(0, 0, 0, 0)",
+      "outline": "oklab(0.869 -0.00647109 -0.0210268) solid 2px",
+      "offset": "2px",
+      "width": 512.40625,
+      "height": 32,
+      "focus": true
+    },
+    "buttonInWrapper": true
+  },
+  "pageErrors": []
+}

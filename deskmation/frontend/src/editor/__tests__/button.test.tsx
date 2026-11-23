@@ -87,7 +87,7 @@ describe('shared native Button', () => {
 		(variant) => {
 			const control = Button({ variant, size: 'sm', className: 'w-full' });
 			expect(control.props.className).toContain('h-8 px-3');
-			expect(control.props.className).toContain('focus-visible:outline-indigo-400');
+			expect(control.props.className).toContain('focus-visible:outline-sky-400');
 			expect(control.props.className).toContain('disabled:opacity-50');
 			expect(control.props.className).toContain('enabled:hover:');
 			expect(control.props.className).toContain('w-full');

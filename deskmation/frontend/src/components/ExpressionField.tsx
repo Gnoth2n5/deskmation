@@ -291,7 +291,7 @@ function ExpressionField({
 			/>
 			<Button
 				size="sm"
-				variant="ghost"
+				variant="secondary"
 				onClick={() => {
 					setPrefix('');
 					setCompletion(!completion);

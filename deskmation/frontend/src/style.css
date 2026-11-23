@@ -10,11 +10,8 @@
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 0;
+	gap: var(--editor-small-space);
 	min-width: 0;
-	border: thin solid var(--editor-border);
-	border-radius: var(--editor-radius);
-	background: var(--editor-background);
 }
 .parameter-input > .expression-switch {
 	position: absolute;
@@ -22,7 +19,7 @@
 	inset-inline-end: calc(var(--editor-small-space) / 2);
 	transform: translateY(-50%);
 	gap: 0;
-	border: thin solid var(--editor-border);
+	border: thin solid var(--editor-control-border);
 	border-radius: var(--radius-sm);
 	background: var(--editor-background);
 }
@@ -48,25 +45,8 @@
 	background: var(--editor-surface);
 	color: var(--editor-text);
 }
-.parameter-input:focus-within {
-	border-color: var(--editor-accent);
-}
-.parameter-input:has(.form-input:focus-visible) {
-	outline: thin solid var(--editor-accent);
-	outline-offset: calc(var(--editor-small-space) / 2);
-}
-.parameter-input:has([aria-invalid="true"]) {
-	border-color: var(--color-rose-400);
-}
 .parameter-input .form-input {
 	padding-block-start: calc(var(--editor-small-space) * 2);
-	border: 0;
-	border-radius: 0;
-	border-end-start-radius: var(--editor-radius);
-	border-end-end-radius: var(--editor-radius);
-}
-.parameter-input .form-input:focus-visible {
-	outline: none;
 }
 .parameter-input .expression-preview,
 .parameter-input .expression-completions {
@@ -82,9 +62,6 @@
 .form-error {
 	color: var(--color-rose-300);
 	font-size: var(--text-xs);
-}
-[aria-invalid="true"] {
-	border-color: var(--color-rose-400);
 }
 .form-section {
 	border: thin solid var(--editor-border);
@@ -298,6 +275,7 @@ body,
 	--editor-small-space: calc(var(--spacing) * 2);
 	--editor-divider: calc(var(--spacing) * 2);
 	--editor-border: var(--color-slate-700);
+	--editor-control-border: var(--color-slate-500);
 	--editor-surface: var(--color-slate-900);
 	--editor-background: var(--color-slate-950);
 	--editor-text: var(--color-slate-100);
@@ -359,16 +337,23 @@ body,
 .form-input {
 	width: 100%;
 	min-width: 0;
-	border: 1px solid var(--editor-border);
+	border: thin solid var(--editor-control-border);
 	border-radius: var(--editor-radius);
-	background: var(--editor-background);
+	background: var(--editor-surface);
 	color: var(--editor-text);
 	padding: var(--editor-small-space);
 	font-size: var(--text-xs);
 }
+.form-input:focus {
+	border-color: var(--editor-accent);
+}
 .form-input:focus-visible {
-	outline: 2px solid var(--editor-accent);
-	outline-offset: 2px;
+	outline: calc(var(--spacing) / 2) solid var(--editor-accent);
+	outline-offset: calc(var(--spacing) / 2);
+}
+[aria-invalid="true"],
+.form-input[aria-invalid="true"] {
+	border-color: var(--color-rose-400);
 }
 .form-help,
 .form-empty {

@@ -360,7 +360,7 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 								{/Path$/.test(property.name) && window.go?.main?.App?.ChoosePath && (
 									<Button
 										size="sm"
-										variant="ghost"
+										variant="secondary"
 										onClick={async () => {
 											const kind =
 												property.name === 'folderPath' ||
@@ -375,10 +375,11 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 											if (path) onChange(property.name, path);
 										}}
 									>
-										Choose path
+										{t('dynamicForm.choosePath')}
 									</Button>
 								)}
 							</ParameterField>
+
 							{issue && (
 								<p id={`${id}-error`} className="form-error">
 									{issue.message}
