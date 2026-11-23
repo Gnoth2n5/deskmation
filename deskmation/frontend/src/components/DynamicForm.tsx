@@ -105,6 +105,71 @@ function WorkflowSelect({
 }
 
 export function DynamicForm({ properties, values: saved, onChange, path = '' }: DynamicFormProps) {
+	const values = getDefaultParameters(properties, saved);
+	const visible = properties.filter(
+		(property) => property.type !== 'hidden' && isPropertyVisible(property, values),
+	);
+	const sections = [
+		...new Set(visible.flatMap((property) => (property.section ? [property.section] : []))),
+	];
+	const render = (fields: PropertyDefinition[]) => {
+		if (!fields.some((field) => field.row))
+			return <FormFields properties={fields} values={values} onChange={onChange} path={path} />;
+		const rows = new Map<string, PropertyDefinition[]>();
+		for (const field of fields) {
+			const key = field.row ? `row:${field.row}` : field.name;
+			rows.set(key, [...(rows.get(key) ?? []), field]);
+		}
+		return (
+			<div className="dynamic-form">
+				{[...rows.entries()].map(([key, fields]) => (
+					<FormFields
+						key={key}
+						properties={fields}
+						values={values}
+						onChange={onChange}
+						path={path}
+						className={key.startsWith('row:') ? 'form-inline-row' : undefined}
+					/>
+				))}
+			</div>
+		);
+	};
+	const main = visible.filter((property) => !property.section);
+	if (!sections.length) return render(main);
+	return (
+		<div className="dynamic-form">
+			{!!main.length && render(main)}
+			{sections.map((section) => {
+				const fields = visible.filter((property) => property.section === section);
+				const configured = fields.some((field) => {
+					const value = values[field.name];
+					if (value === undefined || value === null || value === '') return false;
+					if (value === false && field.default === undefined) return false;
+					if (Array.isArray(value) && !value.length) return false;
+					return (
+						JSON.stringify(value) !== JSON.stringify(field.default) &&
+						!['{}', '[]'].includes(String(value))
+					);
+				});
+				return (
+					<details className="form-section" key={section} open={configured}>
+						<summary>{section}</summary>
+						{render(fields)}
+					</details>
+				);
+			})}
+		</div>
+	);
+}
+
+function FormFields({
+	properties,
+	values: saved,
+	onChange,
+	path = '',
+	className = '',
+}: DynamicFormProps & { className?: string }) {
 	const prefix = useId();
 	const rowKeys = useRef<Record<string, string[]>>({});
 	const showErrors = useContext(ValidationContext);
@@ -113,7 +178,7 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 	if (!properties.length)
 		return <p className="form-empty">{t('dynamicForm.thisNodeHasNoAdditionalParameters')}</p>;
 	return (
-		<div className="dynamic-form">
+		<div className={`dynamic-form ${className}`}>
 			{properties
 				.filter((property) => property.type !== 'hidden' && isPropertyVisible(property, values))
 				.map((property) => {
@@ -278,6 +343,8 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 										value={displayValue(value)}
 										onChange={(next) => onChange(property.name, next)}
 									/>
+								) : property.type === 'notice' ? (
+									<output id={id}>{displayValue(value)}</output>
 								) : property.type === 'boolean' ? (
 									<input
 										id={id}
@@ -334,11 +401,13 @@ export function DynamicForm({ properties, values: saved, onChange, path = '' }: 
 										{...validation}
 										className="form-input"
 										type={
-											property.type === 'number'
-												? 'number'
-												: property.type === 'password'
-													? 'password'
-													: 'text'
+											property.type === 'time'
+												? 'time'
+												: property.type === 'number'
+													? 'number'
+													: property.type === 'password'
+														? 'password'
+														: 'text'
 										}
 										value={displayValue(value)}
 										placeholder={property.placeholder}

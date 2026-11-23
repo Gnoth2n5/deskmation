@@ -47,3 +47,17 @@ func init() {
 		}},
 	)
 }
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "assignments":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "manual", "combined"}}}
+		case "fieldsList":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "combined"}}}
+		case "fields":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "json", "combined"}}}
+		}
+	}
+}

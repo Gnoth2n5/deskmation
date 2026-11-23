@@ -12,3 +12,11 @@ func TestTypedOptionsUseNumericExpressionValues(t *testing.T) {
 		t.Fatalf("Typed values: %+v %v", values, err)
 	}
 }
+
+func TestHiddenOptionsKeepTheirSavedExpressions(t *testing.T) {
+	properties := []model.PropertyDefinition{{Name: "unused", DisplayName: "Unused", Type: "options", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"enabled": {true}}}}}
+	values, err := ResolveTypedParameters(properties, map[string]interface{}{"enabled": false, "unused": "{{ missingValue() }}"}, nil, model.NewExecutionContext(nil), false)
+	if err != nil || values["unused"] != "{{ missingValue() }}" {
+		t.Fatalf("Hidden options must stay unevaluated: %+v, %v", values, err)
+	}
+}

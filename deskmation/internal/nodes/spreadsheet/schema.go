@@ -74,3 +74,21 @@ func init() {
 		model.PropertyDefinition{Name: "range", DisplayName: "Excel range", Type: "string", Placeholder: "A1:D100"},
 	)
 }
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "binaryProperty":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"readFromFile"}, "sourceMode": {"binary"}}}
+		case "headerRow", "readAsString":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"readFromFile"}}}
+		case "range":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"readFromFile"}, "fileFormat": {"auto", "xlsx"}}}
+		case "delimiter":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fileFormat": {"auto", "csv"}}}
+		case "encoding":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"writeToFile"}, "fileFormat": {"auto", "csv"}}}
+		}
+	}
+}

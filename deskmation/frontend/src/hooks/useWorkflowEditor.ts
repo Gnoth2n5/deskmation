@@ -27,7 +27,7 @@ import {
 } from '../editor/connectionUtils';
 import { generateUniqueNodeId, calculateClickPosition } from '../editor/nodePlacement';
 import { isWorkflowNode } from '../editor/workflowImport';
-import { isNodeDescriptor } from '../editor/nodePorts';
+import { getNodeInputs, isNodeDescriptor } from '../editor/nodePorts';
 import { upgradeSwitch, remapSwitchRules } from '../editor/switchRules';
 import { localizeNode, t } from '../i18n';
 import nodeCatalog from '../generated/nodeCatalog.json';
@@ -334,6 +334,25 @@ export function useWorkflowEditor(active: boolean) {
 
 	const handleUpdateNode = (updatedNode: WorkflowNode) => {
 		const originalData = nodesRef.current.find((item) => item.id === updatedNode.id)?.data.nodeData;
+		if (
+			updatedNode.type === 'deskmation.merge' &&
+			isWorkflowNode(originalData) &&
+			(getNodeInputs(undefined, updatedNode).length <
+				getNodeInputs(undefined, originalData).length ||
+				(updatedNode.parameters.mode ?? 'append') !== (originalData.parameters.mode ?? 'append'))
+		) {
+			const count = getNodeInputs(undefined, updatedNode).length;
+			if (
+				edges.some(
+					(edge) =>
+						edge.target === updatedNode.id &&
+						Number(edge.targetHandle?.match(/^input-(\d+)$/)?.[1] ?? 0) >= count,
+				)
+			) {
+				setNodeError(t('propertyPanel.disconnectMergeInputs', { count }));
+				return;
+			}
+		}
 		if (
 			isWorkflowNode(originalData) &&
 			originalData.type === 'deskmation.switch' &&

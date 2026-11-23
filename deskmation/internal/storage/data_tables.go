@@ -85,6 +85,9 @@ func (s *Storage) DeleteDataTable(id string) error {
 }
 
 func (s *Storage) RunDataTable(request model.DataTableRequest) ([]model.DataRow, error) {
+	if request.Operation == "get" || request.Operation == "delete" {
+		request.Values = nil
+	}
 	tx, err := s.db.Begin()
 	if err != nil {
 		return nil, err
@@ -192,14 +195,14 @@ func (s *Storage) RunDataTable(request model.DataTableRequest) ([]model.DataRow,
 	if err != nil {
 		return nil, err
 	}
-	if request.Limit <= 0 {
-		request.Limit = 100
-	}
-	if request.Limit > 10000 {
-		return nil, fmt.Errorf("Use a row limit from 1 to 10,000")
-	}
 	switch request.Operation {
 	case "get":
+		if request.Limit <= 0 {
+			request.Limit = 100
+		}
+		if request.Limit > 10000 {
+			return nil, fmt.Errorf("Use a row limit from 1 to 10,000")
+		}
 		if len(matches) > request.Limit {
 			matches = matches[:request.Limit]
 		}

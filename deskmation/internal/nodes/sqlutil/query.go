@@ -81,9 +81,12 @@ func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *mod
 		}
 		return "?"
 	}
-	rawData, err := node.ResolveJSON(current.Parameters["data"], item, all, ctx)
-	if err != nil {
-		return "", nil, err
+	var rawData interface{}
+	if operation == "insert" || operation == "update" || operation == "upsert" {
+		rawData, err = node.ResolveJSON(current.Parameters["data"], item, all, ctx)
+		if err != nil {
+			return "", nil, err
+		}
 	}
 	data, ok := rawData.(map[string]interface{})
 	if rawData == nil {
@@ -91,9 +94,12 @@ func buildQuery(current *model.Node, item model.Item, all []model.Item, ctx *mod
 	} else if !ok {
 		return "", nil, fmt.Errorf("Row data must be an object")
 	}
-	rawWhere, err := node.ResolveJSON(current.Parameters["where"], item, all, ctx)
-	if err != nil {
-		return "", nil, err
+	var rawWhere interface{}
+	if operation == "select" || operation == "update" || operation == "delete" {
+		rawWhere, err = node.ResolveJSON(current.Parameters["where"], item, all, ctx)
+		if err != nil {
+			return "", nil, err
+		}
 	}
 	where, ok := rawWhere.(map[string]interface{})
 	if rawWhere != nil && !ok {

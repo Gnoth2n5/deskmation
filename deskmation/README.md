@@ -59,6 +59,8 @@ Database service checks use `DESKMATION_POSTGRES_URL` and `DESKMATION_MYSQL_DSN`
 
 ## Workflow behavior
 
+Node forms show fields for the selected operation. Expand the optional sections to change additional settings. Sections with custom saved values open automatically. Body, upload, database connection, and field editor choices keep their inactive saved values. Old combined configurations keep their original execution order until you select a different mode. Merge keeps connected inputs when a mode change would remove them. Disconnect those inputs before you change the mode. Select XLSX or CSV when you write binary spreadsheet data.
+
 The engine runs directed acyclic graphs. A shared child waits for its active parents. Disabled action nodes forward input. Disabled triggers stay inactive. Cycles produce an error.
 
 Execute step runs the selected node. Run previous nodes prepares its input. The editor reuses upstream output when its configuration and source data remain valid. JSON pins affect manual tests. Background triggers use live data.

@@ -1,0 +1,37 @@
+# Findings
+
+- The user asks for a review of each existing node and unnecessary inputs.
+- The current scope is the registered Deskmation desktop nodes.
+- The working tree was clean at review start.
+- No additional AGENTS.md applies under deskmation.
+- The generated catalog drives the browser node forms.
+- DynamicForm supports conditional fields through displayOptions.
+- PropertyPanel adds collapsed sections only for HTTP Request and Set Fields.
+- Credential fields are hidden by a shared name list. The list does not include connectionString, sslMode, or tlsMode.
+- HTTP body fields have two independent switches. Trace their precedence before reporting a conflict.
+- Existing planning files describe completed tasks. This review uses a separate directory.
+- The catalog contains 38 nodes.
+- Merge ignores join settings in append and SQL mode. Field and position modes require exactly two inputs.
+- Item Lists uses sortFields instead of sortField and sortOrder when the list has rows.
+- Respond to Webhook reads one content field for the selected response type. All content fields remain visible.
+- Spreadsheet writes binary output to data. The binaryProperty field is only used for reads.
+- Crypto with binaryData enabled takes the hash branch before the base64 action switch.
+- Condition rows always show Compare Value and Ignore case. Unary operations do not need a comparison value.
+- HTTP has request-level retries as well as the shared node retry settings. These have different retry scopes.
+- Execute Command has a local continueOnError option as well as shared On error settings. Their output shapes differ.
+- Data Table uses both rowId and filter to match rows. They must not be merged by discarding one.
+- Data Table insert also uses filter to seed values and rowId as an explicit new ID.
+- Chromium rendered every node and 21 extra configuration states. No page errors occurred.
+- Spreadsheet displays all 11 schema fields by default. Its form content is 1,346 px high in a 733 px scroll area.
+- Email Send displays 16 parameter fields by default. Its form content is 2,194 px high.
+- HTTP Request displays two expanded parameter fields by default. Its 34 schema fields do not all appear at once.
+- Webhook still displays two credential selectors when authentication is None.
+- Webhook header credentials do not hide the inline name and value fields.
+- Date & Time Round hides unit and output format, although the execution branch uses both values.
+- Input source and target paths must remain separate fields. They refer to different files.
+- Text and rich message fields can be used together. They must not become mutually exclusive modes by default.
+- Runtime probe: binary Base64 Encode of hello returned the SHA-256 hex digest, not aGVsbG8=.
+- Runtime probe: Spreadsheet binary writes ignored binaryProperty=report and returned data.
+- Runtime probe: Round returned midnight for days and noon for hours with the same input date.
+- The final report covers all 38 nodes. Its source file links and line numbers are valid.
+- Seven existing tests passed in three frontend files with one worker.

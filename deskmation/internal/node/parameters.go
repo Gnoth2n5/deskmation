@@ -42,7 +42,7 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 		if _, exists := values[property.Name]; exists {
 			continue
 		}
-		if property.Type == "collection" {
+		if property.Type == "collection" && property.Name != "attachments" {
 			legacy := map[string]interface{}{}
 			for _, child := range property.Properties {
 				if value, exists := saved[child.Name]; exists {
@@ -142,7 +142,7 @@ func ResolveTypedParameters(properties []model.PropertyDefinition, values map[st
 		item = input[0]
 	}
 	for _, property := range properties {
-		if property.Type == "options" {
+		if property.Type == "options" && parameterVisible(property, values) {
 			if text, ok := values[property.Name].(string); ok && strings.Contains(text, "{{") {
 				resolved, err := expr.EvaluateValue(text, item, input, ctx)
 				if err != nil {

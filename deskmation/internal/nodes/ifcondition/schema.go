@@ -73,3 +73,15 @@ func init() {
 	children = append(children, model.PropertyDefinition{Name: "type", DisplayName: "Data type", Type: "options", Default: "auto", Options: []model.PropertyOption{{Name: "Auto", Value: "auto"}, {Name: "String", Value: "string"}, {Name: "Number", Value: "number"}, {Name: "Boolean", Value: "boolean"}, {Name: "Object", Value: "object"}, {Name: "Array", Value: "array"}}}, model.PropertyDefinition{Name: "ignoreCase", DisplayName: "Ignore case", Type: "boolean", Default: false})
 	Properties = []model.PropertyDefinition{Properties[0], {Name: "conditions", DisplayName: "Conditions", Type: "collection", Properties: children}}
 }
+
+func init() {
+	for i := range Properties[1].Properties {
+		field := &Properties[1].Properties[i]
+		switch field.Name {
+		case "value", "type":
+			field.DisplayOptions = &model.DisplayOptions{Hide: map[string][]interface{}{"operation": {"exists", "notExists", "isEmpty", "isNotEmpty"}}}
+		case "ignoreCase":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"equals", "notEquals", "contains", "notContains", "regex", "notRegex", "startsWith", "endsWith"}, "type": {"auto", "string"}}}
+		}
+	}
+}

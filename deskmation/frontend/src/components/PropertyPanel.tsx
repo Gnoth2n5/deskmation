@@ -9,7 +9,7 @@ import type {
 	WorkflowNode,
 	ExpressionPreviewRequest,
 } from '../types/workflow';
-import { getDefaultParameters, isPropertyVisible } from '../editor/formUtils';
+import { getNodeForm, updateNodeParameter } from '../editor/nodeForm';
 import { DynamicForm, ValidationContext } from './DynamicForm';
 import { CredentialsModal } from './CredentialsModal';
 import { Button } from './ui/Button';
@@ -55,12 +55,6 @@ function NodeConfiguration({
 		const selected = supported.filter((type) => node.credentials?.[type]);
 		if (selected.length) setAuthType(selected.length > 1 ? 'multiple' : selected[0]);
 	}, [node.credentials]);
-	const visibleTypes =
-		node.type === 'deskmation.httpRequest'
-			? authType === 'multiple'
-				? savedTypes
-				: supported.filter((type) => type === authType)
-			: supported;
 	const loadCredentials = async () => {
 		try {
 			setCredentials((await window.go?.main?.App?.ListCredentials()) ?? []);
@@ -71,51 +65,21 @@ function NodeConfiguration({
 	useEffect(() => {
 		void loadCredentials();
 	}, []);
-	const parameters = getDefaultParameters(descriptor?.properties ?? [], node.parameters);
+	const configuration = getNodeForm(node, descriptor, authType);
+	const {
+		parameters,
+		properties,
+		credentialTypes: visibleTypes,
+		beforeCredentials,
+	} = configuration;
 	const update = (patch: Partial<WorkflowNode>) => onUpdate({ ...node, ...patch });
-	const properties = (descriptor?.properties ?? []).filter(
-		(property) =>
-			!savedTypes.length ||
-			!['host', 'port', 'database', 'user', 'password', 'botToken', 'webhookUrl'].includes(
-				property.name,
-			),
-	);
 	const form = (fields: typeof properties) => (
 		<DynamicForm
 			properties={fields}
 			values={parameters}
-			onChange={(key, value) => update({ parameters: { ...parameters, [key]: value } })}
+			onChange={(key, value) => onUpdate(updateNodeParameter(node, descriptor, key, value))}
 		/>
 	);
-	const groups = [
-		{
-			label: t('propertyPanel.queryParameters'),
-			names: ['queryParameters'],
-			open: Array.isArray(parameters.queryParameters) && parameters.queryParameters.length > 0,
-		},
-		{
-			label: t('propertyPanel.headers'),
-			names: ['headerParameters', 'headers'],
-			open:
-				(Array.isArray(parameters.headerParameters) && parameters.headerParameters.length > 0) ||
-				(typeof parameters.headers === 'string' && !['', '{}'].includes(parameters.headers.trim())),
-		},
-		{
-			label: t('propertyPanel.requestBody'),
-			names: [
-				'sendBody',
-				'bodyContentType',
-				'contentType',
-				'body',
-				'sendBinary',
-				'binaryUploadField',
-				'binaryFilePath',
-				'inputBinaryField',
-			],
-			open: parameters.sendBody === true || parameters.sendBinary === true,
-		},
-	];
-	const mainNames = new Set(['method', 'url', ...groups.flatMap((group) => group.names)]);
 
 	return (
 		<ValidationContext.Provider value={showErrors}>
@@ -181,13 +145,11 @@ function NodeConfiguration({
 							)}
 							{descriptor?.description && <p className="form-help">{descriptor.description}</p>}
 							<ExpressionContext.Provider value={expressionContext}>
-								{node.type === 'deskmation.httpRequest' &&
-									form(
-										['method', 'url'].flatMap((name) =>
-											properties.filter((property) => property.name === name),
-										),
-									)}
-								{!!descriptor?.supportedCredentials?.length && (
+								{!!beforeCredentials.length && form(beforeCredentials)}
+								{configuration.combinedConnection && (
+									<p className="form-help">{t('propertyPanel.savedConnectionSettingsHelp')}</p>
+								)}
+								{(node.type === 'deskmation.httpRequest' || !!visibleTypes.length) && (
 									<section className="form-credentials">
 										<div className="form-row-heading">
 											<span>
@@ -266,70 +228,10 @@ function NodeConfiguration({
 										)}
 									</section>
 								)}
-								{node.type === 'deskmation.httpRequest' ? (
-									<>
-										{groups
-											.filter((group) =>
-												properties.some(
-													(property) =>
-														group.names.includes(property.name) &&
-														isPropertyVisible(property, parameters),
-												),
-											)
-											.map((group) => (
-												<details className="form-section" key={group.label} open={group.open}>
-													<summary>{group.label}</summary>
-													{form(
-														properties.filter(
-															(property) =>
-																group.names.includes(property.name) && property.name !== 'headers',
-														),
-													)}
-													{group.names.includes('headers') && (
-														<details
-															className="form-section"
-															open={
-																typeof parameters.headers === 'string' &&
-																!['', '{}'].includes(parameters.headers.trim())
-															}
-														>
-															<summary>{t('propertyPanel.rawHeaders')}</summary>
-															{form(properties.filter((property) => property.name === 'headers'))}
-														</details>
-													)}
-												</details>
-											))}
-										<details className="form-section">
-											<summary>{t('propertyPanel.options')}</summary>
-											{form(properties.filter((property) => !mainNames.has(property.name)))}
-										</details>
-									</>
-								) : node.type === 'deskmation.set' ? (
-									<>
-										{form(
-											properties.filter((property) =>
-												['mode', 'assignments'].includes(property.name),
-											),
-										)}
-										<details
-											className="form-section"
-											open={
-												(Array.isArray(parameters.fieldsList) &&
-													parameters.fieldsList.length > 0) ||
-												!!parameters.fields
-											}
-										>
-											<summary>{t('propertyPanel.additionalFields')}</summary>
-											{form(
-												properties.filter(
-													(property) => !['mode', 'assignments'].includes(property.name),
-												),
-											)}
-										</details>
-									</>
-								) : (
-									form(properties)
+								{configuration.combined && (
+									<p className="form-help">{t('propertyPanel.combinedFieldsHelp')}</p>
 								)}
+								{form(properties.filter((property) => !beforeCredentials.includes(property)))}
 							</ExpressionContext.Provider>
 						</>
 					) : (
@@ -344,7 +246,14 @@ function NodeConfiguration({
 								},
 								{
 									name: 'retryOnFail',
-									displayName: t('propertyPanel.retryOnFailure'),
+									displayName:
+										node.type === 'deskmation.httpRequest'
+											? t('propertyPanel.retryAllRequests')
+											: t('propertyPanel.retryOnFailure'),
+									description:
+										node.type === 'deskmation.httpRequest'
+											? t('propertyPanel.retryAllRequestsHelp')
+											: undefined,
 									type: 'boolean',
 								},
 								{

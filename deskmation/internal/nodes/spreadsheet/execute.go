@@ -80,9 +80,6 @@ func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.Executi
 	if delimiter == "" {
 		delimiter = ","
 	}
-	if len([]rune(delimiter)) != 1 {
-		return nil, fmt.Errorf("CSV delimiter must contain one character")
-	}
 	encoding, _ := node.Parameters["encoding"].(string)
 	rangeValue, _ := node.Parameters["range"].(string)
 
@@ -91,6 +88,9 @@ func (n *SpreadsheetNode) executeOne(ctx context.Context, execCtx *model.Executi
 	}
 
 	isCSV := format == "csv" || (format != "xlsx" && strings.ToLower(filepath.Ext(filePath)) == ".csv")
+	if isCSV && len([]rune(delimiter)) != 1 {
+		return nil, fmt.Errorf("CSV delimiter must contain one character")
+	}
 
 	switch operation {
 	case "readFromFile":

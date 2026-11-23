@@ -8,20 +8,48 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/tiendc/go-deepcopy"
+	"strconv"
+	"strings"
 )
 
 func init() { node.Register(&MergeNode{}) }
 
 type MergeNode struct{}
 
+func InputCount(current *model.Node) (int, error) {
+	mode, _ := current.Parameters["mode"].(string)
+	if mode == "fields" || mode == "position" {
+		return 2, nil
+	}
+	value := current.Parameters["inputCount"]
+	if text, ok := value.(string); ok {
+		if strings.Contains(text, "{{") {
+			return 8, nil
+		}
+		number, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			return 0, fmt.Errorf("Select a whole number of Merge inputs")
+		}
+		value = number
+	}
+	count := node.ToInt(value, 2)
+	if number, ok := value.(float64); ok && number != float64(count) {
+		return 0, fmt.Errorf("Select a whole number of Merge inputs")
+	}
+	if count < 2 || count > 8 {
+		return 0, fmt.Errorf("Select from 2 to 8 Merge inputs")
+	}
+	return count, nil
+}
+
 func (*MergeNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{Type: "deskmation.merge", Name: "Merge", Category: "logic", Icon: "GitFork", Description: "Combine two inputs by appending items, matching fields, or matching positions", Inputs: []string{"Input 1", "Input 2"}, Outputs: []string{"main"}, Properties: []model.PropertyDefinition{
 		{Name: "mode", DisplayName: "Mode", Type: "options", Default: "append", Options: []model.PropertyOption{{Name: "Append", Value: "append"}, {Name: "Match fields", Value: "fields"}, {Name: "Match positions", Value: "position"}, {Name: "SQL Query", Value: "sql"}}},
 		{Name: "field1", DisplayName: "Input 1 field", Type: "string", Default: "id", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"fields"}}}},
 		{Name: "field2", DisplayName: "Input 2 field", Type: "string", Default: "id", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"fields"}}}},
-		{Name: "includeUnmatched", DisplayName: "Include unmatched items", Type: "boolean", Default: false, Description: "Keep items that have no match. Input 2 replaces fields with the same name."},
-		{Name: "inputCount", DisplayName: "Number of inputs", Type: "number", Default: 2},
-		{Name: "joinMode", DisplayName: "Join", Type: "options", Default: "legacy", Options: []model.PropertyOption{{Name: "Use include unmatched", Value: "legacy"}, {Name: "Inner join", Value: "inner"}, {Name: "Left join", Value: "left"}, {Name: "Right join", Value: "right"}, {Name: "Full join", Value: "full"}}},
+		{Name: "includeUnmatched", DisplayName: "Include unmatched items", Type: "boolean", Default: false, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"fields", "position"}}}},
+		{Name: "inputCount", DisplayName: "Number of inputs", Type: "number", Default: 2, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"append", "sql"}}}},
+		{Name: "joinMode", DisplayName: "Join", Type: "options", Default: "legacy", Options: []model.PropertyOption{{Name: "Keep saved join", Value: "legacy"}, {Name: "Matching rows", Value: "inner"}, {Name: "Keep all Input 1 rows", Value: "left"}, {Name: "Keep all Input 2 rows", Value: "right"}, {Name: "Keep all rows", Value: "full"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"fields", "position"}}}},
 		{Name: "query", DisplayName: "SQL query", Type: "textarea", Default: "SELECT * FROM input1", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"mode": {"sql"}}}},
 	}}
 }
@@ -30,9 +58,9 @@ func (*MergeNode) Execute(ctx context.Context, execution *model.ExecutionContext
 		return nil, fmt.Errorf("Run Merge with its two input connections")
 	}
 	left, right := execution.GetNodeInput(current.ID, 0), execution.GetNodeInput(current.ID, 1)
-	count := node.ToInt(current.Parameters["inputCount"], 2)
-	if count < 2 || count > 8 {
-		return nil, fmt.Errorf("Use from 2 to 8 Merge inputs")
+	count, err := InputCount(current)
+	if err != nil {
+		return nil, err
 	}
 	mode, _ := current.Parameters["mode"].(string)
 	if mode == "" || mode == "append" {
@@ -45,8 +73,12 @@ func (*MergeNode) Execute(ctx context.Context, execution *model.ExecutionContext
 	if mode == "sql" {
 		return queryInputs(ctx, execution, current, count)
 	}
-	if count != 2 {
-		return nil, fmt.Errorf("Use two inputs for a field or position join")
+	if node.ToInt(current.Parameters["inputCount"], 2) > 2 {
+		for index := 2; index < 8; index++ {
+			if len(execution.GetNodeInput(current.ID, index)) > 0 {
+				return nil, fmt.Errorf("A join accepts two inputs. Disconnect the additional inputs.")
+			}
+		}
 	}
 	keep, _ := current.Parameters["includeUnmatched"].(bool)
 	join, _ := current.Parameters["joinMode"].(string)

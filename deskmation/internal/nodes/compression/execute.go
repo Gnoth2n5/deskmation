@@ -30,13 +30,15 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 		source, _ := current.Parameters["sourcePath"].(string)
 		destination, _ := current.Parameters["destinationPath"].(string)
 		var err error
-		source, err = expr.EvaluateString(source, item, input, execCtx)
-		if err != nil {
-			return nil, err
-		}
-		destination, err = expr.EvaluateString(destination, item, input, execCtx)
-		if err != nil {
-			return nil, err
+		if sourceMode != "binary" {
+			source, err = expr.EvaluateString(source, item, input, execCtx)
+			if err != nil {
+				return nil, err
+			}
+			destination, err = expr.EvaluateString(destination, item, input, execCtx)
+			if err != nil {
+				return nil, err
+			}
 		}
 		if sourceMode == "binary" {
 			field, _ := current.Parameters["binaryProperty"].(string)
@@ -100,7 +102,9 @@ func (n *CompressionNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 				if entry.IsDir() {
 					return nil
 				}
-				if err:=model.TrackBinaryFile(path);err!=nil{return err}
+				if err := model.TrackBinaryFile(path); err != nil {
+					return err
+				}
 				output = append(output, model.Item{JSON: map[string]interface{}{"filePath": path}, Binary: fileBinary(path, true)})
 				return nil
 			})

@@ -44,10 +44,9 @@ var Properties = []model.PropertyDefinition{
 	},
 	{
 		Name:        "continueOnError",
-		DisplayName: "Continue On Error",
+		DisplayName: "Allow a non-zero exit code",
 		Type:        "boolean",
 		Default:     false,
-		Description: "Return the exit code and output when the command fails",
+		Description: "Keep stdout, stderr, and the exit code when a command fails. Execution errors still use the On error setting.",
 	},
 }
-

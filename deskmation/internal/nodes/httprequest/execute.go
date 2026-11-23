@@ -168,6 +168,13 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			uploadField = "file"
 		}
 		uploadPath, _ = node.Parameters["binaryFilePath"].(string)
+		uploadSource, _ := node.Parameters["uploadSource"].(string)
+		if uploadSource != "" && uploadSource != "path" && uploadSource != "binary" {
+			return model.Item{}, fmt.Errorf("Upload source is invalid. Select a file path or binary input.")
+		}
+		if uploadSource == "binary" {
+			uploadPath = ""
+		}
 		evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx)
 		if err != nil {
 			return model.Item{}, err
@@ -175,7 +182,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		if evalPath != "" {
 			uploadPath = evalPath
 		}
-		if uploadPath == "" {
+		if uploadPath == "" && uploadSource != "path" {
 			if bin, ok := currentItem.Binary[inputBinaryField]; ok && bin.FilePath != "" {
 				uploadPath = bin.FilePath
 			}

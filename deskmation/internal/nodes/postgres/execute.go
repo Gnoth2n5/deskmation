@@ -16,21 +16,31 @@ import (
 
 // BuildConnectionString builds a postgres connection string from credentials or parameters
 func BuildConnectionString(execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) (string, error) {
+	mode, _ := node.Parameters["connectionMode"].(string)
+	if mode != "" && mode != "credential" && mode != "url" && mode != "fields" {
+		return "", fmt.Errorf("Connection source is invalid. Select a connection source.")
+	}
 	// 1. Check if direct connectionString is provided in parameters
 	rawConnStr, _ := node.Parameters["connectionString"].(string)
-	if rawConnStr != "" {
+	if rawConnStr != "" && (mode == "" || mode == "url") {
 		evalConnStr, err := expr.EvaluateString(rawConnStr, currentItem, allItems, execCtx)
 		if err == nil && strings.TrimSpace(evalConnStr) != "" {
 			return strings.TrimSpace(evalConnStr), nil
 		}
 	}
+	if mode == "url" {
+		return "", fmt.Errorf("Connection URL is empty or invalid. Check the connection URL.")
+	}
 
 	// 2. Read from credentials if present
 	var credData map[string]interface{}
-	if node.Credentials != nil {
+	if node.Credentials != nil && (mode == "" || mode == "credential") {
 		if credID, ok := node.Credentials["postgresAuth"]; ok && credID != "" && execCtx != nil {
 			credData = execCtx.GetCredential(credID)
 		}
+	}
+	if mode == "credential" && credData == nil {
+		return "", fmt.Errorf("A PostgreSQL credential is required. Select a saved credential.")
 	}
 
 	// If credential itself contains a full connectionString
@@ -40,12 +50,16 @@ func BuildConnectionString(execCtx *model.ExecutionContext, node *model.Node, cu
 		}
 	}
 
-	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, node, currentItem, allItems, execCtx)
-	port := sqlutil.ResolveParamOrCred("port", "5432", credData, node, currentItem, allItems, execCtx)
-	database := sqlutil.ResolveParamOrCred("database", "postgres", credData, node, currentItem, allItems, execCtx)
-	user := sqlutil.ResolveParamOrCred("user", "postgres", credData, node, currentItem, allItems, execCtx)
-	password := sqlutil.ResolveParamOrCred("password", "", credData, node, currentItem, allItems, execCtx)
-	sslMode := sqlutil.ResolveParamOrCred("sslMode", "disable", credData, node, currentItem, allItems, execCtx)
+	connectionNode := *node
+	if mode == "credential" {
+		connectionNode.Parameters = map[string]interface{}{}
+	}
+	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, &connectionNode, currentItem, allItems, execCtx)
+	port := sqlutil.ResolveParamOrCred("port", "5432", credData, &connectionNode, currentItem, allItems, execCtx)
+	database := sqlutil.ResolveParamOrCred("database", "postgres", credData, &connectionNode, currentItem, allItems, execCtx)
+	user := sqlutil.ResolveParamOrCred("user", "postgres", credData, &connectionNode, currentItem, allItems, execCtx)
+	password := sqlutil.ResolveParamOrCred("password", "", credData, &connectionNode, currentItem, allItems, execCtx)
+	sslMode := sqlutil.ResolveParamOrCred("sslMode", "disable", credData, &connectionNode, currentItem, allItems, execCtx)
 
 	u := &url.URL{
 		Scheme: "postgres",

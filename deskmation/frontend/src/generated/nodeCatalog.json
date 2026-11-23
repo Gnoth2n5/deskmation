@@ -280,7 +280,15 @@
         "name": "binaryData",
         "displayName": "Hash binary data",
         "type": "boolean",
-        "default": false
+        "default": false,
+        "displayOptions": {
+          "show": {
+            "action": [
+              "hash",
+              "hmac"
+            ]
+          }
+        }
       },
       {
         "name": "binaryProperty",
@@ -289,6 +297,10 @@
         "default": "data",
         "displayOptions": {
           "show": {
+            "action": [
+              "hash",
+              "hmac"
+            ],
             "binaryData": [
               true
             ]
@@ -357,13 +369,29 @@
         "name": "values",
         "displayName": "Values",
         "type": "json",
-        "default": "{}"
+        "default": "{}",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "insert",
+              "update",
+              "upsert"
+            ]
+          }
+        }
       },
       {
         "name": "limit",
         "displayName": "Row limit",
         "type": "number",
-        "default": 100
+        "default": 100,
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "get"
+            ]
+          }
+        }
       }
     ]
   },
@@ -505,7 +533,8 @@
           "show": {
             "action": [
               "calculateDate",
-              "timeBetween"
+              "timeBetween",
+              "roundDate"
             ]
           }
         }
@@ -542,7 +571,8 @@
           "show": {
             "action": [
               "formatDate",
-              "calculateDate"
+              "calculateDate",
+              "roundDate"
             ]
           }
         }
@@ -556,6 +586,11 @@
         "description": "Custom date format",
         "displayOptions": {
           "show": {
+            "action": [
+              "formatDate",
+              "calculateDate",
+              "roundDate"
+            ],
             "format": [
               "custom"
             ]
@@ -920,6 +955,56 @@
         "description": "Recipients that do not appear in the message headers"
       },
       {
+        "name": "attachments",
+        "displayName": "Attachments",
+        "type": "collection",
+        "properties": [
+          {
+            "name": "source",
+            "displayName": "Source",
+            "type": "options",
+            "default": "binary",
+            "options": [
+              {
+                "name": "Input binary field",
+                "value": "binary"
+              },
+              {
+                "name": "File path",
+                "value": "path"
+              }
+            ]
+          },
+          {
+            "name": "binaryProperty",
+            "displayName": "Input binary field",
+            "type": "string",
+            "default": "data",
+            "required": true,
+            "displayOptions": {
+              "show": {
+                "source": [
+                  "binary"
+                ]
+              }
+            }
+          },
+          {
+            "name": "filePath",
+            "displayName": "File path",
+            "type": "string",
+            "required": true,
+            "displayOptions": {
+              "show": {
+                "source": [
+                  "path"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
         "name": "replyTo",
         "displayName": "Reply to",
         "type": "string",
@@ -1082,10 +1167,10 @@
       },
       {
         "name": "continueOnError",
-        "displayName": "Continue On Error",
+        "displayName": "Allow a non-zero exit code",
         "type": "boolean",
         "default": false,
-        "description": "Return the exit code and output when the command fails"
+        "description": "Keep stdout, stderr, and the exit code when a command fails. Execution errors still use the On error setting."
       }
     ]
   },
@@ -1435,7 +1520,17 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported."
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "type",
@@ -1467,13 +1562,41 @@
                 "name": "Array",
                 "value": "array"
               }
-            ]
+            ],
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "ignoreCase",
             "displayName": "Ignore case",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "startsWith",
+                  "endsWith"
+                ],
+                "type": [
+                  "auto",
+                  "string"
+                ]
+              }
+            }
           }
         ]
       }
@@ -2403,7 +2526,17 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported."
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "type",
@@ -2435,13 +2568,41 @@
                 "name": "Array",
                 "value": "array"
               }
-            ]
+            ],
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "ignoreCase",
             "displayName": "Ignore case",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "startsWith",
+                  "endsWith"
+                ],
+                "type": [
+                  "auto",
+                  "string"
+                ]
+              }
+            }
           }
         ]
       }
@@ -2710,6 +2871,9 @@
         "type": "string",
         "displayOptions": {
           "show": {
+            "aggregation": [
+              "sum"
+            ],
             "operation": [
               "summarize"
             ]
@@ -2940,13 +3104,28 @@
         "displayName": "Include unmatched items",
         "type": "boolean",
         "default": false,
-        "description": "Keep items that have no match. Input 2 replaces fields with the same name."
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "fields",
+              "position"
+            ]
+          }
+        }
       },
       {
         "name": "inputCount",
         "displayName": "Number of inputs",
         "type": "number",
-        "default": 2
+        "default": 2,
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "append",
+              "sql"
+            ]
+          }
+        }
       },
       {
         "name": "joinMode",
@@ -2955,26 +3134,34 @@
         "default": "legacy",
         "options": [
           {
-            "name": "Use include unmatched",
+            "name": "Keep saved join",
             "value": "legacy"
           },
           {
-            "name": "Inner join",
+            "name": "Matching rows",
             "value": "inner"
           },
           {
-            "name": "Left join",
+            "name": "Keep all Input 1 rows",
             "value": "left"
           },
           {
-            "name": "Right join",
+            "name": "Keep all Input 2 rows",
             "value": "right"
           },
           {
-            "name": "Full join",
+            "name": "Keep all rows",
             "value": "full"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "mode": [
+              "fields",
+              "position"
+            ]
+          }
+        }
       },
       {
         "name": "query",
@@ -3042,7 +3229,16 @@
         "type": "string",
         "default": "",
         "placeholder": "root:secret@tcp(localhost:3306)/mydb?parseTime=true",
-        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below."
+        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below.",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "url"
+            ]
+          }
+        }
       },
       {
         "name": "host",
@@ -3050,7 +3246,16 @@
         "type": "string",
         "default": "localhost",
         "placeholder": "localhost",
-        "description": "Database or SMTP host"
+        "description": "Database or SMTP host",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "port",
@@ -3058,7 +3263,16 @@
         "type": "number",
         "default": 3306,
         "placeholder": "3306",
-        "description": "Service port"
+        "description": "Service port",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "database",
@@ -3066,7 +3280,16 @@
         "type": "string",
         "default": "",
         "placeholder": "my_database",
-        "description": "Database name"
+        "description": "Database name",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "user",
@@ -3074,7 +3297,16 @@
         "type": "string",
         "default": "root",
         "placeholder": "root",
-        "description": "Account username"
+        "description": "Account username",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "password",
@@ -3082,7 +3314,16 @@
         "type": "password",
         "default": "",
         "placeholder": "••••••••",
-        "description": "Account password. A saved credential is recommended."
+        "description": "Account password. A saved credential is recommended.",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "query",
@@ -3255,7 +3496,16 @@
             "name": "Use TLS when available",
             "value": "preferred"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       }
     ]
   },
@@ -3310,7 +3560,16 @@
         "type": "string",
         "default": "",
         "placeholder": "postgres://user:password@localhost:5432/mydb?sslmode=disable",
-        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below."
+        "description": "Connection URL or DSN. Leave empty to use a saved credential or the fields below.",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "url"
+            ]
+          }
+        }
       },
       {
         "name": "host",
@@ -3318,7 +3577,16 @@
         "type": "string",
         "default": "localhost",
         "placeholder": "localhost",
-        "description": "Database or SMTP host"
+        "description": "Database or SMTP host",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "port",
@@ -3326,7 +3594,16 @@
         "type": "number",
         "default": 5432,
         "placeholder": "5432",
-        "description": "Service port"
+        "description": "Service port",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "database",
@@ -3334,7 +3611,16 @@
         "type": "string",
         "default": "postgres",
         "placeholder": "postgres",
-        "description": "Database name"
+        "description": "Database name",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "user",
@@ -3342,7 +3628,16 @@
         "type": "string",
         "default": "postgres",
         "placeholder": "postgres",
-        "description": "Account username"
+        "description": "Account username",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "password",
@@ -3350,7 +3645,16 @@
         "type": "password",
         "default": "",
         "placeholder": "••••••••",
-        "description": "Account password. A saved credential is recommended."
+        "description": "Account password. A saved credential is recommended.",
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "sslMode",
@@ -3375,7 +3679,16 @@
             "name": "Verify Full",
             "value": "verify-full"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "connectionMode": [
+              null,
+              "",
+              "fields"
+            ]
+          }
+        }
       },
       {
         "name": "query",
@@ -3573,12 +3886,26 @@
         "name": "responseBody",
         "displayName": "Response body",
         "type": "json",
-        "default": "{}"
+        "default": "{}",
+        "displayOptions": {
+          "show": {
+            "responseType": [
+              "json"
+            ]
+          }
+        }
       },
       {
         "name": "responseText",
         "displayName": "Response text",
-        "type": "textarea"
+        "type": "textarea",
+        "displayOptions": {
+          "show": {
+            "responseType": [
+              "text"
+            ]
+          }
+        }
       },
       {
         "name": "responseHeaders",
@@ -3590,7 +3917,14 @@
         "name": "binaryProperty",
         "displayName": "Binary property",
         "type": "string",
-        "default": "data"
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "responseType": [
+              "binary"
+            ]
+          }
+        }
       }
     ]
   },
@@ -3738,7 +4072,16 @@
         "displayName": "Fields",
         "type": "fixedCollection",
         "placeholder": "status",
-        "description": "Fields to add or update. Values support expressions and JSON types."
+        "description": "Fields to add or update. Values support expressions and JSON types.",
+        "displayOptions": {
+          "show": {
+            "fieldEditor": [
+              null,
+              "",
+              "combined"
+            ]
+          }
+        }
       },
       {
         "name": "fields",
@@ -3746,7 +4089,17 @@
         "type": "textarea",
         "default": "",
         "placeholder": "{\"status\": \"processed\", \"flag\": true}",
-        "description": "Additional fields as a JSON object"
+        "description": "Additional fields as a JSON object",
+        "displayOptions": {
+          "show": {
+            "fieldEditor": [
+              null,
+              "",
+              "json",
+              "combined"
+            ]
+          }
+        }
       },
       {
         "name": "includeFields",
@@ -3763,6 +4116,16 @@
         "name": "assignments",
         "displayName": "Typed assignments",
         "type": "collection",
+        "displayOptions": {
+          "show": {
+            "fieldEditor": [
+              null,
+              "",
+              "manual",
+              "combined"
+            ]
+          }
+        },
         "properties": [
           {
             "name": "name",
@@ -4012,7 +4375,14 @@
         "displayName": "Header Row",
         "type": "number",
         "default": 1,
-        "description": "Row containing column names. The first row is 1."
+        "description": "Row containing column names. The first row is 1.",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "readFromFile"
+            ]
+          }
+        }
       },
       {
         "name": "sourceMode",
@@ -4034,13 +4404,31 @@
         "name": "binaryProperty",
         "displayName": "Input binary field",
         "type": "string",
-        "default": "data"
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "readFromFile"
+            ],
+            "sourceMode": [
+              "binary"
+            ]
+          }
+        }
       },
       {
         "name": "delimiter",
         "displayName": "CSV delimiter",
         "type": "string",
-        "default": ","
+        "default": ",",
+        "displayOptions": {
+          "show": {
+            "fileFormat": [
+              "auto",
+              "csv"
+            ]
+          }
+        }
       },
       {
         "name": "encoding",
@@ -4056,20 +4444,49 @@
             "name": "UTF-8 with BOM",
             "value": "utf8bom"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "fileFormat": [
+              "auto",
+              "csv"
+            ],
+            "operation": [
+              "writeToFile"
+            ]
+          }
+        }
       },
       {
         "name": "readAsString",
         "displayName": "Keep cell values as strings",
         "type": "boolean",
         "default": false,
-        "description": "Keep identifiers, leading zeros, and original text"
+        "description": "Keep identifiers, leading zeros, and original text",
+        "displayOptions": {
+          "show": {
+            "operation": [
+              "readFromFile"
+            ]
+          }
+        }
       },
       {
         "name": "range",
         "displayName": "Excel range",
         "type": "string",
-        "placeholder": "A1:D100"
+        "placeholder": "A1:D100",
+        "displayOptions": {
+          "show": {
+            "fileFormat": [
+              "auto",
+              "xlsx"
+            ],
+            "operation": [
+              "readFromFile"
+            ]
+          }
+        }
       }
     ]
   },
@@ -4471,7 +4888,17 @@
             "type": "string",
             "default": "200",
             "placeholder": "{{ $json.value }}",
-            "description": "Value to compare or transform. Expressions are supported."
+            "description": "Value to compare or transform. Expressions are supported.",
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "type",
@@ -4503,13 +4930,41 @@
                 "name": "Array",
                 "value": "array"
               }
-            ]
+            ],
+            "displayOptions": {
+              "hide": {
+                "operation": [
+                  "exists",
+                  "notExists",
+                  "isEmpty",
+                  "isNotEmpty"
+                ]
+              }
+            }
           },
           {
             "name": "ignoreCase",
             "displayName": "Ignore case",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "displayOptions": {
+              "show": {
+                "operation": [
+                  "equals",
+                  "notEquals",
+                  "contains",
+                  "notContains",
+                  "regex",
+                  "notRegex",
+                  "startsWith",
+                  "endsWith"
+                ],
+                "type": [
+                  "auto",
+                  "string"
+                ]
+              }
+            }
           },
           {
             "name": "output",
@@ -4887,7 +5342,14 @@
         "displayName": "Response Status Code",
         "type": "number",
         "default": 200,
-        "description": "HTTP status code returned after execution"
+        "description": "HTTP status code returned after execution",
+        "displayOptions": {
+          "hide": {
+            "responseMode": [
+              "node"
+            ]
+          }
+        }
       },
       {
         "name": "authentication",
@@ -4993,6 +5455,9 @@
           "show": {
             "responseMode": [
               "custom"
+            ],
+            "responseType": [
+              "json"
             ]
           }
         }
@@ -5028,18 +5493,45 @@
             "name": "Binary",
             "value": "binary"
           }
-        ]
+        ],
+        "displayOptions": {
+          "show": {
+            "responseMode": [
+              "custom"
+            ]
+          }
+        }
       },
       {
         "name": "responseText",
         "displayName": "Response text",
-        "type": "textarea"
+        "type": "textarea",
+        "displayOptions": {
+          "show": {
+            "responseMode": [
+              "custom"
+            ],
+            "responseType": [
+              "text"
+            ]
+          }
+        }
       },
       {
         "name": "binaryProperty",
         "displayName": "Binary property",
         "type": "string",
-        "default": "data"
+        "default": "data",
+        "displayOptions": {
+          "show": {
+            "responseMode": [
+              "custom"
+            ],
+            "responseType": [
+              "binary"
+            ]
+          }
+        }
       }
     ]
   },

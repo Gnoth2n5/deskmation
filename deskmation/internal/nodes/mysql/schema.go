@@ -71,3 +71,15 @@ func init() { Properties = sqlutil.Properties(Properties) }
 func init() {
 	Properties = append(Properties, model.PropertyDefinition{Name: "tlsMode", DisplayName: "TLS mode", Type: "options", Default: "false", Options: []model.PropertyOption{{Name: "Disabled", Value: "false"}, {Name: "Require verified TLS", Value: "true"}, {Name: "Use TLS when available", Value: "preferred"}}})
 }
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "connectionString":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"connectionMode": {nil, "", "url"}}}
+		case "host", "port", "database", "user", "password", "sslMode", "tlsMode":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"connectionMode": {nil, "", "fields"}}}
+		}
+	}
+}

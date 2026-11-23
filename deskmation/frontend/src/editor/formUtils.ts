@@ -24,6 +24,7 @@ export function getDefaultParameters(
 		const children = property.properties ?? [];
 		if (
 			property.type === 'collection' &&
+			property.name !== 'attachments' &&
 			children.some((child) => saved[child.name] !== undefined)
 		) {
 			values[property.name] = [getDefaultParameters(children, saved)];
@@ -36,7 +37,10 @@ export function getDefaultParameters(
 
 export function isPropertyVisible(property: PropertyDefinition, values: Record<string, unknown>) {
 	const matches = (key: string, expected: unknown[]) =>
-		expected.some((value) => String(value) === String(values[key]));
+		expected.some(
+			(value) =>
+				(value === null && values[key] === undefined) || String(value) === String(values[key]),
+		);
 	if (
 		Object.entries(property.displayOptions?.show ?? {}).some(
 			([key, expected]) => !matches(key, expected),

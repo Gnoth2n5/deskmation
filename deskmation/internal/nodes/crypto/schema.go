@@ -84,3 +84,14 @@ func init() {
 	}
 	Properties = append(Properties, model.PropertyDefinition{Name: "outputField", DisplayName: "Result field", Type: "string", Default: "result"}, model.PropertyDefinition{Name: "keepInput", DisplayName: "Keep input fields", Type: "boolean", Default: false}, model.PropertyDefinition{Name: "binaryData", DisplayName: "Hash binary data", Type: "boolean", Default: false}, model.PropertyDefinition{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"binaryData": {true}}}})
 }
+
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "binaryData" || Properties[i].Name == "binaryProperty" {
+			if Properties[i].DisplayOptions == nil {
+				Properties[i].DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{}}
+			}
+			Properties[i].DisplayOptions.Show["action"] = []interface{}{"hash", "hmac"}
+		}
+	}
+}

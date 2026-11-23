@@ -144,3 +144,11 @@ func init() {
 		model.PropertyDefinition{Name: "aggregation", DisplayName: "Aggregation", Type: "options", Default: "count", Options: []model.PropertyOption{{Name: "Count", Value: "count"}, {Name: "Sum", Value: "sum"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"summarize"}}}},
 	)
 }
+
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "summaryField" {
+			Properties[i].DisplayOptions.Show["aggregation"] = []interface{}{"sum"}
+		}
+	}
+}

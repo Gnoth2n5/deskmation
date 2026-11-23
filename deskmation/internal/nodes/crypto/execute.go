@@ -36,6 +36,10 @@ func getHasher(algorithm string) (func() hash.Hash, error) {
 // Execute thực hiện các thao tác crypto
 func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
 	action, _ := node.Parameters["action"].(string)
+	useBinary, _ := node.Parameters["binaryData"].(bool)
+	if useBinary && action != "hash" && action != "hmac" {
+		return nil, fmt.Errorf("Binary input requires Hash or HMAC. Select text input for Base64.")
+	}
 	algorithm, _ := node.Parameters["algorithm"].(string)
 	if algorithm == "" {
 		algorithm = "sha256"
@@ -55,15 +59,21 @@ func (n *CryptoNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		secretStr, err := expr.EvaluateString(rawSecret, item, itemsToProcess, execCtx)
-		if err != nil {
-			return nil, err
+		var secretStr, valStr string
+		var err error
+		if action == "hmac" {
+			secretStr, err = expr.EvaluateString(rawSecret, item, itemsToProcess, execCtx)
+			if err != nil {
+				return nil, err
+			}
 		}
-		valStr, err := expr.EvaluateString(rawVal, item, itemsToProcess, execCtx)
-		if err != nil {
-			return nil, err
+		if !useBinary {
+			valStr, err = expr.EvaluateString(rawVal, item, itemsToProcess, execCtx)
+			if err != nil {
+				return nil, err
+			}
 		}
-		if useBinary, _ := node.Parameters["binaryData"].(bool); useBinary {
+		if useBinary {
 			field, _ := node.Parameters["binaryProperty"].(string)
 			if field == "" {
 				field = "data"

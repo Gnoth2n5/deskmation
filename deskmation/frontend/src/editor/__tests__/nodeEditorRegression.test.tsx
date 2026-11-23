@@ -209,3 +209,37 @@ it('keeps the fixed value with its row after another row is removed', async () =
 	await act(async () => click('Fixed', rows[0]));
 	expect(savedNode.parameters.queryParameters).toEqual([{ name: 'second', value: 'B' }]);
 });
+
+it('opens options that contain a saved false value different from the default', async () => {
+	await act(async () =>
+		root.render(<Harness type="deskmation.htmlExtract" parameters={{ trimValues: false }} />),
+	);
+	const input = field('trimValues');
+	expect(input.checked).toBe(false);
+	expect(input.closest('details')?.open).toBe(true);
+});
+
+it('keeps a selected body mode when its previous mapping field disappears', async () => {
+	await act(async () =>
+		root.render(<Harness parameters={{ method: 'POST', sendBody: true, body: 'keep' }} />),
+	);
+	const body = container.querySelector<HTMLTextAreaElement>(
+		'[data-parameter-path="body"] textarea',
+	);
+	const mode = container.querySelector<HTMLSelectElement>(
+		'[data-parameter-path="_bodyMode"] select',
+	);
+	if (!body || !mode) throw new Error('Missing body controls');
+	await act(async () => body.focus());
+	await act(async () => {
+		mode.value = 'binary';
+		mode.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+	const pane = container.querySelector('.editor-input');
+	if (!pane) throw new Error('Missing input pane');
+	await act(async () => click('Schema', pane));
+	const insert = pane.querySelector<HTMLButtonElement>('[aria-label="Insert $json.user.email"]');
+	if (!insert) throw new Error('Missing field mapping action');
+	await act(async () => insert.click());
+	expect(savedNode.parameters).toMatchObject({ sendBinary: true, sendBody: false, body: 'keep' });
+});

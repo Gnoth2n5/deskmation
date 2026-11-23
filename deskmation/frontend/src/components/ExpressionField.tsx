@@ -41,7 +41,8 @@ export function ParameterField({
 	const expression = typeof value === 'string' && value.includes('{{');
 	const eligible =
 		context &&
-		!['collection', 'fixedCollection', 'password', 'hidden'].includes(property.type) &&
+		!property.noExpression &&
+		!['collection', 'fixedCollection', 'password', 'hidden', 'notice'].includes(property.type) &&
 		property.name !== 'jsCode';
 	const selectMode = (nextExpression: boolean, focusEditor: boolean) => {
 		if (nextExpression !== expression) {

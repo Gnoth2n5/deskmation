@@ -11,6 +11,7 @@ import type {
 } from '../../types/workflow';
 import { getNodeOutputs } from '../../editor/nodePorts';
 import { validateParameters } from '../../editor/formUtils';
+import { getNodeForm } from '../../editor/nodeForm';
 import { PropertyPanel } from '../PropertyPanel';
 import { Button } from '../ui/Button';
 import { DataPane } from './DataPane';
@@ -218,22 +219,10 @@ export function NodeEditor({
 		};
 	}, [drag]);
 	const execute = async (previous: boolean, listen = false) => {
-		const hasCredential = descriptor?.supportedCredentials?.some(
-			(type) => node.credentials?.[type],
-		);
-		const credentialFields = new Set([
-			'host',
-			'port',
-			'database',
-			'user',
-			'password',
-			'botToken',
-			'webhookUrl',
-		]);
-		const properties = (resolvedDescriptor?.properties ?? []).filter(
-			(property) => !hasCredential || !credentialFields.has(property.name),
-		);
-		const errors = previous ? [] : validateParameters(properties, node.parameters);
+		const configuration = getNodeForm(node, resolvedDescriptor);
+		const errors = previous
+			? []
+			: validateParameters(configuration.properties, configuration.parameters);
 		setShowErrors(!previous);
 		setValidationAttempt((attempt) => attempt + 1);
 		if (!node.name.trim()) errors.push(t('nodeEditor.nodeNameRequired'));

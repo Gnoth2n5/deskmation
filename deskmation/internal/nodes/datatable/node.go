@@ -16,7 +16,7 @@ func (*DataTableNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{Type: "deskmation.dataTable", Name: "Data Table", Category: "action", Icon: "Table", Description: "Read and store typed rows in local data tables", Outputs: []string{"main"}, Properties: []model.PropertyDefinition{
 		{Name: "tableId", DisplayName: "Data table", Type: "dataTable", Required: true},
 		{Name: "operation", DisplayName: "Operation", Type: "options", Default: "get", Options: []model.PropertyOption{{Name: "Get", Value: "get"}, {Name: "Insert", Value: "insert"}, {Name: "Update", Value: "update"}, {Name: "Upsert", Value: "upsert"}, {Name: "Delete", Value: "delete"}}},
-		{Name: "rowId", DisplayName: "Row ID", Type: "string"}, {Name: "filter", DisplayName: "Filter", Type: "json", Default: "{}"}, {Name: "values", DisplayName: "Values", Type: "json", Default: "{}"}, {Name: "limit", DisplayName: "Row limit", Type: "number", Default: 100},
+		{Name: "rowId", DisplayName: "Row ID", Type: "string"}, {Name: "filter", DisplayName: "Filter", Type: "json", Default: "{}"}, {Name: "values", DisplayName: "Values", Type: "json", Default: "{}", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"insert", "update", "upsert"}}}}, {Name: "limit", DisplayName: "Row limit", Type: "number", Default: 100, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"operation": {"get"}}}},
 	}}
 }
 func (*DataTableNode) Execute(ctx context.Context, execution *model.ExecutionContext, current *model.Node, input []model.Item) ([][]model.Item, error) {
@@ -35,6 +35,9 @@ func (*DataTableNode) Execute(ctx context.Context, execution *model.ExecutionCon
 		request := model.DataTableRequest{}
 		request.TableID, _ = current.Parameters["tableId"].(string)
 		request.Operation, _ = current.Parameters["operation"].(string)
+		if request.Operation == "" {
+			request.Operation = "get"
+		}
 		request.RowID, _ = current.Parameters["rowId"].(string)
 		request.Limit = node.ToInt(current.Parameters["limit"], 100)
 		var err error
@@ -47,11 +50,18 @@ func (*DataTableNode) Execute(ctx context.Context, execution *model.ExecutionCon
 			return nil, err
 		}
 		for _, name := range []string{"filter", "values"} {
+			if name == "values" && request.Operation != "insert" && request.Operation != "update" && request.Operation != "upsert" {
+				continue
+			}
 			value, err := node.ResolveJSON(current.Parameters[name], item, input, execution)
 			if err != nil {
 				return nil, err
 			}
 			data, ok := value.(map[string]interface{})
+			if value == nil {
+				data = map[string]interface{}{}
+				ok = true
+			}
 			if !ok {
 				return nil, fmt.Errorf("%s must contain an object", name)
 			}

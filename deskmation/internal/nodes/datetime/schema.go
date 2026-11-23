@@ -144,3 +144,16 @@ func init() {
 		model.PropertyDefinition{Name: "roundMode", DisplayName: "Round", Type: "options", Default: "down", Options: []model.PropertyOption{{Name: "Down", Value: "down"}, {Name: "Up", Value: "up"}, {Name: "Nearest", Value: "nearest"}}, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"action": {"roundDate"}}}},
 	)
 }
+
+func init() {
+	for i := range Properties {
+		switch Properties[i].Name {
+		case "unit":
+			Properties[i].DisplayOptions.Show["action"] = []interface{}{"calculateDate", "timeBetween", "roundDate"}
+		case "format":
+			Properties[i].DisplayOptions.Show["action"] = []interface{}{"formatDate", "calculateDate", "roundDate"}
+		case "customFormat":
+			Properties[i].DisplayOptions.Show["action"] = []interface{}{"formatDate", "calculateDate", "roundDate"}
+		}
+	}
+}

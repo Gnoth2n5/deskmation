@@ -333,11 +333,6 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 					}
 				}
 			}
-			body, err := node.ResolveJSON(triggerNode.Parameters["responseBody"], items[0], items, execution)
-			if err != nil {
-				http.Error(w, "Response body could not be evaluated", 500)
-				return
-			}
 			rawHeaders, err := node.ResolveJSON(triggerNode.Parameters["responseHeaders"], items[0], items, execution)
 			if err != nil {
 				http.Error(w, "Response headers could not be evaluated", 500)
@@ -352,7 +347,14 @@ func (h *WebhookServer) handleWebhook(isTest bool) http.HandlerFunc {
 				w.Header().Set(key, value)
 			}
 			kind, _ := triggerNode.Parameters["responseType"].(string)
-			reply := model.WebhookReply{Mode: kind, Status: code, Body: body, Headers: headers}
+			reply := model.WebhookReply{Mode: kind, Status: code, Headers: headers}
+			if kind == "" || kind == "json" {
+				reply.Body, err = node.ResolveJSON(triggerNode.Parameters["responseBody"], items[0], items, execution)
+				if err != nil {
+					http.Error(w, "Response body could not be evaluated. Check the JSON response.", 500)
+					return
+				}
+			}
 			if kind == "text" {
 				text, _ := triggerNode.Parameters["responseText"].(string)
 				reply.Body, err = expr.EvaluateString(text, items[0], items, execution)

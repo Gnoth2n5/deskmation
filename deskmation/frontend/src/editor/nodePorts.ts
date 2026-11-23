@@ -36,7 +36,9 @@ export function isNodeDescriptor(value: unknown): value is NodeDescriptor {
 
 export function getNodeInputs(descriptor?: NodeDescriptor, node?: WorkflowNode): string[] {
 	if (node?.type === 'deskmation.merge') {
-		const count = typeof node.parameters.inputCount === 'number' ? node.parameters.inputCount : 2;
+		const join = node.parameters.mode === 'fields' || node.parameters.mode === 'position';
+		const value = Number(node.parameters.inputCount ?? 2);
+		const count = !join && Number.isFinite(value) ? value : 2;
 		return Array.from(
 			{ length: Math.min(8, Math.max(2, count)) },
 			(_, index) => `Input ${index + 1}`,

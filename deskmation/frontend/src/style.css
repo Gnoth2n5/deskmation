@@ -300,6 +300,14 @@ body,
 .dynamic-form {
 	gap: var(--editor-space);
 }
+.dynamic-form.form-inline-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--node-label-width)), 1fr));
+	align-items: start;
+}
+.form-inline-row > .form-field {
+	min-width: 0;
+}
 .form-field > label {
 	font-size: var(--text-xs);
 	color: var(--editor-text);

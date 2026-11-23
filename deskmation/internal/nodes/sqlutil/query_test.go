@@ -38,6 +38,14 @@ func TestBoundValuesAndCRUD(t *testing.T) {
 	}
 }
 
+func TestSelectIgnoresInactiveWriteData(t *testing.T) {
+	current := &model.Node{Type: "deskmation.sqlite", Parameters: map[string]interface{}{"operation": "select", "table": "items", "data": "{{ missingValue() }}"}}
+	query, _, err := buildQuery(current, model.Item{}, nil, nil)
+	if err != nil || query == "" {
+		t.Fatalf("Select must ignore write data: %v", err)
+	}
+}
+
 func TestTransactionRollsBackASecondItemFailure(t *testing.T) {
 	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "transaction.db"))
 	if err != nil {

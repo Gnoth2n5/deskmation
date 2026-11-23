@@ -12,6 +12,7 @@ import (
 	"deskmation/internal/model"
 	"deskmation/internal/node"
 	"deskmation/internal/nodes"
+	"deskmation/internal/nodes/merge"
 	"deskmation/internal/nodes/wait"
 	"github.com/tiendc/go-deepcopy"
 )
@@ -104,6 +105,11 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 		if _, err := e.registry.Get(n.Type); err != nil {
 			return nil, err
 		}
+		if n.Type == "deskmation.merge" {
+			if _, err := merge.InputCount(&n); err != nil {
+				return nil, err
+			}
+		}
 		g.nodes[n.ID] = n
 		g.order = append(g.order, n.ID)
 	}
@@ -123,7 +129,11 @@ func (e *Engine) graph(wf *model.Workflow) (*executionGraph, error) {
 						return nil, fmt.Errorf("Loop Over Items has only input 0")
 					}
 					handler, _ := e.registry.Get(g.nodes[target.Node].Type)
-					if inputs := handler.Descriptor().Inputs; len(inputs) > 0 && target.Index >= len(inputs) && !(g.nodes[target.Node].Type == "deskmation.merge" && target.Index < 8) {
+					inputCount := len(handler.Descriptor().Inputs)
+					if targetNode := g.nodes[target.Node]; targetNode.Type == "deskmation.merge" {
+						inputCount, _ = merge.InputCount(&targetNode)
+					}
+					if inputCount > 0 && target.Index >= inputCount {
 						return nil, fmt.Errorf("Connection input index is outside the node's inputs")
 					}
 					g.parents[target.Node] = append(g.parents[target.Node], inputLink{source: source, output: output, target: target})
@@ -612,6 +622,17 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 	for credType, credID := range current.Credentials {
 		if credID == "" {
 			continue
+		}
+		if current.Type == "deskmation.mysql" || current.Type == "deskmation.postgres" {
+			if mode, _ := current.Parameters["connectionMode"].(string); mode != "" && mode != "credential" {
+				continue
+			}
+		}
+		if current.Type == "deskmation.webhookTrigger" {
+			mode, _ := current.Parameters["authentication"].(string)
+			if mode == "none" || mode == "" || mode == "basic" && credType != "httpBasicAuth" || mode == "header" && credType != "httpHeaderAuth" {
+				continue
+			}
 		}
 		if e.credResolver == nil {
 			err = fmt.Errorf("The credential service is unavailable")

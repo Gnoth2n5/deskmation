@@ -42,3 +42,30 @@ func TestDataTablePersistsTypedUpserts(t *testing.T) {
 		t.Fatal("Delete needs a filter")
 	}
 }
+
+func TestDataTableReadAndDeleteIgnoreWriteValuesAndMutationLimits(t *testing.T) {
+	store, err := NewStorage(filepath.Join(t.TempDir(), "table.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	table, err := store.SaveDataTable(model.DataTable{Name: "Test", Columns: []model.DataColumn{{Name: "key", Type: "string"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := store.RunDataTable(model.DataTableRequest{TableID: table.ID, Operation: "insert", Values: map[string]interface{}{"key": "keep"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := rows[0].ID
+	for _, operation := range []string{"get", "delete"} {
+		request := model.DataTableRequest{TableID: table.ID, Operation: operation, RowID: id, Filter: map[string]interface{}{"key": "keep"}, Values: map[string]interface{}{"unused": "invalid"}, Limit: 100}
+		if operation == "delete" {
+			request.Limit = 20000
+		}
+		rows, err := store.RunDataTable(request)
+		if err != nil || len(rows) != 1 {
+			t.Fatalf("%s must ignore unrelated values: %+v, %v", operation, rows, err)
+		}
+	}
+}

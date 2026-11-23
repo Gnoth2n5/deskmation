@@ -59,13 +59,17 @@ func (n *FileSystemNode) executeOne(ctx context.Context, execCtx *model.Executio
 	if err != nil {
 		return nil, err
 	}
-	destPath, err = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
-	if err != nil {
-		return nil, err
+	if operation == "copy" {
+		destPath, err = expr.EvaluateString(destPath, currentItem, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
 	}
-	content, err = expr.EvaluateString(content, currentItem, inputItems, execCtx)
-	if err != nil {
-		return nil, err
+	if operation == "write" || operation == "append" {
+		content, err = expr.EvaluateString(content, currentItem, inputItems, execCtx)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if filePath == "" {

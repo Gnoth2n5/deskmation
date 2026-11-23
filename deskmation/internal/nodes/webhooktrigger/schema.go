@@ -59,3 +59,21 @@ func init() {
 		}
 	}
 }
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "responseType", "responseHeaders":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}}}
+		case "responseBody":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}, "responseType": {"json"}}}
+		case "responseText":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}, "responseType": {"text"}}}
+		case "binaryProperty":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"responseMode": {"custom"}, "responseType": {"binary"}}}
+		case "responseCode":
+			field.DisplayOptions = &model.DisplayOptions{Hide: map[string][]interface{}{"responseMode": {"node"}}}
+		}
+	}
+}

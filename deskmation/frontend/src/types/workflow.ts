@@ -172,6 +172,9 @@ export interface PropertyDefinition {
 	properties?: PropertyDefinition[];
 	min?: number;
 	max?: number;
+	section?: string;
+	row?: string;
+	noExpression?: boolean;
 }
 
 export interface NodeDescriptor {

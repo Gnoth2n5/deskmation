@@ -337,28 +337,9 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 			return nil, err
 		}
 
-		rawAttach, _ := node.Parameters["attachmentPath"].(string)
-		attachPath, err := expr.EvaluateString(rawAttach, item, inputItems, execCtx)
+		attachments, err := resolveAttachments(node, item, inputItems, execCtx)
 		if err != nil {
 			return nil, err
-		}
-		attachPath = strings.TrimSpace(attachPath)
-
-		attachments := []model.BinaryData{}
-		if attachPath != "" {
-			attachments = append(attachments, model.BinaryData{FilePath: attachPath})
-		}
-		rawProperties, _ := node.Parameters["binaryProperties"].(string)
-		for _, field := range strings.Split(rawProperties, ",") {
-			field = strings.TrimSpace(field)
-			if field == "" {
-				continue
-			}
-			file, exists := item.Binary[field]
-			if !exists {
-				return nil, fmt.Errorf("Input binary field %q is unavailable", field)
-			}
-			attachments = append(attachments, file)
 		}
 		rawReply, _ := node.Parameters["replyTo"].(string)
 		replyTo, err := expr.EvaluateString(rawReply, item, inputItems, execCtx)
@@ -366,9 +347,12 @@ func (n *EmailSendNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 			return nil, err
 		}
 		rawPlain, _ := node.Parameters["plainBody"].(string)
-		plainBody, err := expr.EvaluateString(rawPlain, item, inputItems, execCtx)
-		if err != nil {
-			return nil, err
+		plainBody := ""
+		if bodyType == "both" {
+			plainBody, err = expr.EvaluateString(rawPlain, item, inputItems, execCtx)
+			if err != nil {
+				return nil, err
+			}
 		}
 		msgBytes, err := BuildMIMEMessage(from, toList, ccList, subject, bodyType, body, plainBody, replyTo, attachments)
 		if err != nil {
