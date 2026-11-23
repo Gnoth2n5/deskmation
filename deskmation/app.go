@@ -23,12 +23,14 @@ import (
 
 // App struct
 type App struct {
-	ctx        context.Context
-	startupErr error
-	execution  *execution.Service
-	storage    *storage.Storage
-	triggers   *trigger.Manager
-	mu         sync.Mutex
+	ctx                context.Context
+	startupErr         error
+	execution          *execution.Service
+	storage            *storage.Storage
+	triggers           *trigger.Manager
+	mu                 sync.Mutex
+	notificationMu     sync.Mutex
+	notificationsReady bool
 }
 
 // NewApp creates a new App application struct
@@ -124,6 +126,7 @@ func (a *App) RunDataTable(request model.DataTableRequest) ([]model.DataRow, err
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	_ = a.initializeNotifications()
 	a.execution.SetNodeNotifier(func(requestID string, result model.NodeExecutionResult) {
 		counts := make([]int, len(result.Data))
 		for index, items := range result.Data {
@@ -178,13 +181,31 @@ func (a *App) QuitApp() {
 
 // Notify gửi thông báo hệ thống desktop
 func (a *App) Notify(title, message string) error {
-	if a.ctx == nil {
-		return nil
+	if err := a.initializeNotifications(); err != nil {
+		return err
 	}
-	return runtime.SendNotification(a.ctx, runtime.NotificationOptions{
-		Title: title,
-		Body:  message,
-	})
+	authorized, err := notificationAuthorization(a.ctx)
+	if err != nil {
+		return fmt.Errorf("Notification permissions could not be checked. Check the system notification settings: %w", err)
+	}
+	if !authorized {
+		authorized, err = requestNotificationAuthorization(a.ctx)
+		if err != nil {
+			return fmt.Errorf("Notification permission could not be requested. Check the system notification settings: %w", err)
+		}
+		if !authorized {
+			return fmt.Errorf("Notifications are disabled. Allow notifications for Deskmation in system settings.")
+		}
+	}
+	a.notificationMu.Lock()
+	defer a.notificationMu.Unlock()
+	if !a.notificationsReady {
+		return fmt.Errorf("The notification service has stopped. Reopen Deskmation and try again.")
+	}
+	if err := sendNotification(a.ctx, runtime.NotificationOptions{Title: title, Body: message}); err != nil {
+		return fmt.Errorf("Notification could not be sent. Check the system notification settings: %w", err)
+	}
+	return nil
 }
 
 // IsAutoStartEnabled kiểm tra ứng dụng có tự khởi động cùng máy tính không
@@ -203,6 +224,12 @@ func (a *App) shutdown(ctx context.Context) {
 	if a.triggers != nil {
 		_ = a.triggers.Stop(ctx)
 	}
+	a.notificationMu.Lock()
+	if a.notificationsReady {
+		runtime.CleanupNotifications(ctx)
+		a.notificationsReady = false
+	}
+	a.notificationMu.Unlock()
 }
 
 func (a *App) CancelSavedExecution(id string) error { return a.execution.CancelSavedExecution(id) }

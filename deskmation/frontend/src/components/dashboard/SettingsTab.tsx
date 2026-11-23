@@ -24,6 +24,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows, onDatabaseC
 	const [autoStart, setAutoStart] = useState<boolean>(false);
 	const [loading, setLoading] = useState<boolean>(false);
 	const [notifSent, setNotifSent] = useState<boolean>(false);
+	const [testingNotification, setTestingNotification] = useState(false);
+	const [notificationError, setNotificationError] = useState('');
+	const [tablesOpen, setTablesOpen] = useState(false);
 
 	useEffect(() => {
 		// @ts-ignore
@@ -53,19 +56,28 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows, onDatabaseC
 	};
 
 	const handleTestNotification = async () => {
+		if (testingNotification) return;
+		setTestingNotification(true);
+		setNotifSent(false);
+		setNotificationError('');
 		try {
-			// @ts-ignore
-			if (window.go?.main?.App?.Notify) {
-				// @ts-ignore
-				await window.go.main.App.Notify(
-					t('settingsTab.deskmationDesktop'),
-					t('settingsTab.notificationSystemIsWorkingProperly'),
-				);
-				setNotifSent(true);
-				setTimeout(() => setNotifSent(false), 2500);
-			}
-		} catch (err) {
-			console.error('Failed to send notification:', err);
+			if (!window.go?.main?.App?.Notify)
+				throw new Error(t('settingsTab.notificationDesktopRequired'));
+			await window.go.main.App.Notify(
+				t('settingsTab.deskmationDesktop'),
+				t('settingsTab.notificationSystemIsWorkingProperly'),
+			);
+			setNotifSent(true);
+		} catch (error) {
+			setNotificationError(
+				error instanceof Error
+					? error.message
+					: typeof error === 'string'
+						? error
+						: t('settingsTab.notificationFailed'),
+			);
+		} finally {
+			setTestingNotification(false);
 		}
 	};
 
@@ -227,15 +239,31 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows, onDatabaseC
 							</div>
 						</div>
 
-						<Button variant="secondary" size="sm" onClick={handleTestNotification}>
+						<Button
+							variant="secondary"
+							size="sm"
+							loading={testingNotification}
+							disabled={testingNotification}
+							onClick={() => void handleTestNotification()}
+						>
 							{notifSent ? (
 								<Check className="w-3.5 h-3.5 text-emerald-400" />
 							) : (
 								<Bell className="w-3.5 h-3.5" />
 							)}
-							<span>{notifSent ? t('settingsTab.sent') : t('settingsTab.testNotification')}</span>
+							<span>{t('settingsTab.testNotification')}</span>
 						</Button>
 					</div>
+					{notificationError && (
+						<p role="alert" className="form-error">
+							{notificationError}
+						</p>
+					)}
+					{notifSent && (
+						<p role="status" className="form-help">
+							{t('settingsTab.notificationSentHelp')}
+						</p>
+					)}
 				</div>
 
 				{/* Card: Data & Backups */}
@@ -294,7 +322,21 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows, onDatabaseC
 				</Button>
 				<p role="status">{cleanupMessage}</p>
 			</section>
-			{window.go?.main?.App?.ListDataTables && <DataTables />}
+			{window.go?.main?.App?.ListDataTables && (
+				<section className="data-tables">
+					<h2>{t('tables.title')}</h2>
+					<p>{t('tables.optionalHelp')}</p>
+					<details
+						className="form-section"
+						open={tablesOpen}
+						onToggle={(event) => setTablesOpen(event.currentTarget.open)}
+					>
+						<summary>{t('tables.manage')}</summary>
+						<p className="form-help">{t('tables.exampleHelp')}</p>
+						{tablesOpen && <DataTables />}
+					</details>
+				</section>
+			)}
 		</div>
 	);
 };
