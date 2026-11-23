@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { AppView, DashboardTab } from './types/workflow';
 import { useWorkflowEditor } from './hooks/useWorkflowEditor';
 import { useExecution } from './hooks/useExecution';
@@ -112,6 +112,7 @@ export default function App() {
 				onExportWorkflow={handleExportWorkflow}
 				onOpenWorkflowById={handleOpenWorkflowById}
 				onLoadExecution={saved.handleLoadExecution}
+				onConnectionsChange={execution.reset}
 			/>
 		);
 	}

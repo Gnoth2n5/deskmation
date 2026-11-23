@@ -144,7 +144,7 @@ export interface ExecutionSummary {
 	error?: string;
 }
 
-export type DashboardTab = 'workflows' | 'executions' | 'credentials' | 'settings';
+export type DashboardTab = 'workflows' | 'executions' | 'credentials' | 'databases' | 'settings';
 
 export type AppView = 'dashboard' | 'editor';
 

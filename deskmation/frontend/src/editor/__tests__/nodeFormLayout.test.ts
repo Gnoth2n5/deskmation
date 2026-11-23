@@ -149,11 +149,11 @@ describe('Node input layouts', () => {
 			{ postgresAuth: 'saved' },
 		);
 		expect(form.parameters.connectionMode).toBe('url');
-		expect(form.credentialTypes).toEqual([]);
+		expect(form.credentialTypes).toEqual(['postgresAuth']);
 		expect(visible(form)).not.toContain('host');
 		const updated = updateNodeParameter(node, descriptor, 'connectionMode', 'credential');
 		expect(updated.credentials).toEqual(node.credentials);
-		expect(updated.parameters.connectionString).toBe(node.parameters.connectionString);
+		expect(updated.parameters).not.toHaveProperty('connectionString');
 		expect(getNodeForm(updated, descriptor).credentialTypes).toEqual(['postgresAuth']);
 	});
 	it('shows Webhook credentials only for the selected method', () => {

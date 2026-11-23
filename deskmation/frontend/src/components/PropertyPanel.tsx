@@ -8,8 +8,10 @@ import type {
 	NodeExecutionResult,
 	WorkflowNode,
 	ExpressionPreviewRequest,
+	Credential,
 } from '../types/workflow';
 import { getNodeForm, updateNodeParameter } from '../editor/nodeForm';
+import { selectDatabaseConnection, useDatabaseConnection } from '../editor/databaseConnections';
 import { DynamicForm, ValidationContext } from './DynamicForm';
 import { CredentialsModal } from './CredentialsModal';
 import { Button } from './ui/Button';
@@ -44,6 +46,7 @@ function NodeConfiguration({
 	}, [showErrors]);
 	const [credentials, setCredentials] = useState<CredentialSummary[]>([]);
 	const [creatingCredential, setCreatingCredential] = useState(false);
+	const [connectionDraft, setConnectionDraft] = useState<Credential>();
 	const [credentialError, setCredentialError] = useState('');
 	const supported = descriptor?.supportedCredentials ?? [];
 	const savedTypes = supported.filter((type) => node.credentials?.[type]);
@@ -72,6 +75,22 @@ function NodeConfiguration({
 		credentialTypes: visibleTypes,
 		beforeCredentials,
 	} = configuration;
+	const prepareConnection = async () => {
+		try {
+			if (!window.go?.main?.App?.GetNodeDatabaseConnection)
+				throw new Error(t('databaseConnections.nativeRequired'));
+			setConnectionDraft(await window.go.main.App.GetNodeDatabaseConnection(node));
+			setCreatingCredential(true);
+		} catch (error) {
+			setCredentialError(
+				error instanceof Error
+					? error.message
+					: typeof error === 'string'
+						? error
+						: t('databaseConnections.convertFailed'),
+			);
+		}
+	};
 	const update = (patch: Partial<WorkflowNode>) => onUpdate({ ...node, ...patch });
 	const form = (fields: typeof properties) => (
 		<DynamicForm
@@ -146,7 +165,7 @@ function NodeConfiguration({
 							{descriptor?.description && <p className="form-help">{descriptor.description}</p>}
 							<ExpressionContext.Provider value={expressionContext}>
 								{!!beforeCredentials.length && form(beforeCredentials)}
-								{configuration.combinedConnection && (
+								{configuration.combinedConnection && !configuration.databaseType && (
 									<p className="form-help">{t('propertyPanel.savedConnectionSettingsHelp')}</p>
 								)}
 								{(node.type === 'deskmation.httpRequest' || !!visibleTypes.length) && (
@@ -154,11 +173,26 @@ function NodeConfiguration({
 										<div className="form-row-heading">
 											<span>
 												<Key className="inline w-4 h-4" />
-												{t('propertyPanel.credentials')}
+												{t(
+													configuration.databaseType
+														? 'databaseConnections.connection'
+														: 'propertyPanel.credentials',
+												)}
 											</span>
-											<Button variant="ghost" size="sm" onClick={() => setCreatingCredential(true)}>
+											<Button
+												variant="ghost"
+												size="sm"
+												onClick={() => {
+													setConnectionDraft(undefined);
+													setCreatingCredential(true);
+												}}
+											>
 												<Plus className="w-4 h-4" />
-												{t('credentials.create')}
+												{t(
+													configuration.databaseType
+														? 'databaseConnections.create'
+														: 'credentials.create',
+												)}
 											</Button>
 										</div>
 										{node.type === 'deskmation.httpRequest' && (
@@ -202,15 +236,43 @@ function NodeConfiguration({
 												<select
 													id={`credential-${type}`}
 													className="form-input"
-													value={node.credentials?.[type] ?? ''}
+													value={
+														configuration.databaseType && configuration.legacyConnection
+															? '__node__'
+															: (node.credentials?.[type] ?? '')
+													}
+													aria-invalid={
+														showErrors &&
+														!!configuration.databaseType &&
+														!configuration.legacyConnection &&
+														!node.credentials?.[type]
+															? true
+															: undefined
+													}
 													onChange={(event) => {
+														if (configuration.databaseType) {
+															if (event.target.value !== '__node__')
+																onUpdate(useDatabaseConnection(node, event.target.value));
+															return;
+														}
 														const next = { ...node.credentials };
 														if (event.target.value) next[type] = event.target.value;
 														else delete next[type];
 														update({ credentials: next });
 													}}
 												>
-													<option value="">{t('credentials.none')}</option>
+													<option value="">
+														{t(
+															configuration.databaseType
+																? 'databaseConnections.select'
+																: 'credentials.none',
+														)}
+													</option>
+													{configuration.databaseType && configuration.legacyConnection && (
+														<option value="__node__">
+															{t('databaseConnections.savedNodeSettings')}
+														</option>
+													)}
 													{credentials
 														.filter((credential) => credential.type === type)
 														.map((credential) => (
@@ -221,6 +283,18 @@ function NodeConfiguration({
 												</select>
 											</div>
 										))}
+										{configuration.databaseType && configuration.legacyConnection && (
+											<div>
+												<p className="form-help">{t('databaseConnections.legacyHelp')}</p>
+												<Button
+													size="sm"
+													variant="secondary"
+													onClick={() => void prepareConnection()}
+												>
+													{t('databaseConnections.saveNode')}
+												</Button>
+											</div>
+										)}
 										{credentialError && (
 											<p role="alert" className="editor-error">
 												{credentialError}
@@ -313,6 +387,12 @@ function NodeConfiguration({
 				</p>
 				<CredentialsModal
 					isOpen={creatingCredential}
+					databaseMode={!!configuration.databaseType}
+					databaseType={configuration.databaseType}
+					initialCredential={connectionDraft}
+					onSaved={(credential) => {
+						if (configuration.databaseType) onUpdate(selectDatabaseConnection(node, credential));
+					}}
 					onClose={() => setCreatingCredential(false)}
 					onCredentialsChange={() => {
 						void loadCredentials();

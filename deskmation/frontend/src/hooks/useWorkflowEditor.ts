@@ -18,6 +18,7 @@ import type { RightDockMode } from '../components/editor/RightDock';
 import { CanvasHistory, isSameCanvasSnapshot, type CanvasSnapshot } from '../editor/canvasHistory';
 import { defaultWorkflow } from '../editor/defaultWorkflow';
 import { getDefaultParameters } from '../editor/formUtils';
+import { databaseTypeForNode, useDatabaseConnection } from '../editor/databaseConnections';
 import { getNodeResultSignature } from '../editor/executionData';
 import {
 	serializeConnections,
@@ -466,7 +467,7 @@ export function useWorkflowEditor(active: boolean) {
 				finalPos = calculateClickPosition(nodes, selectedNode, center || undefined);
 			}
 
-			const newNodeData: WorkflowNode = {
+			let newNodeData: WorkflowNode = {
 				id: newId,
 				name: desc?.name || 'New Node',
 				type: nodeType,
@@ -474,6 +475,7 @@ export function useWorkflowEditor(active: boolean) {
 				position: finalPos,
 				parameters: getDefaultParameters(desc?.properties ?? []),
 			};
+			if (databaseTypeForNode(nodeType)) newNodeData = useDatabaseConnection(newNodeData, '');
 
 			const newFlowNode: Node = {
 				id: newId,

@@ -58,6 +58,10 @@ export function GetExecutionState(arg1) {
   return window['go']['main']['App']['GetExecutionState'](arg1);
 }
 
+export function GetNodeDatabaseConnection(arg1) {
+  return window['go']['main']['App']['GetNodeDatabaseConnection'](arg1);
+}
+
 export function GetStartupError() {
   return window['go']['main']['App']['GetStartupError']();
 }
@@ -180,4 +184,8 @@ export function SetWorkflowActive(arg1, arg2) {
 
 export function ShowWindow() {
   return window['go']['main']['App']['ShowWindow']();
+}
+
+export function TestDatabaseConnection(arg1) {
+  return window['go']['main']['App']['TestDatabaseConnection'](arg1);
 }

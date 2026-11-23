@@ -1,6 +1,11 @@
 import { t } from '../i18n';
 import type { NodeDescriptor, PropertyDefinition, WorkflowNode } from '../types/workflow';
 import { collectionRows, getDefaultParameters } from './formUtils';
+import {
+	databaseTypeForNode,
+	databaseConnectionFields,
+	useDatabaseConnection,
+} from './databaseConnections';
 
 interface Layout {
 	main: string[];
@@ -615,11 +620,39 @@ export function getNodeForm(
 		const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
 		return rank(a.name) - rank(b.name);
 	});
+	const databaseType = databaseTypeForNode(node.type);
+	const explicit = node.parameters.connectionMode;
+	const inline = (descriptor?.properties ?? []).some(
+		(property) =>
+			databaseConnectionFields.includes(property.name) &&
+			node.parameters[property.name] !== undefined &&
+			node.parameters[property.name] !== '' &&
+			JSON.stringify(node.parameters[property.name]) !== JSON.stringify(property.default),
+	);
+	const legacyConnection =
+		!!databaseType &&
+		explicit !== 'credential' &&
+		(explicit === 'fields' || explicit === 'url' || inline || !node.credentials?.[databaseType]);
+	if (databaseType) {
+		credentialTypes = [databaseType];
+		properties = properties.filter(
+			(property) =>
+				property.name !== 'connectionMode' &&
+				(legacyConnection || !databaseConnectionFields.includes(property.name)),
+		);
+		properties = properties.map((property) =>
+			databaseConnectionFields.includes(property.name)
+				? { ...property, section: t('databaseConnections.savedNodeSettings') }
+				: property,
+		);
+	}
 	return {
 		properties,
 		parameters,
 		credentialTypes,
 		beforeCredentials: properties.filter((property) => first.includes(property.name)),
+		databaseType,
+		legacyConnection,
 		combined: parameters._fieldEditor === 'combined',
 		combinedConnection: database && parameters.connectionMode === 'combined',
 	};
@@ -661,5 +694,9 @@ export function updateNodeParameter(
 		parameters.fileFormat === 'auto'
 	)
 		parameters.fileFormat = 'xlsx';
-	return { ...node, parameters };
+	const updated = { ...node, parameters };
+	const databaseType = databaseTypeForNode(node.type);
+	return databaseType && parameters.connectionMode === 'credential'
+		? useDatabaseConnection(updated, node.credentials?.[databaseType] ?? '')
+		: updated;
 }

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"deskmation/internal/core"
+	"deskmation/internal/database"
 	"deskmation/internal/execution"
 	"deskmation/internal/lifecycle"
 	"deskmation/internal/model"
@@ -230,6 +231,34 @@ func (a *App) GetCredential(id string) (*model.Credential, error) {
 		return a.storage.GetCredential(id)
 	}
 	return nil, fmt.Errorf("Storage is unavailable")
+}
+
+func (a *App) TestDatabaseConnection(credential *model.Credential) error {
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return database.Test(ctx, credential)
+}
+
+func (a *App) GetNodeDatabaseConnection(current *model.Node) (*model.Credential, error) {
+	if current == nil {
+		return nil, fmt.Errorf("Select a database node to save its connection.")
+	}
+	var saved *model.Credential
+	kind := database.CredentialType(current.Type)
+	mode, _ := current.Parameters["connectionMode"].(string)
+	if id := current.Credentials[kind]; id != "" && mode != "url" && mode != "fields" {
+		if a.storage == nil {
+			return nil, fmt.Errorf("Connection storage is unavailable. Restart Deskmation.")
+		}
+		var err error
+		saved, err = a.storage.GetCredential(id)
+		if err != nil {
+			return nil, fmt.Errorf("The saved connection is unavailable. Select an existing connection.")
+		}
+	}
+	return database.FromNode(current, saved)
 }
 
 // SaveCredential lưu hoặc cập nhật credential

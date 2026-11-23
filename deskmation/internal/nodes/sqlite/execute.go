@@ -20,9 +20,20 @@ func (n *SQLiteNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 	}
 
 	rawDBPath, _ := node.Parameters["databasePath"].(string)
-	dbPath, err := expr.EvaluateString(rawDBPath, currentItem, inputItems, execCtx)
-	if err != nil {
-		dbPath = rawDBPath
+	mode, _ := node.Parameters["connectionMode"].(string)
+	dbPath := rawDBPath
+	var err error
+	if mode == "credential" || dbPath == "" && node.Credentials["sqliteConnection"] != "" {
+		if execCtx == nil {
+			return nil, fmt.Errorf("A SQLite connection is required. Select a saved connection.")
+		}
+		values := execCtx.GetCredential(node.Credentials["sqliteConnection"])
+		dbPath, _ = values["databasePath"].(string)
+	} else {
+		dbPath, err = expr.EvaluateString(rawDBPath, currentItem, inputItems, execCtx)
+		if err != nil {
+			dbPath = rawDBPath
+		}
 	}
 	dbPath = strings.TrimSpace(dbPath)
 	if dbPath == "" {
@@ -37,4 +48,3 @@ func (n *SQLiteNode) Execute(ctx context.Context, execCtx *model.ExecutionContex
 
 	return sqlutil.Run(ctx, execCtx, node, inputItems, db)
 }
-

@@ -28,3 +28,11 @@ var Properties = []model.PropertyDefinition{
 }
 
 func init() { Properties = sqlutil.Properties(Properties) }
+
+func init() {
+	for i := range Properties {
+		if Properties[i].Name == "databasePath" {
+			Properties[i].DisplayOptions = &model.DisplayOptions{Hide: map[string][]interface{}{"connectionMode": {"credential"}}}
+		}
+	}
+}

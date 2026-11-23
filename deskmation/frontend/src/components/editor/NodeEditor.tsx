@@ -223,6 +223,13 @@ export function NodeEditor({
 		const errors = previous
 			? []
 			: validateParameters(configuration.properties, configuration.parameters);
+		if (
+			!previous &&
+			configuration.databaseType &&
+			!configuration.legacyConnection &&
+			!node.credentials?.[configuration.databaseType]
+		)
+			errors.unshift(t('databaseConnections.select'));
 		setShowErrors(!previous);
 		setValidationAttempt((attempt) => attempt + 1);
 		if (!node.name.trim()) errors.push(t('nodeEditor.nodeNameRequired'));

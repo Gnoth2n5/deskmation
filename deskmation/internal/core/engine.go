@@ -623,7 +623,7 @@ func (e *Engine) executeNode(ctx context.Context, execCtx *model.ExecutionContex
 		if credID == "" {
 			continue
 		}
-		if current.Type == "deskmation.mysql" || current.Type == "deskmation.postgres" {
+		if current.Type == "deskmation.mysql" || current.Type == "deskmation.postgres" || current.Type == "deskmation.sqlite" {
 			if mode, _ := current.Parameters["connectionMode"].(string); mode != "" && mode != "credential" {
 				continue
 			}

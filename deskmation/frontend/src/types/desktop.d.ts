@@ -7,6 +7,7 @@ import type {
 	ExecutionSummary,
 	Item,
 	NodeDescriptor,
+	WorkflowNode,
 	Workflow,
 	DataTable,
 	DataRow,
@@ -38,6 +39,8 @@ declare global {
 					ListCredentials(): Promise<CredentialSummary[]>;
 					GetCredential(id: string): Promise<Credential>;
 					SaveCredential(credential: Credential): Promise<void>;
+					TestDatabaseConnection?(credential: Credential): Promise<void>;
+					GetNodeDatabaseConnection?(node: WorkflowNode): Promise<Credential>;
 					DeleteCredential(id: string): Promise<void>;
 					GetDefaultWorkflow(): Promise<Workflow>;
 					ListWorkflows(): Promise<Workflow[]>;

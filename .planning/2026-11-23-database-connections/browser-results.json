@@ -1,0 +1,9 @@
+{
+  "tests": 2,
+  "profiles": 4,
+  "errors": [],
+  "converted": {
+    "query": "SELECT 1",
+    "connectionMode": "credential"
+  }
+}

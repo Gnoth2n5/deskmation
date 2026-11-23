@@ -59,7 +59,11 @@ Database service checks use `DESKMATION_POSTGRES_URL` and `DESKMATION_MYSQL_DSN`
 
 ## Workflow behavior
 
-Node forms show fields for the selected operation. Expand the optional sections to change additional settings. Sections with custom saved values open automatically. Body, upload, database connection, and field editor choices keep their inactive saved values. Old combined configurations keep their original execution order until you select a different mode. Merge keeps connected inputs when a mode change would remove them. Disconnect those inputs before you change the mode. Select XLSX or CSV when you write binary spreadsheet data.
+Open Database connections from the dashboard or Settings. Create a PostgreSQL, MySQL, or SQLite connection. Enter its details and use Test connection to check them. Save the connection and select it in a database node. The local credential vault encrypts its data. Existing PostgreSQL and MySQL credentials appear on this page.
+
+Database nodes keep their older inline settings until you select a shared connection. Use Save as database connection to convert a node. The form shows the effective connection before saving. Conversion keeps the connection data in the vault and removes the inline fields from the node. Replace workflow expressions with fixed values before conversion. SQLite connection tests open existing files in read-only mode. They do not create a database file.
+
+Node forms show fields for the selected operation. Expand the optional sections to change additional settings. Sections with custom saved values open automatically. Body, upload, and field editor choices keep their inactive saved values. Old combined configurations keep their original execution order until you select a different mode. Merge keeps connected inputs when a mode change would remove them. Disconnect those inputs before you change the mode. Select XLSX or CSV when you write binary spreadsheet data.
 
 The engine runs directed acyclic graphs. A shared child waits for its active parents. Disabled action nodes forward input. Disabled triggers stay inactive. Cycles produce an error.
 

@@ -9,8 +9,6 @@ import {
 	Database,
 	Radio,
 	Check,
-	ShieldCheck,
-	ExternalLink,
 	Laptop,
 } from 'lucide-react';
 import { Workflow } from '../../types/workflow';
@@ -18,9 +16,10 @@ import { DataTables } from '../DataTables';
 
 interface SettingsTabProps {
 	workflows: Workflow[];
+	onDatabaseConnections?: () => void;
 }
 
-export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
+export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows, onDatabaseConnections }) => {
 	const [cleanupMessage, setCleanupMessage] = useState('');
 	const [autoStart, setAutoStart] = useState<boolean>(false);
 	const [loading, setLoading] = useState<boolean>(false);
@@ -123,6 +122,17 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ workflows }) => {
 			</div>
 
 			<div className="max-w-3xl space-y-6 my-6">
+				{onDatabaseConnections && (
+					<section className="database-settings-link">
+						<div>
+							<h2>{t('databaseConnections.title')}</h2>
+							<p className="form-help">{t('databaseConnections.description')}</p>
+						</div>
+						<Button size="sm" variant="secondary" onClick={onDatabaseConnections}>
+							{t('databaseConnections.settings')}
+						</Button>
+					</section>
+				)}
 				{/* Card: Autostart & Lifecycle */}
 				<div className="bg-slate-900/40 border border-slate-800/80 rounded-xl p-5">
 					<div className="flex items-center justify-between">

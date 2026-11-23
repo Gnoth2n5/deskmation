@@ -13,13 +13,13 @@ type SQLiteNode struct{}
 
 func (n *SQLiteNode) Descriptor() node.NodeDescriptor {
 	return node.NodeDescriptor{
-		Type:        "deskmation.sqlite",
-		Name:        "SQLite",
-		Category:    "action",
-		Description: "Query a local SQLite database",
-		Icon:        "Database",
-		Outputs:     []string{"main"},
-		Properties:  Properties,
+		Type:                 "deskmation.sqlite",
+		Name:                 "SQLite",
+		Category:             "action",
+		Description:          "Query a local SQLite database",
+		Icon:                 "Database",
+		Outputs:              []string{"main"},
+		SupportedCredentials: []string{"sqliteConnection"},
+		Properties:           Properties,
 	}
 }
-

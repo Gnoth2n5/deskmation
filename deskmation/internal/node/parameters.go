@@ -76,7 +76,7 @@ func PrepareParameters(properties []model.PropertyDefinition, saved map[string]i
 		credentialField := false
 		if hasCredential {
 			switch property.Name {
-			case "host", "port", "database", "user", "password", "botToken", "webhookUrl":
+			case "host", "port", "database", "databasePath", "user", "password", "botToken", "webhookUrl":
 				credentialField = true
 			}
 		}

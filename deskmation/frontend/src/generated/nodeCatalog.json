@@ -4499,7 +4499,9 @@
     "outputs": [
       "main"
     ],
-    "supportedCredentials": null,
+    "supportedCredentials": [
+      "sqliteConnection"
+    ],
     "properties": [
       {
         "name": "operation",
@@ -4540,7 +4542,14 @@
         "default": "",
         "placeholder": "/path/to/database.db",
         "description": "Path to the local SQLite database",
-        "required": true
+        "required": true,
+        "displayOptions": {
+          "hide": {
+            "connectionMode": [
+              "credential"
+            ]
+          }
+        }
       },
       {
         "name": "query",
