@@ -80,3 +80,15 @@ var Properties = []model.PropertyDefinition{
 }
 
 func init() { Properties = sqlutil.Properties(Properties) }
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "connectionString":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"connectionMode": {nil, "", "url"}}}
+		case "host", "port", "database", "user", "password", "sslMode", "tlsMode":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"connectionMode": {nil, "", "fields"}}}
+		}
+	}
+}

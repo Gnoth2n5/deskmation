@@ -6,6 +6,162 @@
 	gap: calc(var(--spacing) * 2);
 	grid-column: 1 / -1;
 }
+.parameter-input {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--editor-small-space);
+	min-width: 0;
+}
+.parameter-input > .expression-switch {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: calc(var(--editor-small-space) / 2);
+	transform: translateY(-50%);
+	gap: 0;
+	border: thin solid var(--editor-control-border);
+	border-radius: var(--radius-sm);
+	background: var(--editor-background);
+}
+.form-field:has(> .parameter-input),
+.key-value-fields > .form-field {
+	gap: calc(var(--editor-small-space) * 2);
+}
+.expression-switch .mode-option {
+	height: calc(var(--editor-small-space) * 3);
+	padding-inline: var(--editor-small-space);
+	border: 0;
+	border-radius: 0;
+}
+.expression-switch .mode-option:first-child {
+	border-start-start-radius: var(--radius-sm);
+	border-end-start-radius: var(--radius-sm);
+}
+.expression-switch .mode-option:last-child {
+	border-start-end-radius: var(--radius-sm);
+	border-end-end-radius: var(--radius-sm);
+}
+.expression-switch [aria-checked="true"] {
+	background: var(--editor-surface);
+	color: var(--editor-text);
+}
+.parameter-input .form-input {
+	padding-block-start: calc(var(--editor-small-space) * 2);
+}
+.parameter-input .expression-preview,
+.parameter-input .expression-completions {
+	margin: var(--editor-small-space);
+}
+.parameter-input > input[type="checkbox"] {
+	width: var(--editor-space);
+	height: var(--editor-space);
+	accent-color: var(--editor-accent);
+	color-scheme: dark;
+	margin: var(--editor-small-space);
+}
+.form-error {
+	color: var(--color-rose-300);
+	font-size: var(--text-xs);
+}
+.form-section {
+	border: thin solid var(--editor-border);
+	border-radius: var(--editor-radius);
+	padding: var(--editor-small-space);
+}
+.form-section > summary {
+	cursor: pointer;
+	font-size: var(--text-sm);
+	padding: var(--editor-small-space);
+}
+.form-section[open] > summary {
+	margin-bottom: var(--editor-small-space);
+}
+.form-section > .form-section {
+	margin-top: var(--editor-space);
+}
+.key-value-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: var(--editor-small-space);
+}
+.key-value-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--editor-space) * 10)), 1fr));
+	gap: var(--editor-small-space);
+	min-width: 0;
+}
+.key-value-row .form-field {
+	min-width: 0;
+}
+.key-value-fields > .form-field > .form-input {
+	padding-block-start: calc(var(--editor-small-space) * 2);
+}
+.key-value-row > button {
+	margin-block-start: calc(var(--editor-space) * 2 + var(--editor-small-space) / 2);
+}
+.schema-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--editor-small-space);
+	padding-block: var(--editor-small-space);
+	border-bottom: thin solid var(--editor-border);
+	font-size: var(--text-xs);
+}
+.schema-path {
+	text-align: start;
+	font-family: var(--font-mono);
+	color: var(--editor-accent);
+	overflow-wrap: anywhere;
+	cursor: grab;
+}
+.schema-path:focus-visible {
+	outline: thin solid var(--editor-accent);
+}
+code.schema-path {
+	color: var(--editor-text);
+	cursor: text;
+}
+.schema-field > span {
+	color: var(--editor-muted);
+	overflow-wrap: anywhere;
+}
+.code-editor {
+	min-width: 0;
+	border: thin solid var(--editor-border);
+	border-radius: var(--editor-radius);
+	background: var(--editor-background);
+	overflow: hidden;
+}
+.code-editor-toolbar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: var(--editor-small-space);
+	font-size: var(--text-xs);
+	border-bottom: thin solid var(--editor-border);
+}
+.code-editor-host {
+	height: calc(var(--editor-space) * 18);
+	min-height: 0;
+}
+.code-editor-host .cm-editor {
+	height: 100%;
+}
+.code-editor-host .cm-scroller {
+	font-size: var(--text-sm);
+}
+.code-editor.is-expanded {
+	position: fixed;
+	inset: var(--editor-space);
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+}
+.code-editor.is-expanded .code-editor-host {
+	flex: 1;
+	height: auto;
+}
 .expression-field {
 	flex-direction: column;
 	min-width: 0;
@@ -119,6 +275,7 @@ body,
 	--editor-small-space: calc(var(--spacing) * 2);
 	--editor-divider: calc(var(--spacing) * 2);
 	--editor-border: var(--color-slate-700);
+	--editor-control-border: var(--color-slate-500);
 	--editor-surface: var(--color-slate-900);
 	--editor-background: var(--color-slate-950);
 	--editor-text: var(--color-slate-100);
@@ -142,6 +299,14 @@ body,
 }
 .dynamic-form {
 	gap: var(--editor-space);
+}
+.dynamic-form.form-inline-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--node-label-width)), 1fr));
+	align-items: start;
+}
+.form-inline-row > .form-field {
+	min-width: 0;
 }
 .form-field > label {
 	font-size: var(--text-xs);
@@ -180,16 +345,23 @@ body,
 .form-input {
 	width: 100%;
 	min-width: 0;
-	border: 1px solid var(--editor-border);
+	border: thin solid var(--editor-control-border);
 	border-radius: var(--editor-radius);
-	background: var(--editor-background);
+	background: var(--editor-surface);
 	color: var(--editor-text);
 	padding: var(--editor-small-space);
 	font-size: var(--text-xs);
 }
+.form-input:focus {
+	border-color: var(--editor-accent);
+}
 .form-input:focus-visible {
-	outline: 2px solid var(--editor-accent);
-	outline-offset: 2px;
+	outline: calc(var(--spacing) / 2) solid var(--editor-accent);
+	outline-offset: calc(var(--spacing) / 2);
+}
+[aria-invalid="true"],
+.form-input[aria-invalid="true"] {
+	border-color: var(--color-rose-400);
 }
 .form-help,
 .form-empty {
@@ -575,3 +747,63 @@ body,
 .compact-node .react-flow__handle:hover::after {
 	outline: 2px solid currentColor;
 }
+
+.data-tables {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 5);
+	margin-block: calc(var(--spacing) * 4);
+	border: thin solid var(--color-slate-700);
+	border-radius: var(--radius-lg);
+}
+.data-tables label {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--spacing) * 2);
+}
+.data-tables table {
+	width: 100%;
+}
+.data-tables td {
+	padding: calc(var(--spacing) * 2);
+	vertical-align: top;
+}
+.data-tables pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-size: var(--text-xs);
+}
+
+.database-connections-page {
+ display: flex;
+ flex-direction: column;
+ gap: var(--editor-space);
+ padding: calc(var(--editor-space) * 2);
+ overflow: auto;
+ height: 100%;
+}
+.database-connections-header,
+.database-connection-card,
+.database-settings-link {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ flex-wrap: wrap;
+ gap: var(--editor-space);
+}
+.database-connections-header h1 { display: flex; align-items: center; gap: var(--editor-small-space); font-size: var(--text-2xl); }
+.database-connection-list { display: flex; flex-direction: column; gap: var(--editor-space); }
+.database-connection-card,
+.database-settings-link { padding: var(--editor-space); border: thin solid var(--editor-border); border-radius: var(--editor-radius); background: var(--editor-surface); }
+.database-connection-actions { display: flex; flex-wrap: wrap; gap: var(--editor-small-space); }
+.database-connections-empty { display: flex; flex-direction: column; align-items: center; gap: var(--editor-space); padding: calc(var(--editor-space) * 3); }
+.database-driver-picker { display: flex; flex-direction: column; gap: var(--editor-space); }
+.database-driver-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--node-label-width)), 1fr)); gap: var(--editor-space); }
+.database-driver-card { flex-direction: column; height: auto; padding: calc(var(--editor-space) * 2); gap: var(--editor-space); }
+.database-url-option { display: flex; align-items: center; gap: var(--editor-small-space); }
+.database-connection-dialog .form-input { padding: var(--editor-small-space); }
+.database-settings-link h2, .database-connection-card h2 { font-size: var(--text-base); }
+
+.database-dialog-actions { padding: var(--editor-space); border-top: thin solid var(--editor-border); background: var(--editor-surface); }
+.database-dialog-actions .database-actions > button:first-child { margin-inline-end: auto; }

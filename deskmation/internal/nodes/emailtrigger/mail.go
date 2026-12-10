@@ -124,6 +124,9 @@ func ParseMessage(ctx context.Context, raw []byte) (item model.Item, err error) 
 			if parseErr != nil {
 				return item, parseErr
 			}
+			if err := model.TrackBinaryFile(file.Name()); err != nil {
+				return item, err
+			}
 			item.Binary[fmt.Sprintf("attachment_%d", attachment)] = model.BinaryData{FileName: name, FilePath: file.Name(), FileSize: count, MimeType: contentType, Temporary: true}
 			attachment++
 		}

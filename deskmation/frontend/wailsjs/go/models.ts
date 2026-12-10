@@ -307,6 +307,90 @@ export namespace model {
 		    return a;
 		}
 	}
+	export class DataColumn {
+	    name: string;
+	    type: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DataColumn(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.type = source["type"];
+	    }
+	}
+	export class DataRow {
+	    id: string;
+	    values: Record<string, any>;
+	
+	    static createFrom(source: any = {}) {
+	        return new DataRow(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.values = source["values"];
+	    }
+	}
+	export class DataTable {
+	    id: string;
+	    name: string;
+	    columns: DataColumn[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DataTable(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.columns = this.convertValues(source["columns"], DataColumn);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class DataTableRequest {
+	    tableId: string;
+	    operation: string;
+	    rowId: string;
+	    values: Record<string, any>;
+	    filter: Record<string, any>;
+	    limit: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DataTableRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.tableId = source["tableId"];
+	        this.operation = source["operation"];
+	        this.rowId = source["rowId"];
+	        this.values = source["values"];
+	        this.filter = source["filter"];
+	        this.limit = source["limit"];
+	    }
+	}
 	
 	export class FormField {
 	    name: string;
@@ -520,6 +604,8 @@ export namespace model {
 		}
 	}
 	export class LoopCheckpoint {
+	    position: number;
+	    dynamic?: boolean;
 	    record: NodeExecutionResult;
 	    input: Item[];
 	    output: Item[];
@@ -534,6 +620,8 @@ export namespace model {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.position = source["position"];
+	        this.dynamic = source["dynamic"];
 	        this.record = this.convertValues(source["record"], NodeExecutionResult);
 	        this.input = this.convertValues(source["input"], Item);
 	        this.output = this.convertValues(source["output"], Item);
@@ -744,6 +832,8 @@ export namespace model {
 	    }
 	}
 	export class ExecutionResult {
+	    staticData?: Record<string, any>;
+	    staticVersion?: number;
 	    nodeId?: string;
 	    previousOnly?: boolean;
 	    triggerCursor?: IMAPCursor;
@@ -772,6 +862,8 @@ export namespace model {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.staticData = source["staticData"];
+	        this.staticVersion = source["staticVersion"];
 	        this.nodeId = source["nodeId"];
 	        this.previousOnly = source["previousOnly"];
 	        this.triggerCursor = this.convertValues(source["triggerCursor"], IMAPCursor);

@@ -149,6 +149,27 @@ func (n *ItemListsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 		compareField = strings.TrimSpace(compareField)
 
 		seen := make(map[string]bool)
+		if persistent, _ := node.Parameters["acrossRuns"].(bool); persistent {
+			if execCtx == nil {
+				return nil, fmt.Errorf("Workflow state is unavailable")
+			}
+			key := "dedupe:" + node.ID
+			stored, ok := execCtx.StaticData[key].(map[string]interface{})
+			if !ok {
+				stored = map[string]interface{}{}
+				execCtx.StaticData[key] = stored
+			}
+			for key, value := range stored {
+				if value == true {
+					seen[key] = true
+				}
+			}
+			defer func() {
+				for key := range seen {
+					stored[key] = true
+				}
+			}()
+		}
 		var outputItems []model.Item
 
 		for _, item := range inputItems {

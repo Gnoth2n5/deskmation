@@ -3,6 +3,14 @@ import type { ReactNode } from 'react';
 import type { ExpressionPreviewRequest, PropertyDefinition } from '../types/workflow';
 import { t } from '../i18n';
 import { Button } from './ui/Button';
+import { FIELD_DRAG_TYPE, getDataFields } from '../editor/dataFields';
+
+export interface MappingTarget {
+	id: string;
+	label: string;
+	insert: (path: string) => void;
+}
+export const MappingContext = createContext<(target: MappingTarget) => void>(() => {});
 
 export const ExpressionContext = createContext<
 	Omit<ExpressionPreviewRequest, 'expression' | 'itemIndex'> | undefined
@@ -14,54 +22,115 @@ export function ParameterField({
 	id,
 	onChange,
 	children,
+	'aria-invalid': invalid,
+	'aria-describedby': describedBy,
 }: {
 	property: PropertyDefinition;
 	value: unknown;
 	id: string;
 	onChange: (value: unknown) => void;
 	children: ReactNode;
+	'aria-invalid'?: boolean;
+	'aria-describedby'?: string;
 }) {
 	const context = useContext(ExpressionContext);
+	const activate = useContext(MappingContext);
+	const change = useRef(onChange);
+	change.current = onChange;
 	const fixed = useRef(value);
 	const expression = typeof value === 'string' && value.includes('{{');
 	const eligible =
 		context &&
-		!['collection', 'fixedCollection', 'password', 'hidden'].includes(property.type) &&
+		!property.noExpression &&
+		!['collection', 'fixedCollection', 'password', 'hidden', 'notice'].includes(property.type) &&
 		property.name !== 'jsCode';
+	const selectMode = (nextExpression: boolean, focusEditor: boolean) => {
+		if (nextExpression !== expression) {
+			if (nextExpression) {
+				fixed.current = value;
+				onChange(`{{ ${JSON.stringify(value ?? property.default ?? '')} }}`);
+			} else {
+				onChange(fixed.current === value ? (property.default ?? '') : fixed.current);
+			}
+		}
+		if (focusEditor) requestAnimationFrame(() => document.getElementById(id)?.focus());
+	};
 	if (!eligible) return children;
 	return (
-		<>
+		<div
+			className="parameter-input"
+			onFocusCapture={() =>
+				activate({
+					id,
+					label: property.displayName,
+					insert: (path) => change.current(`{{ ${path} }}`),
+				})
+			}
+			onDragOver={(event) => {
+				if (event.dataTransfer.types.includes(FIELD_DRAG_TYPE)) event.preventDefault();
+			}}
+			onDrop={(event) => {
+				const path = event.dataTransfer.getData(FIELD_DRAG_TYPE);
+				if (!path) return;
+				event.preventDefault();
+				onChange(`{{ ${path} }}`);
+			}}
+		>
 			<div
 				className="expression-switch"
-				role="group"
+				role="radiogroup"
 				aria-label={t('expression.valueMode', { field: property.displayName })}
+				onKeyDown={(event) => {
+					if (
+						!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)
+					)
+						return;
+					event.preventDefault();
+					const group = event.currentTarget;
+					selectMode(
+						event.key === 'Home' ? false : event.key === 'End' ? true : !expression,
+						false,
+					);
+					requestAnimationFrame(() =>
+						group.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus(),
+					);
+				}}
 			>
 				<Button
 					size="sm"
 					variant="ghost"
-					aria-pressed={!expression}
-					onClick={() => {
-						if (expression)
-							onChange(fixed.current === value ? (property.default ?? '') : fixed.current);
-					}}
+					className="mode-option"
+					role="radio"
+					aria-checked={!expression}
+					tabIndex={expression ? -1 : 0}
+					onClick={(event) => selectMode(false, event.detail > 0)}
 				>
 					{t('expression.fixed')}
 				</Button>
 				<Button
 					size="sm"
 					variant="ghost"
-					aria-pressed={expression}
-					onClick={() => {
-						if (expression) return;
-						fixed.current = value;
-						onChange(`{{ ${JSON.stringify(value ?? property.default ?? '')} }}`);
-					}}
+					className="mode-option"
+					role="radio"
+					aria-checked={expression}
+					tabIndex={expression ? 0 : -1}
+					onClick={(event) => selectMode(true, event.detail > 0)}
 				>
 					{t('expression.expression')}
 				</Button>
 			</div>
-			{expression ? <ExpressionField id={id} value={value} onChange={onChange} /> : children}
-		</>
+			{expression ? (
+				<ExpressionField
+					id={id}
+					value={value}
+					onChange={onChange}
+					aria-invalid={invalid}
+					aria-describedby={describedBy}
+				/>
+			) : (
+				children
+			)}
+		</div>
 	);
 }
 
@@ -69,7 +138,15 @@ function ExpressionField({
 	id,
 	value,
 	onChange,
-}: { id: string; value: string; onChange: (value: string) => void }) {
+	'aria-invalid': invalid,
+	'aria-describedby': describedBy,
+}: {
+	id: string;
+	value: string;
+	onChange: (value: string) => void;
+	'aria-invalid'?: boolean;
+	'aria-describedby'?: string;
+}) {
 	const context = useContext(ExpressionContext);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const listId = useId();
@@ -85,7 +162,7 @@ function ExpressionField({
 		[context?.items.length],
 	);
 	const suggestions = useMemo(() => {
-		const keys = Object.keys(context?.items[itemIndex]?.json ?? {}).slice(0, 100);
+		const fields = getDataFields(context?.items[itemIndex]?.json ?? {});
 		return [
 			'$json',
 			'$input.item.json',
@@ -102,8 +179,7 @@ function ExpressionField({
 			'$vars',
 			'$now.toISO()',
 			'$today.toISO()',
-			...keys.map((key) => `$json[${JSON.stringify(key)}]`),
-			...keys.filter((key) => /^[A-Za-z_$][\w$]*$/.test(key)).map((key) => `$json.${key}`),
+			...fields.map((field) => field.path),
 			...(context?.workflow.nodes ?? []).flatMap((node) => [
 				`$(${JSON.stringify(node.name || node.id)}).item.json`,
 				`$(${JSON.stringify(node.name || node.id)}).first().json`,
@@ -111,6 +187,10 @@ function ExpressionField({
 			]),
 		].filter((candidate) => candidate.startsWith(prefix));
 	}, [context, itemIndex, prefix]);
+	useEffect(() => {
+		if (completion)
+			document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+	}, [active, completion, listId, suggestions]);
 	useEffect(() => {
 		let cancelled = false;
 		setPreview({ pending: true });
@@ -159,6 +239,8 @@ function ExpressionField({
 		<div className="expression-field">
 			<textarea
 				id={id}
+				aria-invalid={invalid}
+				aria-describedby={describedBy}
 				ref={input}
 				className="form-input"
 				value={value}
@@ -210,7 +292,7 @@ function ExpressionField({
 			/>
 			<Button
 				size="sm"
-				variant="ghost"
+				variant="secondary"
 				onClick={() => {
 					setPrefix('');
 					setCompletion(!completion);

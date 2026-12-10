@@ -1,0 +1,1531 @@
+{
+  "defaults": [
+    {
+      "type": "deskmation.code",
+      "name": "Code (JavaScript)",
+      "count": 2,
+      "activeFields": [
+        "mode",
+        "jsCode"
+      ],
+      "expandedFields": [
+        "mode",
+        "jsCode"
+      ],
+      "labels": [
+        "Mode",
+        "JavaScript Code *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.compression",
+      "name": "Compression",
+      "count": 5,
+      "activeFields": [
+        "operation",
+        "sourceMode",
+        "sourcePath",
+        "destinationPath"
+      ],
+      "expandedFields": [
+        "operation",
+        "sourceMode",
+        "sourcePath",
+        "destinationPath"
+      ],
+      "labels": [
+        "Operation *",
+        "Input source",
+        "Source Path *",
+        "Destination Path *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.crypto",
+      "name": "Crypto",
+      "count": 9,
+      "activeFields": [
+        "action",
+        "binaryData",
+        "value",
+        "algorithm",
+        "encoding",
+        "outputField",
+        "keepInput"
+      ],
+      "expandedFields": [
+        "action",
+        "binaryData",
+        "value",
+        "algorithm"
+      ],
+      "labels": [
+        "Action *",
+        "Hash binary data",
+        "Value *",
+        "Algorithm",
+        "Output Encoding",
+        "Result field",
+        "Keep input fields"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.dataTable",
+      "name": "Data Table",
+      "count": 6,
+      "activeFields": [
+        "operation",
+        "tableId",
+        "rowId",
+        "filter",
+        "limit"
+      ],
+      "expandedFields": [
+        "operation",
+        "tableId"
+      ],
+      "labels": [
+        "Operation",
+        "Data table *",
+        "Row ID",
+        "Filter",
+        "Row limit"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.dateTime",
+      "name": "Date & Time",
+      "count": 13,
+      "activeFields": [
+        "action",
+        "date",
+        "format",
+        "inputFormat",
+        "timezone",
+        "outputField"
+      ],
+      "expandedFields": [
+        "action",
+        "date",
+        "format"
+      ],
+      "labels": [
+        "Action *",
+        "Date",
+        "Output Format",
+        "Input format",
+        "Timezone",
+        "Output Field Name"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.desktopNotification",
+      "name": "Desktop Notification",
+      "count": 3,
+      "activeFields": [
+        "title",
+        "message",
+        "sound"
+      ],
+      "expandedFields": [
+        "title",
+        "message",
+        "sound"
+      ],
+      "labels": [
+        "Notification Title *",
+        "Message *",
+        "Play Sound"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.discord",
+      "name": "Discord",
+      "count": 10,
+      "activeFields": [
+        "content",
+        "username",
+        "avatarUrl",
+        "tts",
+        "embeds",
+        "allowedMentions",
+        "sendBinary",
+        "webhookUrl",
+        "retryOnRateLimit"
+      ],
+      "expandedFields": [
+        "content"
+      ],
+      "labels": [
+        "Message Content",
+        "Bot Username (Optional)",
+        "Avatar URL (Optional)",
+        "Text to Speech (TTS)",
+        "Embeds",
+        "Allowed mentions",
+        "Send binary file",
+        "Webhook URL *",
+        "Retry rate limits"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.emailSend",
+      "name": "Email Send",
+      "count": 18,
+      "activeFields": [
+        "to",
+        "subject",
+        "bodyType",
+        "body",
+        "host",
+        "port",
+        "user",
+        "password",
+        "tlsMode",
+        "from",
+        "replyTo",
+        "cc",
+        "bcc",
+        "attachments"
+      ],
+      "expandedFields": [
+        "to",
+        "subject",
+        "bodyType",
+        "body"
+      ],
+      "labels": [
+        "To *",
+        "Subject *",
+        "Body Format",
+        "Message Body *",
+        "SMTP Host *",
+        "Port",
+        "User / Email",
+        "Password",
+        "TLS mode",
+        "From Email",
+        "Reply to",
+        "CC (Optional)",
+        "BCC",
+        "Attachments"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 1048
+    },
+    {
+      "type": "deskmation.emailTrigger",
+      "name": "Email Trigger (IMAP)",
+      "count": 3,
+      "activeFields": [
+        "mailbox",
+        "pollInterval",
+        "markAsRead"
+      ],
+      "expandedFields": [
+        "mailbox",
+        "pollInterval",
+        "markAsRead"
+      ],
+      "labels": [
+        "Mailbox *",
+        "Poll interval (seconds)",
+        "Mark as read after success"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.errorTrigger",
+      "name": "Error Trigger",
+      "count": 0,
+      "activeFields": [],
+      "expandedFields": [],
+      "labels": [],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.executeCommand",
+      "name": "Execute Command",
+      "count": 5,
+      "activeFields": [
+        "command",
+        "shell",
+        "cwd",
+        "timeout",
+        "continueOnError"
+      ],
+      "expandedFields": [
+        "command"
+      ],
+      "labels": [
+        "Command *",
+        "Shell",
+        "Working Directory",
+        "Timeout (Seconds)",
+        "Allow a non-zero exit code"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.executeWorkflow",
+      "name": "Execute Workflow",
+      "count": 1,
+      "activeFields": [
+        "workflowId"
+      ],
+      "expandedFields": [
+        "workflowId"
+      ],
+      "labels": [
+        "Workflow ID *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.extractPdf",
+      "name": "Extract PDF",
+      "count": 5,
+      "activeFields": [
+        "sourceMode",
+        "binaryProperty",
+        "startPage",
+        "endPage"
+      ],
+      "expandedFields": [
+        "sourceMode",
+        "binaryProperty"
+      ],
+      "labels": [
+        "Source",
+        "Input binary field",
+        "First page",
+        "Last page"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.fileSystem",
+      "name": "File System",
+      "count": 6,
+      "activeFields": [
+        "operation",
+        "filePath",
+        "executeMode"
+      ],
+      "expandedFields": [
+        "operation",
+        "filePath"
+      ],
+      "labels": [
+        "Operation *",
+        "File / Folder Path *",
+        "Execution mode"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.filter",
+      "name": "Filter",
+      "count": 2,
+      "activeFields": [
+        "combinator",
+        "conditions"
+      ],
+      "expandedFields": [
+        "combinator",
+        "conditions"
+      ],
+      "labels": [
+        "Combine Conditions",
+        "Conditions"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.formTrigger",
+      "name": "Form Trigger",
+      "count": 3,
+      "activeFields": [
+        "path",
+        "formTitle",
+        "formFields"
+      ],
+      "expandedFields": [
+        "path",
+        "formTitle",
+        "formFields"
+      ],
+      "labels": [
+        "Form path *",
+        "Form title",
+        "Form fields"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.htmlExtract",
+      "name": "HTML Extract",
+      "count": 7,
+      "activeFields": [
+        "sourceMode",
+        "source",
+        "extractionValues",
+        "trimValues",
+        "missingMatch"
+      ],
+      "expandedFields": [
+        "sourceMode",
+        "source",
+        "extractionValues"
+      ],
+      "labels": [
+        "Input source",
+        "Source HTML *",
+        "Extraction rules",
+        "Trim whitespace",
+        "When no elements match"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.httpRequest",
+      "name": "HTTP Request",
+      "count": 34,
+      "activeFields": [
+        "method",
+        "url",
+        "queryParameters",
+        "headerParameters",
+        "headers",
+        "responseFormat",
+        "itemsPath",
+        "errorOnStatus",
+        "retryOnFail",
+        "paginate",
+        "executeMode",
+        "timeoutMs"
+      ],
+      "expandedFields": [
+        "method",
+        "url"
+      ],
+      "labels": [
+        "Method *",
+        "URL *",
+        "Query parameters",
+        "Headers",
+        "Headers (JSON)",
+        "Response Format",
+        "Response item field",
+        "Fail on HTTP error status",
+        "Retry on Failure",
+        "Auto-Pagination",
+        "Execution Mode",
+        "Timeout (ms)"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 934
+    },
+    {
+      "type": "deskmation.if",
+      "name": "If Condition",
+      "count": 2,
+      "activeFields": [
+        "combinator",
+        "conditions"
+      ],
+      "expandedFields": [
+        "combinator",
+        "conditions"
+      ],
+      "labels": [
+        "Combine Conditions",
+        "Conditions"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.itemLists",
+      "name": "Item Lists",
+      "count": 15,
+      "activeFields": [
+        "operation",
+        "fieldToSplitOut",
+        "keepOtherFields"
+      ],
+      "expandedFields": [
+        "operation",
+        "fieldToSplitOut"
+      ],
+      "labels": [
+        "Operation *",
+        "Field to Split Out",
+        "Keep other fields when splitting"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.localFileTrigger",
+      "name": "Local File Trigger",
+      "count": 7,
+      "activeFields": [
+        "folderPath",
+        "events",
+        "fileFilter",
+        "ignorePatterns",
+        "recursive",
+        "debounceMs"
+      ],
+      "expandedFields": [
+        "folderPath",
+        "events"
+      ],
+      "labels": [
+        "Folder Path *",
+        "Events to Watch",
+        "File Filter (Glob Pattern)",
+        "Ignore patterns",
+        "Watch subfolders",
+        "Debounce (ms)"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.loop",
+      "name": "Loop Over Items",
+      "count": 3,
+      "activeFields": [
+        "batchSize",
+        "maxIterations",
+        "reset"
+      ],
+      "expandedFields": [
+        "batchSize"
+      ],
+      "labels": [
+        "Batch size",
+        "Maximum iterations",
+        "Reset with returned items"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.manualTrigger",
+      "name": "Manual Trigger",
+      "count": 0,
+      "activeFields": [],
+      "expandedFields": [],
+      "labels": [],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.merge",
+      "name": "Merge",
+      "count": 7,
+      "activeFields": [
+        "mode",
+        "inputCount"
+      ],
+      "expandedFields": [
+        "mode",
+        "inputCount"
+      ],
+      "labels": [
+        "Mode",
+        "Number of inputs"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.mysql",
+      "name": "MySQL",
+      "count": 18,
+      "activeFields": [
+        "connectionMode",
+        "operation",
+        "query",
+        "host",
+        "port",
+        "database",
+        "user",
+        "password",
+        "tlsMode",
+        "queryParameters",
+        "queryBatching",
+        "largeNumbersOutput"
+      ],
+      "expandedFields": [
+        "connectionMode",
+        "operation",
+        "query"
+      ],
+      "labels": [
+        "Connection source",
+        "Operation",
+        "SQL Query *",
+        "Host",
+        "Port",
+        "Database",
+        "User",
+        "Password",
+        "TLS mode",
+        "Query parameters",
+        "Query batching",
+        "Large number format"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.postgres",
+      "name": "PostgreSQL",
+      "count": 18,
+      "activeFields": [
+        "connectionMode",
+        "operation",
+        "query",
+        "host",
+        "port",
+        "database",
+        "user",
+        "password",
+        "sslMode",
+        "queryParameters",
+        "queryBatching",
+        "largeNumbersOutput"
+      ],
+      "expandedFields": [
+        "connectionMode",
+        "operation",
+        "query"
+      ],
+      "labels": [
+        "Connection source",
+        "Operation",
+        "SQL Query *",
+        "Host",
+        "Port",
+        "Database",
+        "User",
+        "Password",
+        "SSL Mode",
+        "Query parameters",
+        "Query batching",
+        "Large number format"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.respondToWebhook",
+      "name": "Respond to Webhook",
+      "count": 6,
+      "activeFields": [
+        "responseType",
+        "responseBody",
+        "responseCode",
+        "responseHeaders"
+      ],
+      "expandedFields": [
+        "responseType",
+        "responseBody"
+      ],
+      "labels": [
+        "Response type",
+        "Response body",
+        "Status code",
+        "Response headers"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.scheduleTrigger",
+      "name": "Schedule Trigger",
+      "count": 6,
+      "activeFields": [
+        "rule",
+        "timezone"
+      ],
+      "expandedFields": [
+        "rule"
+      ],
+      "labels": [
+        "Trigger Rule *",
+        "Timezone"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.set",
+      "name": "Set Fields",
+      "count": 6,
+      "activeFields": [
+        "mode",
+        "_fieldEditor",
+        "assignments",
+        "includeFields",
+        "excludeFields"
+      ],
+      "expandedFields": [
+        "mode",
+        "_fieldEditor",
+        "assignments"
+      ],
+      "labels": [
+        "Mode *",
+        "Edit fields with",
+        "Fields",
+        "Keep input fields",
+        "Remove input fields"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.slack",
+      "name": "Slack",
+      "count": 7,
+      "activeFields": [
+        "text",
+        "blocks",
+        "channel",
+        "username",
+        "iconEmoji",
+        "webhookUrl",
+        "retryOnRateLimit"
+      ],
+      "expandedFields": [
+        "text"
+      ],
+      "labels": [
+        "Message Text",
+        "Blocks",
+        "Channel Override (Optional)",
+        "Bot Username (Optional)",
+        "Icon Emoji (Optional)",
+        "Webhook URL *",
+        "Retry rate limits"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.spreadsheet",
+      "name": "Spreadsheet File",
+      "count": 11,
+      "activeFields": [
+        "operation",
+        "sourceMode",
+        "filePath",
+        "fileFormat",
+        "sheetName",
+        "headerRow",
+        "delimiter",
+        "readAsString",
+        "range"
+      ],
+      "expandedFields": [
+        "operation",
+        "sourceMode",
+        "filePath",
+        "fileFormat",
+        "sheetName"
+      ],
+      "labels": [
+        "Operation *",
+        "File source",
+        "File Path *",
+        "Format",
+        "Sheet Name",
+        "Header Row",
+        "CSV delimiter",
+        "Keep cell values as strings",
+        "Excel range"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 799
+    },
+    {
+      "type": "deskmation.sqlite",
+      "name": "SQLite",
+      "count": 12,
+      "activeFields": [
+        "operation",
+        "databasePath",
+        "query",
+        "queryParameters",
+        "queryBatching",
+        "largeNumbersOutput"
+      ],
+      "expandedFields": [
+        "operation",
+        "databasePath",
+        "query"
+      ],
+      "labels": [
+        "Operation",
+        "Database File Path *",
+        "SQL Query *",
+        "Query parameters",
+        "Query batching",
+        "Large number format"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.stopAndError",
+      "name": "Stop and Error",
+      "count": 3,
+      "activeFields": [
+        "errorType",
+        "errorMessage"
+      ],
+      "expandedFields": [
+        "errorType",
+        "errorMessage"
+      ],
+      "labels": [
+        "Error type",
+        "Error Message *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.switch",
+      "name": "Switch",
+      "count": 3,
+      "activeFields": [
+        "rules",
+        "allMatchingOutputs"
+      ],
+      "expandedFields": [
+        "rules"
+      ],
+      "labels": [
+        "Routing rules",
+        "Send to all matching outputs"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.telegram",
+      "name": "Telegram",
+      "count": 10,
+      "activeFields": [
+        "operation",
+        "chatId",
+        "text",
+        "parseMode",
+        "disableNotification",
+        "replyParameters",
+        "replyMarkup",
+        "botToken",
+        "retryOnRateLimit"
+      ],
+      "expandedFields": [
+        "operation",
+        "chatId",
+        "text"
+      ],
+      "labels": [
+        "Operation",
+        "Chat ID *",
+        "Message Text *",
+        "Parse Mode",
+        "Silent Message",
+        "Reply parameters",
+        "Keyboard",
+        "Bot Token",
+        "Retry rate limits"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 815
+    },
+    {
+      "type": "deskmation.wait",
+      "name": "Wait",
+      "count": 6,
+      "activeFields": [
+        "mode",
+        "amount",
+        "unit"
+      ],
+      "expandedFields": [
+        "mode",
+        "amount",
+        "unit"
+      ],
+      "labels": [
+        "Wait for",
+        "Wait Amount *",
+        "Unit"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    {
+      "type": "deskmation.webhookTrigger",
+      "name": "Webhook Trigger",
+      "count": 15,
+      "activeFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode",
+        "responseCode",
+        "rawBody"
+      ],
+      "expandedFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode"
+      ],
+      "labels": [
+        "Webhook Path *",
+        "HTTP Method *",
+        "Authentication",
+        "Response",
+        "Response Status Code",
+        "Keep raw body"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 841
+    },
+    {
+      "type": "deskmation.workflowInputTrigger",
+      "name": "Workflow Input Trigger",
+      "count": 0,
+      "activeFields": [],
+      "expandedFields": [],
+      "labels": [],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    }
+  ],
+  "states": {
+    "data-table-get": {
+      "activeFields": [
+        "operation",
+        "tableId",
+        "rowId",
+        "filter",
+        "limit"
+      ],
+      "expandedFields": [
+        "operation",
+        "tableId"
+      ],
+      "labels": [
+        "Operation",
+        "Data table *",
+        "Row ID",
+        "Filter",
+        "Row limit"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "data-table-delete": {
+      "activeFields": [
+        "operation",
+        "tableId",
+        "rowId",
+        "filter"
+      ],
+      "expandedFields": [
+        "operation",
+        "tableId"
+      ],
+      "labels": [
+        "Operation",
+        "Data table *",
+        "Row ID",
+        "Filter"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "merge-append": {
+      "activeFields": [
+        "mode",
+        "inputCount"
+      ],
+      "expandedFields": [
+        "mode",
+        "inputCount"
+      ],
+      "labels": [
+        "Mode",
+        "Number of inputs"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "merge-fields": {
+      "activeFields": [
+        "mode",
+        "field1",
+        "field2",
+        "joinMode"
+      ],
+      "expandedFields": [
+        "mode",
+        "field1",
+        "field2",
+        "joinMode"
+      ],
+      "labels": [
+        "Mode",
+        "Input 1 field",
+        "Input 2 field",
+        "Join"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "respond-text": {
+      "activeFields": [
+        "responseType",
+        "responseText",
+        "responseCode",
+        "responseHeaders"
+      ],
+      "expandedFields": [
+        "responseType",
+        "responseText"
+      ],
+      "labels": [
+        "Response type",
+        "Response text",
+        "Status code",
+        "Response headers"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "respond-binary": {
+      "activeFields": [
+        "responseType",
+        "binaryProperty",
+        "responseCode",
+        "responseHeaders"
+      ],
+      "expandedFields": [
+        "responseType",
+        "binaryProperty"
+      ],
+      "labels": [
+        "Response type",
+        "Binary property",
+        "Status code",
+        "Response headers"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "webhook-node-response": {
+      "activeFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode",
+        "rawBody"
+      ],
+      "expandedFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode"
+      ],
+      "labels": [
+        "Webhook Path *",
+        "HTTP Method *",
+        "Authentication",
+        "Response",
+        "Keep raw body"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 841
+    },
+    "webhook-header-credential": {
+      "activeFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode",
+        "responseCode",
+        "rawBody"
+      ],
+      "expandedFields": [
+        "path",
+        "httpMethod",
+        "authentication",
+        "responseMode"
+      ],
+      "labels": [
+        "Webhook Path *",
+        "HTTP Method *",
+        "Authentication",
+        "Response",
+        "Response Status Code",
+        "Keep raw body"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 967
+    },
+    "spreadsheet-write-binary": {
+      "activeFields": [
+        "operation",
+        "sourceMode",
+        "_outputBinaryField",
+        "fileFormat",
+        "sheetName"
+      ],
+      "expandedFields": [
+        "operation",
+        "sourceMode",
+        "_outputBinaryField",
+        "fileFormat",
+        "sheetName"
+      ],
+      "labels": [
+        "Operation *",
+        "File source",
+        "Output binary field",
+        "Format",
+        "Sheet Name"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "spreadsheet-read-xlsx": {
+      "activeFields": [
+        "operation",
+        "sourceMode",
+        "filePath",
+        "fileFormat",
+        "sheetName",
+        "headerRow",
+        "readAsString",
+        "range"
+      ],
+      "expandedFields": [
+        "operation",
+        "sourceMode",
+        "filePath",
+        "fileFormat",
+        "sheetName"
+      ],
+      "labels": [
+        "Operation *",
+        "File source",
+        "File Path *",
+        "Format",
+        "Sheet Name",
+        "Header Row",
+        "Keep cell values as strings",
+        "Excel range"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 799
+    },
+    "crypto-base64-binary": {
+      "activeFields": [
+        "action",
+        "binaryData",
+        "outputField",
+        "keepInput"
+      ],
+      "expandedFields": [
+        "action",
+        "binaryData"
+      ],
+      "labels": [
+        "Action *",
+        "Hash binary data",
+        "Result field",
+        "Keep input fields"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "date-custom-then-difference": {
+      "activeFields": [
+        "action",
+        "date",
+        "secondDate",
+        "unit",
+        "inputFormat",
+        "timezone",
+        "outputField"
+      ],
+      "expandedFields": [
+        "action",
+        "date",
+        "secondDate",
+        "unit"
+      ],
+      "labels": [
+        "Action *",
+        "Date",
+        "Second Date",
+        "Unit",
+        "Input format",
+        "Timezone",
+        "Output Field Name"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "date-round": {
+      "activeFields": [
+        "action",
+        "date",
+        "unit",
+        "roundMode",
+        "format",
+        "inputFormat",
+        "timezone",
+        "outputField"
+      ],
+      "expandedFields": [
+        "action",
+        "date",
+        "unit",
+        "roundMode",
+        "format"
+      ],
+      "labels": [
+        "Action *",
+        "Date",
+        "Unit",
+        "Round",
+        "Output Format",
+        "Input format",
+        "Timezone",
+        "Output Field Name"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 797
+    },
+    "item-lists-sort": {
+      "activeFields": [
+        "operation",
+        "sortFields",
+        "sortFields.0.field",
+        "sortFields.0.order",
+        "sortType"
+      ],
+      "expandedFields": [
+        "operation",
+        "sortFields",
+        "sortFields.0.field",
+        "sortFields.0.order"
+      ],
+      "labels": [
+        "Operation *",
+        "Sort fields",
+        "Field *",
+        "Order",
+        "Sort Type"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "if-exists": {
+      "activeFields": [
+        "combinator",
+        "conditions",
+        "conditions.0.field",
+        "conditions.0.operation"
+      ],
+      "expandedFields": [
+        "combinator",
+        "conditions",
+        "conditions.0.field",
+        "conditions.0.operation"
+      ],
+      "labels": [
+        "Combine Conditions",
+        "Conditions",
+        "Field Path *",
+        "Operation *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "filter-empty": {
+      "activeFields": [
+        "combinator",
+        "conditions",
+        "conditions.0.field",
+        "conditions.0.operation"
+      ],
+      "expandedFields": [
+        "combinator",
+        "conditions",
+        "conditions.0.field",
+        "conditions.0.operation"
+      ],
+      "labels": [
+        "Combine Conditions",
+        "Conditions",
+        "Field Path *",
+        "Operation *"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "switch-exists": {
+      "activeFields": [
+        "rules",
+        "rules.0.field",
+        "rules.0.operation",
+        "rules.0.label",
+        "allMatchingOutputs"
+      ],
+      "expandedFields": [
+        "rules",
+        "rules.0.field",
+        "rules.0.operation",
+        "rules.0.label"
+      ],
+      "labels": [
+        "Routing rules",
+        "Field Path *",
+        "Operation *",
+        "Output name",
+        "Send to all matching outputs"
+      ],
+      "credentialSelects": 0,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "postgres-credential": {
+      "activeFields": [
+        "connectionMode",
+        "operation",
+        "query",
+        "queryParameters",
+        "queryBatching",
+        "largeNumbersOutput"
+      ],
+      "expandedFields": [
+        "connectionMode",
+        "operation",
+        "query"
+      ],
+      "labels": [
+        "Connection source",
+        "Operation",
+        "SQL Query *",
+        "Query parameters",
+        "Query batching",
+        "Large number format"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "mysql-credential": {
+      "activeFields": [
+        "connectionMode",
+        "operation",
+        "query",
+        "queryParameters",
+        "queryBatching",
+        "largeNumbersOutput"
+      ],
+      "expandedFields": [
+        "connectionMode",
+        "operation",
+        "query"
+      ],
+      "labels": [
+        "Connection source",
+        "Operation",
+        "SQL Query *",
+        "Query parameters",
+        "Query batching",
+        "Large number format"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 733
+    },
+    "email-credential": {
+      "activeFields": [
+        "to",
+        "subject",
+        "bodyType",
+        "body",
+        "tlsMode",
+        "from",
+        "replyTo",
+        "cc",
+        "bcc",
+        "attachments"
+      ],
+      "expandedFields": [
+        "to",
+        "subject",
+        "bodyType",
+        "body"
+      ],
+      "labels": [
+        "To *",
+        "Subject *",
+        "Body Format",
+        "Message Body *",
+        "TLS mode",
+        "From Email",
+        "Reply to",
+        "CC (Optional)",
+        "BCC",
+        "Attachments"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 1048
+    },
+    "http-two-bodies": {
+      "activeFields": [
+        "method",
+        "url",
+        "queryParameters",
+        "headerParameters",
+        "headers",
+        "_bodyMode",
+        "uploadSource",
+        "inputBinaryField",
+        "binaryUploadField",
+        "responseFormat",
+        "itemsPath",
+        "errorOnStatus",
+        "retryOnFail",
+        "paginate",
+        "executeMode",
+        "timeoutMs"
+      ],
+      "expandedFields": [
+        "method",
+        "url",
+        "_bodyMode",
+        "uploadSource",
+        "inputBinaryField",
+        "binaryUploadField"
+      ],
+      "labels": [
+        "Method *",
+        "URL *",
+        "Query parameters",
+        "Headers",
+        "Headers (JSON)",
+        "Body",
+        "Upload source",
+        "Input binary field",
+        "Form-Data Field Name",
+        "Response Format",
+        "Response item field",
+        "Fail on HTTP error status",
+        "Retry on Failure",
+        "Auto-Pagination",
+        "Execution Mode",
+        "Timeout (ms)"
+      ],
+      "credentialSelects": 1,
+      "height": 733,
+      "contentHeight": 1371
+    }
+  },
+  "pageErrors": []
+}

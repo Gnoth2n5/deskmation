@@ -10,6 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "catalog:",
+    "@codemirror/commands": "catalog:",
+    "@codemirror/lang-javascript": "catalog:",
+    "@codemirror/language": "catalog:",
+    "@codemirror/state": "catalog:",
+    "@codemirror/view": "catalog:",
+    "@lezer/highlight": "catalog:",
     "@xyflow/react": "^12.12.0",
     "lucide-react": "^1.65.0",
     "react": "^19.1.0",

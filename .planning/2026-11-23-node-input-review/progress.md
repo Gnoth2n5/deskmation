@@ -1,0 +1,41 @@
+# Progress
+
+## 2026-11-23
+- Read the review, UI design, Ponytail, and file planning skills.
+- Read the existing plans and prior node UI findings.
+- Read the catalog registration, PropertyPanel, DynamicForm, and visibility helpers.
+- Confirmed that this task changes no product code.
+- Read all 38 catalog entries and their conditional fields.
+- Traced the execution branches for the complex nodes.
+- Checked shared settings and the Data Table storage adapter.
+- Found the installed pnpm binary and started a separate browser review server.
+- Rendered all 38 node forms and 21 extra states in Chromium.
+- Saved six screenshots and browser-findings.json.
+- All browser assertions passed. There were no page errors.
+- Confirmed that Round uses hidden unit and format values.
+- Ran the Go probe with test-owned configuration and data directories. It confirmed Crypto, Spreadsheet, and Round behavior. Temporary directories were removed.
+- Ran formUtils, nodeFormRegression, and nodeInputs. All seven tests passed.
+- Wrote review.md with 16 findings, all 38 node rows, and implementation order.
+- Verified all report links, node coverage, and whitespace. All checks passed.
+- Product code remains unchanged. The only new files are the review artifacts in this directory.
+- The user authorized all review fixes. The scope now includes product code and regression tests.
+- Added operation-based visibility for Crypto, Round, Spreadsheet, Data Table, response nodes, and shared conditions.
+- Added mode-aware Merge port validation before parent actions. The editor blocks changes that would hide connected inputs.
+- Added one body choice, upload source, database source, assignment editor, sort collection, and attachment collection.
+- Kept existing source precedence when no explicit mode is saved.
+- Added optional sections and responsive rows through DynamicForm. The layout map stays in the frontend. Runtime schemas use displayOptions.
+- Backend checks passed for all node packages, shared parameter preparation, core, storage, and triggers.
+- Initial frontend checks passed: four files, 22 tests.
+- Added tests for source selection, attachment compatibility, assignment precedence, unused table values, and Merge validation.
+- Added views for saved mixed connections, dynamic connection URLs, dynamic body flags, and dynamic join flags.
+- Kept unrelated edits available for saved dynamic Merge connections.
+- Restricted binary spreadsheet writes to an explicit XLSX or CSV format.
+- Verified field mapping after body mode changes with the existing target guard.
+- Final frontend checks passed: 84 tests in 10 files with one worker.
+- All node packages, parameter preparation, core, storage, and trigger checks passed. The final Merge and core checks passed after the buffer compatibility correction.
+- Final Chromium checks passed for 38 default forms, 21 extra states, mode changes, and 960 px layouts. No page errors occurred.
+- The full Deskmation frontend build passed with TypeScript and Vite. The existing chunk warning remains.
+- Source formatting, focused lint, generated catalog freshness, and git diff --check passed.
+- Wails native rendering, live external services, and full repository checks remain outside these local checks.
+- The user authorized all review fixes. The scope now includes product code and regression tests.
+- The implementation will use the existing DynamicForm and displayOptions. Shared section and row metadata will avoid a separate layout for each node.

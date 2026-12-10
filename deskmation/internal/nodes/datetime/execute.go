@@ -109,6 +109,9 @@ func (n *DateTimeNode) Execute(ctx context.Context, execCtx *model.ExecutionCont
 	if unit == "" {
 		unit = "days"
 	}
+	if action == "roundDate" && unit != "seconds" && unit != "minutes" && unit != "hours" && unit != "days" {
+		return nil, fmt.Errorf("Select seconds, minutes, hours, or days for rounding")
+	}
 
 	tzStr, _ := node.Parameters["timezone"].(string)
 	loc := time.Local

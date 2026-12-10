@@ -25,6 +25,9 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 	// Nếu ở chế độ lặp từng item và có nhiều hơn 1 item đầu vào
 	if executeMode == "eachItem" && len(inputItems) > 1 {
+		if nodeutil.ToInt(node.Parameters["batchSize"], 0) > 0 {
+			return n.batched(ctx, execCtx, node, inputItems)
+		}
 		return n.executeWithWorkerPool(ctx, execCtx, node, inputItems)
 	}
 
@@ -49,6 +52,9 @@ func (n *HTTPRequestNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 
 // executeWithWorkerPool xử lý song song từng item qua Goroutines có kiểm soát số lượng luồng (Concurrency)
 func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems []model.Item) ([][]model.Item, error) {
+	return n.workers(ctx, execCtx, node, inputItems, inputItems)
+}
+func (n *HTTPRequestNode) workers(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, inputItems, allItems []model.Item) ([][]model.Item, error) {
 	concurrency := 5
 	if c, ok := node.Parameters["concurrency"].(float64); ok && c >= 1 && c <= 10 {
 		concurrency = int(c)
@@ -89,13 +95,13 @@ func (n *HTTPRequestNode) executeWithWorkerPool(ctx context.Context, execCtx *mo
 				var err error
 				if paginate, _ := node.Parameters["paginate"].(bool); paginate {
 					var output [][]model.Item
-					output, err = n.executePaginated(ctx, execCtx, node, task.item, inputItems)
+					output, err = n.executePaginated(ctx, execCtx, node, task.item, allItems)
 					if len(output) > 0 {
 						items = output[0]
 					}
 				} else {
 					var item model.Item
-					item, err = n.executeSingle(ctx, execCtx, node, task.item, inputItems)
+					item, err = n.executeSingle(ctx, execCtx, node, task.item, allItems)
 					if err == nil {
 						items, err = responseItems(item, node)
 					}
@@ -162,6 +168,13 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			uploadField = "file"
 		}
 		uploadPath, _ = node.Parameters["binaryFilePath"].(string)
+		uploadSource, _ := node.Parameters["uploadSource"].(string)
+		if uploadSource != "" && uploadSource != "path" && uploadSource != "binary" {
+			return model.Item{}, fmt.Errorf("Upload source is invalid. Select a file path or binary input.")
+		}
+		if uploadSource == "binary" {
+			uploadPath = ""
+		}
 		evalPath, err := expr.EvaluateString(uploadPath, currentItem, allItems, execCtx)
 		if err != nil {
 			return model.Item{}, err
@@ -169,7 +182,7 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		if evalPath != "" {
 			uploadPath = evalPath
 		}
-		if uploadPath == "" {
+		if uploadPath == "" && uploadSource != "path" {
 			if bin, ok := currentItem.Binary[inputBinaryField]; ok && bin.FilePath != "" {
 				uploadPath = bin.FilePath
 			}
@@ -223,8 +236,13 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 		}
 	}
 
+	transport, transportErr := authenticatedTransport(ctx, execCtx, node, url)
+	if transportErr != nil {
+		return model.Item{}, transportErr
+	}
 	client := &http.Client{
-		Timeout: time.Duration(nodeutil.ToInt(node.Parameters["timeoutMs"], 30000)) * time.Millisecond,
+		Transport: transport,
+		Timeout:   time.Duration(nodeutil.ToInt(node.Parameters["timeoutMs"], 30000)) * time.Millisecond,
 	}
 
 	var lastErr error
@@ -290,9 +308,17 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 					}
 				}
 			}
+			if name, _ := node.Parameters["_pageParameter"].(string); name != "" {
+				q.Set(name, fmt.Sprint(node.Parameters["_pageValue"]))
+			}
 			req.URL.RawQuery = q.Encode()
 		}
 
+		if name, _ := node.Parameters["_pageParameter"].(string); name != "" {
+			q := req.URL.Query()
+			q.Set(name, fmt.Sprint(node.Parameters["_pageValue"]))
+			req.URL.RawQuery = q.Encode()
+		}
 		// 2. Headers từ FixedCollection
 		if hList, ok := node.Parameters["headerParameters"].([]interface{}); ok && len(hList) > 0 {
 			for _, itemRaw := range hList {
@@ -389,6 +415,10 @@ func (n *HTTPRequestNode) executeSingle(ctx context.Context, execCtx *model.Exec
 			return model.Item{}, fmt.Errorf("Httprequest operation failed: %w", err)
 		}
 
+		if err := model.TrackBinaryFile(savedPath); err != nil {
+			os.Remove(savedPath)
+			return model.Item{}, err
+		}
 		mimeType := resp.Header.Get("Content-Type")
 		if mimeType == "" {
 			mimeType = "application/octet-stream"
@@ -494,11 +524,9 @@ func unpackItems(arr []interface{}) []model.Item {
 
 // executePaginated tự động lặp theo các trang dữ liệu (Pagination Loop) và gom mảng kết quả
 func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) ([][]model.Item, error) {
-	maxPages := 5
-	if m, ok := node.Parameters["maxPages"].(float64); ok && m > 0 && m <= 50 {
-		maxPages = int(m)
-	} else if m, ok := node.Parameters["maxPages"].(int); ok && m > 0 && m <= 50 {
-		maxPages = m
+	maxPages := nodeutil.ToInt(node.Parameters["maxPages"], 5)
+	if maxPages < 1 || maxPages > 1000 {
+		return nil, fmt.Errorf("Use from 1 to 1,000 pages")
 	}
 
 	nextUrlPath, _ := node.Parameters["nextUrlPath"].(string)
@@ -513,7 +541,36 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 		nodeCopy.Parameters[k] = v
 	}
 
+	pagingMode, _ := node.Parameters["paginationMode"].(string)
+	baseURL, _ := node.Parameters["url"].(string)
+	parameter, _ := node.Parameters["paginationParameter"].(string)
+	if parameter == "" {
+		parameter = "offset"
+	}
+	cursor := ""
+	start := nodeutil.ToInt(node.Parameters["paginationStart"], 0)
+	step := nodeutil.ToInt(node.Parameters["paginationStep"], 100)
+	if step < 1 {
+		return nil, fmt.Errorf("Pagination step must be positive")
+	}
 	for page := 1; page <= maxPages; page++ {
+		if page > 1 {
+			if err := pause(ctx, nodeutil.ToInt(node.Parameters["pageIntervalMs"], 20)); err != nil {
+				return nil, err
+			}
+		}
+		if pagingMode == "offset" || pagingMode == "page" {
+			nodeCopy.Parameters["_pageParameter"] = parameter
+			increment := step
+			if pagingMode == "page" {
+				increment = 1
+			}
+			nodeCopy.Parameters["_pageValue"] = start + (page-1)*increment
+		} else if pagingMode == "cursor" && cursor != "" {
+			nodeCopy.Parameters["_pageParameter"] = parameter
+			nodeCopy.Parameters["_pageValue"] = cursor
+		}
+		before := len(aggregatedItems)
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
@@ -550,15 +607,44 @@ func (n *HTTPRequestNode) executePaginated(ctx context.Context, execCtx *model.E
 			aggregatedItems = append(aggregatedItems, resItem)
 		}
 
-		// Tìm URL trang tiếp theo
+		if pagingMode == "offset" || pagingMode == "page" {
+			if len(aggregatedItems) == before {
+				break
+			}
+			continue
+		}
+		if pagingMode == "cursor" {
+			path, _ := node.Parameters["cursorPath"].(string)
+			if path == "" {
+				path = "data.next_cursor"
+			}
+			value := expr.ExtractField(resItem.JSON, path)
+			next, _ := value.(string)
+			if next == "" || next == cursor {
+				break
+			}
+			cursor = next
+			continue
+		}
 		nextVal := expr.ExtractField(resItem.JSON, nextUrlPath)
 		nextURL, _ := nextVal.(string)
-		if nextURL == "" || nextURL == fmt.Sprintf("%v", nodeCopy.Parameters["url"]) {
+		if nextURL == "" || nextURL == fmt.Sprint(nodeCopy.Parameters["url"]) {
 			break
 		}
-
+		base, err := neturl.Parse(fmt.Sprint(nodeCopy.Parameters["url"]))
+		if err != nil {
+			return nil, err
+		}
+		relative, err := neturl.Parse(nextURL)
+		if err != nil {
+			return nil, err
+		}
+		nextURL = base.ResolveReference(relative).String()
+		if !sameOrigin(baseURL, nextURL) {
+			return nil, fmt.Errorf("Pagination URLs must use the original API origin")
+		}
 		nodeCopy.Parameters["url"] = nextURL
-		time.Sleep(20 * time.Millisecond)
+
 	}
 
 	for i := range aggregatedItems {

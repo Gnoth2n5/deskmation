@@ -7,17 +7,19 @@ import {
 	Key,
 	Settings,
 	Minimize2,
-	Zap,
 	Radio,
 	Power,
+	Database,
 } from 'lucide-react';
 import { DashboardTab, Workflow } from '../../types/workflow';
 import { WorkflowsTab } from './WorkflowsTab';
 import { ExecutionsTab } from './ExecutionsTab';
 import { CredentialsTab } from './CredentialsTab';
 import { SettingsTab } from './SettingsTab';
+import { DatabaseConnectionsTab } from './DatabaseConnectionsTab';
 
 interface DashboardLayoutProps {
+	onConnectionsChange?: () => void;
 	onLoadExecution?: (id: string) => Promise<void>;
 	activeTab: DashboardTab;
 	onTabChange: (tab: DashboardTab) => void;
@@ -33,6 +35,7 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
+	onConnectionsChange,
 	onLoadExecution,
 	activeTab,
 	onTabChange,
@@ -147,6 +150,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 							<Settings className="w-4 h-4" />
 							<span>{t('generic.settings')}</span>
 						</Button>
+						<Button
+							variant={activeTab === 'databases' ? 'primary' : 'ghost'}
+							size="md"
+							className="w-full justify-start"
+							aria-current={activeTab === 'databases' ? 'page' : undefined}
+							onClick={() => onTabChange('databases')}
+						>
+							<Database className="w-4 h-4" />
+							<span>{t('databaseConnections.title')}</span>
+						</Button>
 					</nav>
 				</div>
 
@@ -215,7 +228,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 					/>
 				)}
 				{activeTab === 'credentials' && <CredentialsTab />}
-				{activeTab === 'settings' && <SettingsTab workflows={workflows} />}
+				{activeTab === 'databases' && <DatabaseConnectionsTab onChange={onConnectionsChange} />}
+				{activeTab === 'settings' && (
+					<SettingsTab
+						workflows={workflows}
+						onDatabaseConnections={() => onTabChange('databases')}
+					/>
+				)}
 			</main>
 		</div>
 	);

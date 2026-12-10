@@ -15,21 +15,31 @@ import (
 
 // BuildDSN builds a MySQL DSN from credentials or parameters
 func BuildDSN(execCtx *model.ExecutionContext, node *model.Node, currentItem model.Item, allItems []model.Item) (string, error) {
+	mode, _ := node.Parameters["connectionMode"].(string)
+	if mode != "" && mode != "credential" && mode != "url" && mode != "fields" {
+		return "", fmt.Errorf("Connection source is invalid. Select a connection source.")
+	}
 	// 1. Direct connectionString / DSN
 	rawConnStr, _ := node.Parameters["connectionString"].(string)
-	if rawConnStr != "" {
+	if rawConnStr != "" && (mode == "" || mode == "url") {
 		evalConnStr, err := expr.EvaluateString(rawConnStr, currentItem, allItems, execCtx)
 		if err == nil && strings.TrimSpace(evalConnStr) != "" {
 			return strings.TrimSpace(evalConnStr), nil
 		}
 	}
+	if mode == "url" {
+		return "", fmt.Errorf("Connection string is empty or invalid. Check the connection string.")
+	}
 
 	// 2. Read from credentials if present
 	var credData map[string]interface{}
-	if node.Credentials != nil {
+	if node.Credentials != nil && (mode == "" || mode == "credential") {
 		if credID, ok := node.Credentials["mysqlAuth"]; ok && credID != "" && execCtx != nil {
 			credData = execCtx.GetCredential(credID)
 		}
+	}
+	if mode == "credential" && credData == nil {
+		return "", fmt.Errorf("A MySQL credential is required. Select a saved credential.")
 	}
 
 	if credData != nil {
@@ -38,13 +48,17 @@ func BuildDSN(execCtx *model.ExecutionContext, node *model.Node, currentItem mod
 		}
 	}
 
-	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, node, currentItem, allItems, execCtx)
-	port := sqlutil.ResolveParamOrCred("port", "3306", credData, node, currentItem, allItems, execCtx)
-	database := sqlutil.ResolveParamOrCred("database", "", credData, node, currentItem, allItems, execCtx)
-	user := sqlutil.ResolveParamOrCred("user", "root", credData, node, currentItem, allItems, execCtx)
-	password := sqlutil.ResolveParamOrCred("password", "", credData, node, currentItem, allItems, execCtx)
+	connectionNode := *node
+	if mode == "credential" {
+		connectionNode.Parameters = map[string]interface{}{}
+	}
+	host := sqlutil.ResolveParamOrCred("host", "localhost", credData, &connectionNode, currentItem, allItems, execCtx)
+	port := sqlutil.ResolveParamOrCred("port", "3306", credData, &connectionNode, currentItem, allItems, execCtx)
+	database := sqlutil.ResolveParamOrCred("database", "", credData, &connectionNode, currentItem, allItems, execCtx)
+	user := sqlutil.ResolveParamOrCred("user", "root", credData, &connectionNode, currentItem, allItems, execCtx)
+	password := sqlutil.ResolveParamOrCred("password", "", credData, &connectionNode, currentItem, allItems, execCtx)
 
-	tlsMode := sqlutil.ResolveParamOrCred("tlsMode", "false", credData, node, currentItem, allItems, execCtx)
+	tlsMode := sqlutil.ResolveParamOrCred("tlsMode", "false", credData, &connectionNode, currentItem, allItems, execCtx)
 	if tlsMode != "false" && tlsMode != "true" && tlsMode != "preferred" {
 		return "", fmt.Errorf("Select a supported MySQL TLS mode")
 	}

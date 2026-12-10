@@ -18,14 +18,14 @@ var Properties = []model.PropertyDefinition{
 	},
 	{
 		Name:        "fieldsList",
-		DisplayName: "Fields (Key - Value Builder)",
+		DisplayName: "Fields",
 		Type:        "fixedCollection",
-		Placeholder: "Field Name (vd: userId, status)",
+		Placeholder: "status",
 		Description: "Fields to add or update. Values support expressions and JSON types.",
 	},
 	{
 		Name:        "fields",
-		DisplayName: "Raw JSON Fields (Optional)",
+		DisplayName: "Fields (JSON)",
 		Type:        "textarea",
 		Default:     "",
 		Placeholder: `{"status": "processed", "flag": true}`,
@@ -46,4 +46,18 @@ func init() {
 			{Name: "jsonValue", DisplayName: "Value", Type: "json", Default: "{}", DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"type": {"object", "array"}}}},
 		}},
 	)
+}
+
+func init() {
+	for i := range Properties {
+		field := &Properties[i]
+		switch field.Name {
+		case "assignments":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "manual", "combined"}}}
+		case "fieldsList":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "combined"}}}
+		case "fields":
+			field.DisplayOptions = &model.DisplayOptions{Show: map[string][]interface{}{"fieldEditor": {nil, "", "json", "combined"}}}
+		}
+	}
 }

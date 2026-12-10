@@ -16,6 +16,17 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 	mode, _ := node.Parameters["mode"].(string)
 	fieldsRaw, _ := node.Parameters["fields"].(string)
 	fieldsList, _ := node.Parameters["fieldsList"].([]interface{})
+	editor, _ := node.Parameters["fieldEditor"].(string)
+	if editor != "" && editor != "manual" && editor != "json" && editor != "combined" {
+		return nil, fmt.Errorf("Field editor is invalid. Select Fields or JSON.")
+	}
+	if editor == "manual" {
+		fieldsRaw = ""
+		fieldsList = nil
+	}
+	if editor == "json" {
+		fieldsList = nil
+	}
 
 	itemsToProcess := inputItems
 	if len(itemsToProcess) == 0 {
@@ -50,6 +61,9 @@ func (n *SetFieldsNode) Execute(ctx context.Context, execCtx *model.ExecutionCon
 			}
 		}
 		assignments, _ := node.Parameters["assignments"].([]interface{})
+		if editor == "json" {
+			assignments = nil
+		}
 		// 1. Áp dụng các fields từ visual Key-Value builder
 		for _, fRaw := range fieldsList {
 			if fMap, ok := fRaw.(map[string]interface{}); ok {

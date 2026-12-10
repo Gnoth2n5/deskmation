@@ -23,3 +23,12 @@ func TestMergeModes(t *testing.T) {
 		}
 	}
 }
+
+func TestJoinReportsAdditionalInputData(t *testing.T) {
+	execution := model.NewExecutionContext(&model.Workflow{})
+	execution.SetNodeInputs("merge", map[int][]model.Item{2: {{JSON: map[string]interface{}{"value": "keep"}}}})
+	current := &model.Node{ID: "merge", Parameters: map[string]interface{}{"mode": "fields", "inputCount": 3}}
+	if _, err := (&MergeNode{}).Execute(context.Background(), execution, current, nil); err == nil {
+		t.Fatal("A join must not discard additional input data")
+	}
+}

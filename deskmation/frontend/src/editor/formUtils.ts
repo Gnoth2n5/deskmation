@@ -1,5 +1,6 @@
 import { isRecord } from '../../../../packages/@n8n/utils/src/is-record';
 import type { PropertyDefinition } from '../types/workflow';
+import { t } from '../i18n';
 
 export function getDefaultParameters(
 	properties: PropertyDefinition[],
@@ -23,6 +24,7 @@ export function getDefaultParameters(
 		const children = property.properties ?? [];
 		if (
 			property.type === 'collection' &&
+			property.name !== 'attachments' &&
 			children.some((child) => saved[child.name] !== undefined)
 		) {
 			values[property.name] = [getDefaultParameters(children, saved)];
@@ -35,7 +37,10 @@ export function getDefaultParameters(
 
 export function isPropertyVisible(property: PropertyDefinition, values: Record<string, unknown>) {
 	const matches = (key: string, expected: unknown[]) =>
-		expected.some((value) => String(value) === String(values[key]));
+		expected.some(
+			(value) =>
+				(value === null && values[key] === undefined) || String(value) === String(values[key]),
+		);
 	if (
 		Object.entries(property.displayOptions?.show ?? {}).some(
 			([key, expected]) => !matches(key, expected),
@@ -51,13 +56,28 @@ export function validateParameters(
 	properties: PropertyDefinition[],
 	saved: Record<string, unknown>,
 ): string[] {
+	return getParameterIssues(properties, saved).map((issue) => issue.message);
+}
+
+export interface ParameterIssue {
+	path: string;
+	message: string;
+}
+
+export function getParameterIssues(
+	properties: PropertyDefinition[],
+	saved: Record<string, unknown>,
+	prefix = '',
+): ParameterIssue[] {
 	const values = getDefaultParameters(properties, saved);
-	const errors: string[] = [];
+	const errors: ParameterIssue[] = [];
 	for (const property of properties) {
 		if (!isPropertyVisible(property, values)) continue;
 		const value = values[property.name];
+		const path = prefix + property.name;
+		const add = (message: string) => errors.push({ path, message });
 		if (property.required && (value === undefined || value === null || value === ''))
-			errors.push(`${property.displayName} is required`);
+			add(t('validation.required', { field: property.displayName }));
 		if (
 			property.type === 'number' &&
 			!(typeof value === 'string' && value.includes('{{')) &&
@@ -68,7 +88,7 @@ export function validateParameters(
 				(property.min !== undefined && value < property.min) ||
 				(property.max !== undefined && value > property.max))
 		)
-			errors.push(`${property.displayName} is outside the allowed range`);
+			add(t('validation.range', { field: property.displayName }));
 		if (
 			property.type === 'json' &&
 			typeof value === 'string' &&
@@ -78,13 +98,14 @@ export function validateParameters(
 			try {
 				JSON.parse(value);
 			} catch {
-				errors.push(`${property.displayName} must contain valid JSON`);
+				add(t('validation.json', { field: property.displayName }));
 			}
 		}
 		if (property.type === 'collection' && Array.isArray(value)) {
-			for (const row of value) {
-				if (isRecord(row)) errors.push(...validateParameters(property.properties ?? [], row));
-				else errors.push(`${property.displayName} contains an invalid row`);
+			for (const [index, row] of value.entries()) {
+				if (isRecord(row))
+					errors.push(...getParameterIssues(property.properties ?? [], row, `${path}.${index}.`));
+				else add(t('validation.row', { field: property.displayName }));
 			}
 		}
 	}

@@ -2,10 +2,13 @@ package core
 
 import (
 	"context"
+	"deskmation/internal/expr"
 	"deskmation/internal/model"
+	"deskmation/internal/node"
 	"deskmation/internal/nodes/loop"
 	"fmt"
 	"maps"
+	"strings"
 	"time"
 )
 
@@ -193,7 +196,7 @@ func (e *Engine) runSubset(ctx context.Context, g *executionGraph, included, roo
 			}
 			execution.SetNodeOutput(id, record.Data)
 			addNodeResult(result, record, aggregate)
-			if record.Status == "cancelled" || (record.Status == "error" && current.OnError != "continue") {
+			if record.Status == "cancelled" || (record.Status == "error" && !continues(current)) {
 				result.Status = record.Status
 				result.Error = record.Error
 				return active, nil
@@ -285,7 +288,7 @@ func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *mode
 			record.Error = err.Error()
 			return record
 		}
-		state = &model.LoopCheckpoint{Record: record, Input: input, Output: []model.Item{}, BatchSize: size, Count: count}
+		state = &model.LoopCheckpoint{Dynamic: current.Parameters["reset"] == true || strings.Contains(fmt.Sprint(current.Parameters["reset"]), "{{"), Record: record, Input: input, Output: []model.Item{}, BatchSize: size, Count: count}
 		if options.State != nil {
 			options.State.Loops[key] = state
 		}
@@ -295,13 +298,22 @@ func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *mode
 	if options.OnNode != nil {
 		options.OnNode(record)
 	}
-	for state.Iteration < state.Count {
+	if !state.Dynamic && state.Position == 0 && state.Iteration > 0 {
+		state.Position = state.Iteration * state.BatchSize
+	}
+	limit := node.ToInt(current.Parameters["maxIterations"], 1000)
+	for state.Position < len(state.Input) {
+		if state.Iteration >= limit {
+			record.Status = "error"
+			record.Error = "The loop reached its maximum iterations"
+			break
+		}
 		if err := ctx.Err(); err != nil {
 			record.Status = "cancelled"
 			record.Error = err.Error()
 			break
 		}
-		batch := state.Input[state.Iteration*state.BatchSize : min((state.Iteration+1)*state.BatchSize, len(state.Input))]
+		batch := state.Input[state.Position:min(state.Position+state.BatchSize, len(state.Input))]
 		if !state.Started {
 			for id := range g.loopBodies[current.ID] {
 				execution.ClearNodeOutput(id)
@@ -325,16 +337,43 @@ func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *mode
 			record.Error = result.Error
 			break
 		}
+		feedback := []model.Item{}
 		if len(g.loopReturns[current.ID]) == 0 {
-			state.Output = append(state.Output, batch...)
+			feedback = append(feedback, batch...)
 		} else {
 			for _, link := range g.loopReturns[current.ID] {
 				items := execution.GetNodeOutput(link.source, link.output)
-				state.Output = append(state.Output, execution.LinkInputs(items, []model.InputSource{{NodeID: link.source, OutputIndex: link.output, Data: items}})...)
+				feedback = append(feedback, execution.LinkInputs(items, []model.InputSource{{NodeID: link.source, OutputIndex: link.output, Data: items}})...)
 			}
 		}
 		if options.State != nil {
 			delete(options.State.Completed, body.Scope)
+		}
+		state.Output = append(state.Output, feedback...)
+		reset := false
+		if state.Dynamic {
+			item := model.Item{}
+			if len(feedback) > 0 {
+				item = feedback[0]
+			}
+			value, err := expr.EvaluateValue(current.Parameters["reset"], item, feedback, execution)
+			if err != nil {
+				record.Status = "error"
+				record.Error = err.Error()
+				break
+			}
+			var ok bool
+			reset, ok = value.(bool)
+			if !ok {
+				record.Status = "error"
+				record.Error = "Loop reset must evaluate to a boolean"
+				break
+			}
+		}
+		state.Position += state.BatchSize
+		if reset {
+			state.Input = feedback
+			state.Position = 0
 		}
 		state.Iteration++
 		state.Started = false
@@ -344,7 +383,7 @@ func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *mode
 	}
 	record.RunCount = state.Iteration
 	record.Data = [][]model.Item{state.Output, state.Input}
-	if record.Status == "error" && current.OnError == "continue" {
+	if record.Status == "error" && continues(current) {
 		result.Status = "running"
 		result.Error = ""
 		record.Data[0] = []model.Item{{JSON: map[string]interface{}{"error": record.Error}}}
@@ -353,6 +392,7 @@ func (e *Engine) runLoop(ctx context.Context, g *executionGraph, execution *mode
 	if options.State != nil {
 		delete(options.State.Loops, key)
 	}
+	finishErrorOutput(&record, current, state.Input)
 	if options.OnNode != nil {
 		options.OnNode(record)
 	}

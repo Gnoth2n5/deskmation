@@ -59,13 +59,19 @@ Database service checks use `DESKMATION_POSTGRES_URL` and `DESKMATION_MYSQL_DSN`
 
 ## Workflow behavior
 
+Open Database connections from the dashboard or Settings. Create a PostgreSQL, MySQL, or SQLite connection. Enter its details and use Test connection to check them. Save the connection and select it in a database node. The local credential vault encrypts its data. Existing PostgreSQL and MySQL credentials appear on this page.
+
+Database nodes keep their older inline settings until you select a shared connection. Use Save as database connection to convert a node. The form shows the effective connection before saving. Conversion keeps the connection data in the vault and removes the inline fields from the node. Replace workflow expressions with fixed values before conversion. SQLite connection tests open existing files in read-only mode. They do not create a database file.
+
+Node forms show fields for the selected operation. Expand the optional sections to change additional settings. Sections with custom saved values open automatically. Body, upload, and field editor choices keep their inactive saved values. Old combined configurations keep their original execution order until you select a different mode. Merge keeps connected inputs when a mode change would remove them. Disconnect those inputs before you change the mode. Select XLSX or CSV when you write binary spreadsheet data.
+
 The engine runs directed acyclic graphs. A shared child waits for its active parents. Disabled action nodes forward input. Disabled triggers stay inactive. Cycles produce an error.
 
 Execute step runs the selected node. Run previous nodes prepares its input. The editor reuses upstream output when its configuration and source data remain valid. JSON pins affect manual tests. Background triggers use live data.
 
 The workflow JSON uses Deskmation node types and parameter schemas. It does not provide full n8n import compatibility. Saved parameters and numeric branch indexes retain their meaning. Switch version 1 keeps fallback at output 4. Enable dynamic outputs performs an explicit version 2 migration.
 
-Generated HTTP downloads, binary spreadsheets, and binary archives use the application temporary directory. Their metadata marks them as temporary. Source files remain under user ownership. The app does not delete source files or expire temporary files automatically. If a file was removed, the data pane reports that it is unavailable.
+Generated HTTP downloads, binary spreadsheets, and binary archives use the application temporary directory. Their metadata marks them as temporary. Source files remain under user ownership. The app keeps source files. It removes eligible unused temporary files after seven days. If a file was removed, the data pane reports that it is unavailable.
 
 ## Desktop build
 
@@ -130,6 +136,26 @@ Webhook mode resumes from a JSON POST to the one-use resume URL. Form mode accep
 Cancel stops a waiting execution and its waiting child. Clear history keeps running and waiting executions. It also keeps child results that a waiting parent needs. IMAP waits keep the receipt pending until the workflow succeeds.
 
 The app saves a start record before a node can perform an action. A storage error stops execution if that start record cannot be saved.
+
+## Core input, control, and storage nodes
+
+Webhook accepts JSON, text, URL-encoded fields, and multipart files. Route paths can use named segments such as `orders/:id`. Uploaded files enter binary properties under their form field names. Duplicate file names use numbered properties. The total request limit is 16 MiB. Form Trigger exposes `/form/<path>` after publication. Forms support text, number, email, and checkbox fields.
+
+Set Webhook response mode to Respond to Webhook node to send a response from a branch. The response node supports JSON, text, files, status codes, and headers. Custom webhook responses also support these response types. The server sends each response once.
+
+Merge supports inner, left, right, and full field joins. Append and SQL Query support from two to eight inputs. SQL uses in-memory tables named `input1` to `input8`. Each table has an `__item_index` column. SQL input tables are read-only. SQL results retain references to their input records. Use explicit item selection when a result combines multiple records.
+
+Enable Reset with returned items on Loop to use feedback as the next dataset. The value can be an expression on the returned data. Empty feedback ends a reset loop. Maximum iterations limits the complete loop, including resets. Existing fixed batch loops keep their behavior.
+
+Select Continue using error output in node settings to route failures through the final error port. Normal output ports stay empty on failure. Existing Continue with error data keeps its original behavior.
+
+HTTP Request supports OAuth2, OAuth1, and Digest credentials. OAuth2 credentials accept an initial access token or refresh token. Set the token URL, client ID, and client authentication method. Refresh saves new tokens through the credential vault. Token URLs require HTTPS, except for loopback test servers. OAuth1 uses HMAC-SHA1. Digest supports the algorithms provided by its transport.
+
+Pagination supports a next URL, offset, page number, or cursor. Set the request parameter name and cursor response path. Set page interval or request batch size and interval to pace requests. Pagination stays on the original API origin. Cancellation stops the intervals.
+
+Create Data Tables in Settings. Columns use string, number, boolean, or JSON types. The Data Table node can get, insert, update, upsert, and delete rows. Updates, upserts, and deletes need a row ID or filter. Store workflow state with `$getWorkflowStaticData('global')` or `$getWorkflowStaticData('node')`. Successful runs save changed state. Concurrent state changes produce an error instead of overwriting another run. Item Lists can remove duplicates across successful executions.
+
+New temporary files have ownership markers. The app checks unused files at startup and once each day. Clear history also checks files. The default retention period is seven days. Settings can run the same check. Saved workflows, versions, executions, state, and table rows keep referenced files. Source files, unmarked files, symlinks, and modified files are not removed. A file check waits for a later pass when execution is active.
 
 ## Code structure
 

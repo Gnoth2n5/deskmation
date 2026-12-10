@@ -7,7 +7,10 @@ import type {
 	ExecutionSummary,
 	Item,
 	NodeDescriptor,
+	WorkflowNode,
 	Workflow,
+	DataTable,
+	DataRow,
 	WorkflowVersion,
 	ExpressionPreviewRequest,
 } from './workflow';
@@ -18,11 +21,26 @@ declare global {
 			main: {
 				App: {
 					GetStartupError?(): Promise<string>;
+					GetWebhookBaseURL?(): Promise<string>;
+					ListDataTables?(): Promise<DataTable[]>;
+					SaveDataTable(table: DataTable): Promise<DataTable>;
+					DeleteDataTable(id: string): Promise<void>;
+					RunDataTable(request: {
+						tableId: string;
+						operation: string;
+						rowId: string;
+						values: Record<string, unknown>;
+						filter: Record<string, unknown>;
+						limit: number;
+					}): Promise<DataRow[]>;
+					CleanupBinaryFiles(days: number): Promise<number>;
 					GetAvailableNodes(): Promise<NodeDescriptor[]>;
 					GetCredentialTypes(): Promise<CredentialTypeDescriptor[]>;
 					ListCredentials(): Promise<CredentialSummary[]>;
 					GetCredential(id: string): Promise<Credential>;
 					SaveCredential(credential: Credential): Promise<void>;
+					TestDatabaseConnection?(credential: Credential): Promise<void>;
+					GetNodeDatabaseConnection?(node: WorkflowNode): Promise<Credential>;
 					DeleteCredential(id: string): Promise<void>;
 					GetDefaultWorkflow(): Promise<Workflow>;
 					ListWorkflows(): Promise<Workflow[]>;

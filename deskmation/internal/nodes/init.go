@@ -2,6 +2,9 @@ package nodes
 
 import (
 	"deskmation/internal/node"
+	_ "deskmation/internal/nodes/datatable"
+	_ "deskmation/internal/nodes/formtrigger"
+	_ "deskmation/internal/nodes/respondwebhook"
 
 	_ "deskmation/internal/nodes/code"
 	_ "deskmation/internal/nodes/compression"

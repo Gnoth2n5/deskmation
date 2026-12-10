@@ -2,6 +2,7 @@ import { t } from '../../i18n';
 import React, { useEffect, useState } from 'react';
 import type { Item } from '../../types/workflow';
 import { Button } from '../ui/Button';
+import { FIELD_DRAG_TYPE, getDataFields } from '../../editor/dataFields';
 
 interface DataPaneProps {
 	title: string;
@@ -9,6 +10,8 @@ interface DataPaneProps {
 	children?: React.ReactNode;
 	emptyText?: string;
 	unknownText?: string;
+	onInsertField?: (path: string) => void;
+	mappingLabel?: string;
 }
 const PAGE_SIZE = 50;
 
@@ -18,8 +21,10 @@ export function DataPane({
 	children,
 	unknownText,
 	emptyText = t('dataPane.noItems'),
+	onInsertField,
+	mappingLabel,
 }: DataPaneProps) {
-	const [mode, setMode] = useState<'json' | 'table'>('table');
+	const [mode, setMode] = useState<'json' | 'table' | 'schema'>(onInsertField ? 'schema' : 'table');
 	const [page, setPage] = useState(0);
 	const [error, setError] = useState('');
 	useEffect(() => {
@@ -38,6 +43,14 @@ export function DataPane({
 			</header>
 			{children}
 			<nav className="editor-tabs" aria-label={t('dataPane.displayMode', { p0: title })}>
+				<Button
+					size="sm"
+					variant={mode === 'schema' ? 'secondary' : 'ghost'}
+					aria-pressed={mode === 'schema'}
+					onClick={() => setMode('schema')}
+				>
+					{t('editor.schema')}
+				</Button>
 				<Button
 					size="sm"
 					variant={mode === 'table' ? 'secondary' : 'ghost'}
@@ -83,6 +96,49 @@ export function DataPane({
 					<p className="editor-empty">{emptyText}</p>
 				) : mode === 'json' ? (
 					<pre>{JSON.stringify(visible, null, 2)}</pre>
+				) : mode === 'schema' ? (
+					<div className="data-schema">
+						{onInsertField && (
+							<p className="form-help">
+								{mappingLabel
+									? t('expression.selectedParameter', { field: mappingLabel })
+									: t('expression.mapHint')}
+							</p>
+						)}
+						{getDataFields(visible[0]?.json ?? {}).map((field) => (
+							<div
+								key={field.path}
+								className="schema-field"
+								style={{ paddingInlineStart: `calc(var(--editor-small-space) * ${field.depth})` }}
+							>
+								{onInsertField ? (
+									<button
+										type="button"
+										draggable
+										className="schema-path"
+										aria-label={t('expression.insertPath', { path: field.path })}
+										onDragStart={(event) => {
+											event.dataTransfer.setData(FIELD_DRAG_TYPE, field.path);
+											event.dataTransfer.setData('text/plain', field.path);
+											event.dataTransfer.effectAllowed = 'copy';
+										}}
+										onClick={() => onInsertField(field.path)}
+									>
+										{field.path}
+									</button>
+								) : (
+									<code className="schema-path">{field.path}</code>
+								)}
+								<span>
+									{Array.isArray(field.value)
+										? '[]'
+										: typeof field.value === 'object' && field.value !== null
+											? '{}'
+											: String(field.value)}
+								</span>
+							</div>
+						))}
+					</div>
 				) : (
 					<table className="data-table">
 						<thead>

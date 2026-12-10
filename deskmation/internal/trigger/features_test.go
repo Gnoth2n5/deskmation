@@ -46,6 +46,25 @@ func TestWebhookAuthenticationAndCustomResponse(t *testing.T) {
 	}
 }
 
+func TestTextWebhookIgnoresInactiveJSONBody(t *testing.T) {
+	store, err := storage.NewStorage(filepath.Join(t.TempDir(), "text.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	manager := NewManager(execution.NewService(core.NewEngine(nodes.DefaultRegistry()), store), store, "")
+	defer manager.Stop(context.Background())
+	workflow := &model.Workflow{ID: "text", Active: true, Nodes: []model.Node{{ID: "trigger", Type: "deskmation.webhookTrigger", Parameters: map[string]interface{}{"path": "text", "httpMethod": "POST", "responseMode": "custom", "responseType": "text", "responseText": "hello", "responseBody": "{{ missingValue() }}", "responseHeaders": "{}"}}}}
+	if err := store.SaveWorkflow(workflow); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	manager.webhooks.handleWebhook(false).ServeHTTP(response, httptest.NewRequest("POST", "/webhook/text", strings.NewReader(`{}`)))
+	if response.Code != 200 || response.Body.String() != "hello" {
+		t.Fatalf("Incorrect text response: %d, %s", response.Code, response.Body)
+	}
+}
+
 func TestWebhookReportsHistoryFailure(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
 	store, err := storage.NewStorage(path)

@@ -1,0 +1,16 @@
+{
+  "crypto": {
+    "actual": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+    "base64OfInput": "aGVsbG8="
+  },
+  "roundDate": {
+    "days": "2026-11-23T00:00:00+07:00",
+    "hours": "2026-11-23T12:00:00+07:00"
+  },
+  "spreadsheet": {
+    "binaryFieldParameter": "report",
+    "outputFields": [
+      "data"
+    ]
+  }
+}

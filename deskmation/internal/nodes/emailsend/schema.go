@@ -118,6 +118,14 @@ func init() {
 }
 
 func init() {
+	Properties = append(Properties, model.PropertyDefinition{Name: "attachments", DisplayName: "Attachments", Type: "collection", Properties: []model.PropertyDefinition{
+		{Name: "source", DisplayName: "Source", Type: "options", Default: "binary", Options: []model.PropertyOption{{Name: "Input binary field", Value: "binary"}, {Name: "File path", Value: "path"}}},
+		{Name: "binaryProperty", DisplayName: "Input binary field", Type: "string", Default: "data", Required: true, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"source": {"binary"}}}},
+		{Name: "filePath", DisplayName: "File path", Type: "string", Required: true, DisplayOptions: &model.DisplayOptions{Show: map[string][]interface{}{"source": {"path"}}}},
+	}})
+}
+
+func init() {
 	for i := range Properties {
 		if Properties[i].Name == "bodyType" {
 			Properties[i].Options = append(Properties[i].Options, model.PropertyOption{Name: "Text and HTML", Value: "both"})

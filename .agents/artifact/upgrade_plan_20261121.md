@@ -12,3 +12,14 @@
 | **9**  | **HTTP authentication và phân trang tổng quát**       | Chưa có OAuth2 tự refresh token/OAuth1/Digest. Pagination hiện chủ yếu theo next URL; thiếu cấu hình offset/cursor và khoảng nghỉ giữa các batch request.[HTTP Request của n8n](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/).                                                                                                                                                         |
 | **10** | **Dữ liệu bền vững dùng giữa các lần chạy**      | Chưa có Data Tables hoặc kho trạng thái workflow tổng quát. Chống trùng hiện chủ yếu trong một lượt chạy; IMAP cursor mới giải quyết riêng nguồn email.[Data Tables của n8n](https://docs.n8n.io/data/data-tables/).                                                                                                                                                                                               |
 | **11** | **Vòng đời file binary**                               | Có file binary và streaming upload, nhưng file tạm chưa được dọn theo thời hạn hoặc khi xóa execution. Dùng lâu có thể tăng dung lượng ổ đĩa.[Quản lý và dọn binary trong n8n](https://docs.n8n.io/hosting/scaling/binary-data/).                                                                                                                                                                             |
+
+## Implementation status: 2026-11-22
+
+- [x] 6: Multipart webhook input, route parameters, text and binary replies, Respond to Webhook, and Form Trigger.
+- [x] 7: Merge joins, SQL Query, multiple inputs, and bounded Loop reset.
+- [x] 8: Separate error output in the engine and editor.
+- [x] 9: OAuth2 refresh, OAuth1, Digest, general pagination, and request pacing.
+- [x] 10: Typed Data Tables, workflow static data, and persistent deduplication.
+- [x] 11: Ownership markers and binary retention checks that preserve saved references and source files.
+
+The node catalog now has 38 nodes. OAuth2 starts from supplied access or refresh tokens. Unmarked legacy files remain available. Native Windows and macOS runtime checks need the platform environment.

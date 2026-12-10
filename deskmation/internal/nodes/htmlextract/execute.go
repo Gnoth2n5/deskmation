@@ -74,12 +74,15 @@ func (n *HTMLExtractNode) Execute(ctx context.Context, execCtx *model.ExecutionC
 	var outputItems []model.Item
 
 	for _, item := range itemsToProcess {
-		sourceHTML, err := expr.EvaluateString(rawSource, item, itemsToProcess, execCtx)
-		if err != nil {
-			return nil, err
-		}
-		sourceHTML = strings.TrimSpace(sourceHTML)
 		mode, _ := node.Parameters["sourceMode"].(string)
+		var sourceHTML string
+		if mode == "" || mode == "expression" {
+			value, err := expr.EvaluateString(rawSource, item, itemsToProcess, execCtx)
+			if err != nil {
+				return nil, err
+			}
+			sourceHTML = strings.TrimSpace(value)
+		}
 		if mode == "json" {
 			field, _ := node.Parameters["dataProperty"].(string)
 			if field == "" {

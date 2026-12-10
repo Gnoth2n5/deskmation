@@ -59,6 +59,53 @@ function state() {
 	if (!current) throw new Error('The workflow hooks did not mount');
 	return current;
 }
+
+it('keeps connected Merge inputs until the connection is removed', async () => {
+	const merge = {
+		...stored.nodes[1],
+		type: 'deskmation.merge',
+		parameters: { mode: 'append', inputCount: 3 },
+	};
+	const workflow: Workflow = {
+		...stored,
+		nodes: [stored.nodes[0], merge],
+		connections: { source: { main: [[{ node: 'target', type: 'main', index: 2 }]] } },
+	};
+	await act(async () => state().editor.loadWorkflow(workflow));
+	const updated = { ...merge, parameters: { ...merge.parameters, mode: 'fields' } };
+	await act(async () => state().editor.handleUpdateNode(updated));
+	expect(state().editor.workflowNodes.find((node) => node.id === merge.id)?.parameters.mode).toBe(
+		'append',
+	);
+	expect(state().editor.getSerializedWorkflow().connections).toEqual(workflow.connections);
+	expect(state().editor.nodeError).toContain('Disconnect inputs above 2');
+	await act(async () =>
+		state().editor.onEdgesChange([{ id: state().editor.edges[0].id, type: 'remove' }]),
+	);
+	await act(async () => state().editor.handleUpdateNode(updated));
+	expect(state().editor.workflowNodes.find((node) => node.id === merge.id)?.parameters.mode).toBe(
+		'fields',
+	);
+	expect(state().editor.nodeError).toBe('');
+});
+
+it('keeps dynamic Merge connections during an unrelated edit', async () => {
+	const merge = {
+		...stored.nodes[1],
+		type: 'deskmation.merge',
+		parameters: { mode: 'append', inputCount: '{{ 3 }}' },
+	};
+	const workflow: Workflow = {
+		...stored,
+		nodes: [stored.nodes[0], merge],
+		connections: { source: { main: [[{ node: 'target', type: 'main', index: 2 }]] } },
+	};
+	await act(async () => state().editor.loadWorkflow(workflow));
+	await act(async () => state().editor.handleUpdateNode({ ...merge, name: 'Renamed' }));
+	expect(state().editor.workflowNodes.find((node) => node.id === merge.id)?.name).toBe('Renamed');
+	expect(state().editor.getSerializedWorkflow().connections).toEqual(workflow.connections);
+	expect(state().editor.nodeError).toBe('');
+});
 function Harness() {
 	const [view, setView] = useState<AppView>('dashboard');
 	const editor = useWorkflowEditor(view === 'editor');

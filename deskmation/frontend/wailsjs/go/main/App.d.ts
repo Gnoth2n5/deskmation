@@ -10,9 +10,13 @@ export function CancelSavedExecution(arg1:string):Promise<void>;
 
 export function ChoosePath(arg1:string):Promise<string>;
 
+export function CleanupBinaryFiles(arg1:number):Promise<number>;
+
 export function ClearExecutions():Promise<void>;
 
 export function DeleteCredential(arg1:string):Promise<void>;
+
+export function DeleteDataTable(arg1:string):Promise<void>;
 
 export function DeleteWorkflow(arg1:string):Promise<void>;
 
@@ -28,7 +32,11 @@ export function GetExecution(arg1:string):Promise<model.ExecutionResult>;
 
 export function GetExecutionState(arg1:string):Promise<model.ExecutionState>;
 
+export function GetNodeDatabaseConnection(arg1:model.Node):Promise<model.Credential>;
+
 export function GetStartupError():Promise<string>;
+
+export function GetWebhookBaseURL():Promise<string>;
 
 export function GetWorkflow(arg1:string):Promise<model.Workflow>;
 
@@ -39,6 +47,8 @@ export function HideWindow():Promise<void>;
 export function IsAutoStartEnabled():Promise<boolean>;
 
 export function ListCredentials():Promise<Array<model.CredentialSummary>>;
+
+export function ListDataTables():Promise<Array<model.DataTable>>;
 
 export function ListExecutions(arg1:number):Promise<Array<model.ExecutionSummary>>;
 
@@ -64,6 +74,8 @@ export function RestoreWorkflowVersion(arg1:string,arg2:string):Promise<model.Wo
 
 export function RetryExecution(arg1:string,arg2:boolean,arg3:string):Promise<model.ExecutionResult>;
 
+export function RunDataTable(arg1:model.DataTableRequest):Promise<Array<model.DataRow>>;
+
 export function RunNode(arg1:model.NodeExecutionRequest):Promise<model.ExecutionResult>;
 
 export function RunWorkflow(arg1:model.Workflow):Promise<model.ExecutionResult>;
@@ -71,6 +83,8 @@ export function RunWorkflow(arg1:model.Workflow):Promise<model.ExecutionResult>;
 export function RunWorkflowWithRequest(arg1:model.Workflow,arg2:string):Promise<model.ExecutionResult>;
 
 export function SaveCredential(arg1:model.Credential):Promise<void>;
+
+export function SaveDataTable(arg1:model.DataTable):Promise<model.DataTable>;
 
 export function SaveDraft(arg1:model.Workflow):Promise<model.Workflow>;
 
@@ -81,3 +95,5 @@ export function SetAutoStart(arg1:boolean):Promise<void>;
 export function SetWorkflowActive(arg1:string,arg2:boolean):Promise<model.Workflow>;
 
 export function ShowWindow():Promise<void>;
+
+export function TestDatabaseConnection(arg1:model.Credential):Promise<void>;

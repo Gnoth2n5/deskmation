@@ -6,6 +6,16 @@ export interface BinaryData {
 	temporary?: boolean;
 }
 
+export interface DataTable {
+	id: string;
+	name: string;
+	columns: { name: string; type: string }[];
+}
+export interface DataRow {
+	id: string;
+	values: Record<string, unknown>;
+}
+
 export interface Item {
 	json: Record<string, unknown>;
 	binary?: Record<string, BinaryData>;
@@ -134,7 +144,7 @@ export interface ExecutionSummary {
 	error?: string;
 }
 
-export type DashboardTab = 'workflows' | 'executions' | 'credentials' | 'settings';
+export type DashboardTab = 'workflows' | 'executions' | 'credentials' | 'databases' | 'settings';
 
 export type AppView = 'dashboard' | 'editor';
 
@@ -162,6 +172,9 @@ export interface PropertyDefinition {
 	properties?: PropertyDefinition[];
 	min?: number;
 	max?: number;
+	section?: string;
+	row?: string;
+	noExpression?: boolean;
 }
 
 export interface NodeDescriptor {

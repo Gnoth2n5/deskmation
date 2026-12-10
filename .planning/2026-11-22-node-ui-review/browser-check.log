@@ -1,0 +1,253 @@
+{
+  "http": {
+    "credentials": 6,
+    "parameters": [
+      "Execution Mode",
+      "URL *",
+      "Method *",
+      "Response Format",
+      "Query Parameters (Key-Value Builder)",
+      "Headers (Key-Value Builder)",
+      "Custom Headers (JSON Text)",
+      "Retry on Failure",
+      "Auto-Pagination",
+      "Timeout (ms)",
+      "Fail on HTTP error status",
+      "Response item field",
+      "Pagination mode",
+      "Pagination parameter",
+      "Start value",
+      "Offset step",
+      "Response cursor path",
+      "Page interval (ms)",
+      "Request batch size",
+      "Batch interval (ms)"
+    ],
+    "scroll": {
+      "height": 733,
+      "contentHeight": 3106
+    },
+    "grid": {
+      "columns": "421.797px 8px 546.406px 8px 421.797px",
+      "rows": "817px",
+      "children": [
+        {
+          "class": "editor-input",
+          "x": 17,
+          "y": 66,
+          "width": 421.796875,
+          "height": 817
+        },
+        {
+          "class": "editor-divider",
+          "x": 438.796875,
+          "y": 66,
+          "width": 8,
+          "height": 817
+        },
+        {
+          "class": "node-configuration",
+          "x": 446.796875,
+          "y": 66,
+          "width": 546.40625,
+          "height": 817
+        },
+        {
+          "class": "editor-divider",
+          "x": 993.203125,
+          "y": 66,
+          "width": 8,
+          "height": 817
+        },
+        {
+          "class": "editor-output",
+          "x": 1001.203125,
+          "y": 66,
+          "width": 421.796875,
+          "height": 817
+        }
+      ]
+    }
+  },
+  "validation": {
+    "alert": "URL is required",
+    "invalidFields": 0,
+    "focus": "Execute step",
+    "url": {
+      "y": 845,
+      "scrollBottom": 848
+    }
+  },
+  "keyValue": {
+    "fieldWidth": 514,
+    "scrollWidth": 514,
+    "inputs": [
+      {
+        "width": 224.203125,
+        "right": 698,
+        "label": 0
+      },
+      {
+        "width": 224.203125,
+        "right": 928.203125,
+        "label": 0
+      }
+    ],
+    "right": 977.203125,
+    "expressionControls": 0
+  },
+  "webhook": {
+    "grid": {
+      "columns": "421.797px 8px 546.406px 8px 421.797px",
+      "rows": "595px 222px",
+      "children": [
+        {
+          "class": "editor-input",
+          "x": 17,
+          "y": 66,
+          "width": 421.796875,
+          "height": 595
+        },
+        {
+          "class": "editor-divider",
+          "x": 438.796875,
+          "y": 66,
+          "width": 8,
+          "height": 595
+        },
+        {
+          "class": "form-help",
+          "x": 446.796875,
+          "y": 66,
+          "width": 546.40625,
+          "height": 595
+        },
+        {
+          "class": "node-configuration",
+          "x": 993.203125,
+          "y": 66,
+          "width": 8,
+          "height": 595
+        },
+        {
+          "class": "editor-divider",
+          "x": 1001.203125,
+          "y": 66,
+          "width": 421.796875,
+          "height": 595
+        },
+        {
+          "class": "editor-output",
+          "x": 17,
+          "y": 661,
+          "width": 421.796875,
+          "height": 222
+        }
+      ]
+    },
+    "url": "http://127.0.0.1:5678/webhook/my-webhook"
+  },
+  "form": {
+    "grid": {
+      "columns": "421.797px 8px 546.406px 8px 421.797px",
+      "rows": "595px 222px",
+      "children": [
+        {
+          "class": "editor-input",
+          "x": 17,
+          "y": 66,
+          "width": 421.796875,
+          "height": 595
+        },
+        {
+          "class": "editor-divider",
+          "x": 438.796875,
+          "y": 66,
+          "width": 8,
+          "height": 595
+        },
+        {
+          "class": "form-help",
+          "x": 446.796875,
+          "y": 66,
+          "width": 546.40625,
+          "height": 595
+        },
+        {
+          "class": "node-configuration",
+          "x": 993.203125,
+          "y": 66,
+          "width": 8,
+          "height": 595
+        },
+        {
+          "class": "editor-divider",
+          "x": 1001.203125,
+          "y": 66,
+          "width": 421.796875,
+          "height": 595
+        },
+        {
+          "class": "editor-output",
+          "x": 17,
+          "y": 661,
+          "width": 421.796875,
+          "height": 222
+        }
+      ]
+    },
+    "testAction": 0
+  },
+  "assignments": "Typed assignments\nRule1\nField path *\nFixed\nExpression\nType\nFixed\nExpression\nString\nNumber\nBoolean\nObject\nArray\nValue\nFixed\nExpression\nAdd rule",
+  "code": {
+    "tag": "TEXTAREA",
+    "width": 512,
+    "height": 232
+  },
+  "code1280": {
+    "width": 448,
+    "height": 232
+  },
+  "code1024": {
+    "columns": "495px 495px",
+    "rows": "653px",
+    "children": [
+      {
+        "class": "editor-input",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "class": "editor-divider",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "class": "node-configuration",
+        "x": 512,
+        "y": 98,
+        "width": 495,
+        "height": 653
+      },
+      {
+        "class": "editor-divider",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "class": "editor-output",
+        "x": 17,
+        "y": 98,
+        "width": 495,
+        "height": 653
+      }
+    ]
+  },
+  "pageErrors": []
+}

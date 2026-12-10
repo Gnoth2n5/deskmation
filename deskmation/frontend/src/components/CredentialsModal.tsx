@@ -1,35 +1,56 @@
 import { localizeCredential, t } from '../i18n';
-import { DynamicForm } from './DynamicForm';
+import { DynamicForm, ValidationContext } from './DynamicForm';
 import { getDefaultParameters, validateParameters } from '../editor/formUtils';
+import {
+	databaseDrivers,
+	isDatabaseCredential,
+	createDatabaseConnection,
+	databaseConnectionProperties,
+} from '../editor/databaseConnections';
 import credentialTypes from '../generated/credentialTypes.json';
 import { Button } from './ui/Button';
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Key, Plus, Trash2, ShieldCheck, Check, Edit2 } from 'lucide-react';
+import { X, Key, Database, Plus, Trash2, ShieldCheck, Check, Edit2 } from 'lucide-react';
 import { CredentialSummary, Credential, CredentialTypeDescriptor } from '../types/workflow';
 
 interface CredentialsModalProps {
 	isOpen: boolean;
 	onClose: () => void;
 	onCredentialsChange?: () => void;
+	databaseMode?: boolean;
+	databaseType?: string;
+	initialCredential?: Credential;
+	onSaved?: (credential: Credential) => void;
 }
 
 export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 	isOpen,
 	onClose,
 	onCredentialsChange,
+	databaseMode = false,
+	databaseType,
+	initialCredential,
+	onSaved,
 }) => {
 	const [credentials, setCredentials] = useState<CredentialSummary[]>([]);
 	const [types, setTypes] = useState<CredentialTypeDescriptor[]>(
-		credentialTypes.map(localizeCredential),
+		credentialTypes
+			.filter((type) => isDatabaseCredential(type.type) === databaseMode)
+			.map(localizeCredential),
 	);
 	const [editingCred, setEditingCred] = useState<Credential | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [statusMsg, setStatusMsg] = useState('');
+	const [testing, setTesting] = useState(false);
+	const [statusError, setStatusError] = useState(false);
+	const [showErrors, setShowErrors] = useState(false);
+	const [useURL, setUseURL] = useState(false);
+	const busy = saving || testing;
 	const root = useRef<HTMLDivElement>(null);
 	const dismiss = useRef(() => {});
 	dismiss.current = () => {
-		if (!saving) onClose();
+		if (!busy) onClose();
 	};
 	useEffect(() => {
 		if (!isOpen) return;
@@ -73,11 +94,19 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 		try {
 			if (window.go?.main?.App?.GetCredentialTypes) {
 				const tList = await window.go.main.App.GetCredentialTypes();
-				setTypes((tList || []).map(localizeCredential));
+				setTypes(
+					(tList || [])
+						.filter((type) => isDatabaseCredential(type.type) === databaseMode)
+						.map(localizeCredential),
+				);
 			}
 			if (window.go?.main?.App?.ListCredentials) {
 				const cList = await window.go.main.App.ListCredentials();
-				setCredentials(cList || []);
+				setCredentials(
+					(cList || []).filter(
+						(credential) => isDatabaseCredential(credential.type) === databaseMode,
+					),
+				);
 			}
 		} catch (err) {
 			console.error('Failed to load credentials:', err);
@@ -87,7 +116,19 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 	useEffect(() => {
 		if (isOpen) {
 			loadData();
-			setEditingCred(null);
+			setEditingCred(
+				initialCredential
+					? {
+							...initialCredential,
+							id: initialCredential.id || createDatabaseConnection(initialCredential.type).id,
+						}
+					: databaseType
+						? createDatabaseConnection(databaseType)
+						: null,
+			);
+			setUseURL(Boolean(initialCredential?.data?.connectionString));
+			setShowErrors(false);
+			setStatusError(false);
 			setStatusMsg('');
 		}
 	}, [isOpen]);
@@ -140,11 +181,22 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 	};
 
 	const handleSave = async () => {
-		if (!editingCred || !editingCred.name.trim() || saving) return;
+		if (!editingCred || busy) return;
+		if (!editingCred.name.trim()) {
+			setShowErrors(true);
+			setStatusError(true);
+			setStatusMsg(t('databaseConnections.nameRequired'));
+			return;
+		}
 		const descriptor = types.find((type) => type.type === editingCred.type);
-		const normalized = getDefaultParameters(descriptor?.properties ?? [], editingCred.data ?? {});
-		const errors = validateParameters(descriptor?.properties ?? [], normalized);
+		const fields = databaseMode
+			? databaseConnectionProperties(editingCred, useURL)
+			: (descriptor?.properties ?? []);
+		const normalized = getDefaultParameters(fields, editingCred.data ?? {});
+		const errors = validateParameters(fields, normalized);
+		setShowErrors(true);
 		if (errors.length) {
+			setStatusError(true);
 			setStatusMsg(errors.join('. '));
 			return;
 		}
@@ -156,20 +208,94 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 			} else {
 				throw new Error('The credential service is unavailable.');
 			}
-			setStatusMsg(t('credentialsModal.credentialSaved'));
+			setStatusError(false);
+			setStatusMsg(
+				t(databaseMode ? 'databaseConnections.saved' : 'credentialsModal.credentialSaved'),
+			);
+			onSaved?.({ ...editingCred, data: normalized });
+			if (databaseMode) onClose();
 			setTimeout(() => setStatusMsg(''), 2000);
 			loadData();
 			setEditingCred(null);
 			onCredentialsChange?.();
 		} catch (err) {
 			console.error(err);
-			setStatusMsg(t('credentialsModal.credentialCouldNotBeSavedTryAgain'));
+			setStatusError(true);
+			setStatusMsg(
+				t(
+					databaseMode
+						? 'databaseConnections.saveFailed'
+						: 'credentialsModal.credentialCouldNotBeSavedTryAgain',
+				),
+			);
 		} finally {
 			setSaving(false);
 		}
 	};
 
 	const activeTypeDesc = types.find((t) => t.type === editingCred?.type);
+	const fields =
+		editingCred && databaseMode
+			? databaseConnectionProperties(editingCred, useURL)
+			: (activeTypeDesc?.properties ?? []);
+	const handleTest = async () => {
+		if (!editingCred || busy) return;
+		const data = getDefaultParameters(fields, editingCred.data ?? {});
+		const errors = validateParameters(fields, data);
+		setShowErrors(true);
+		if (errors.length) {
+			setStatusError(true);
+			setStatusMsg(errors.join('. '));
+			return;
+		}
+		setTesting(true);
+		setStatusMsg('');
+		try {
+			if (!window.go?.main?.App?.TestDatabaseConnection)
+				throw new Error(t('databaseConnections.nativeRequired'));
+			await window.go.main.App.TestDatabaseConnection({ ...editingCred, data });
+			setStatusError(false);
+			setStatusMsg(t('databaseConnections.testSuccess'));
+		} catch (error) {
+			setStatusError(true);
+			setStatusMsg(
+				error instanceof Error
+					? error.message
+					: typeof error === 'string'
+						? error
+						: t('databaseConnections.testFailed'),
+			);
+		} finally {
+			setTesting(false);
+		}
+	};
+
+	const actions = editingCred && (
+		<div className="database-actions flex justify-end gap-2">
+			{databaseMode && (
+				<Button
+					variant="secondary"
+					size="sm"
+					loading={testing}
+					disabled={busy}
+					onClick={() => void handleTest()}
+				>
+					{t('databaseConnections.test')}
+				</Button>
+			)}
+			<Button
+				variant="secondary"
+				size="sm"
+				disabled={busy}
+				onClick={() => (databaseMode ? onClose() : setEditingCred(null))}
+			>
+				{t('generic.cancel')}
+			</Button>
+			<Button variant="primary" size="sm" loading={saving} disabled={busy} onClick={handleSave}>
+				{t(databaseMode ? 'databaseConnections.save' : 'credentials.save')}
+			</Button>
+		</div>
+	);
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
@@ -177,8 +303,8 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 				ref={root}
 				role="dialog"
 				aria-modal="true"
-				aria-label={t('credentialsModal.credentials')}
-				className="bg-slate-900 border border-slate-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
+				aria-label={t(databaseMode ? 'databaseConnections.title' : 'credentialsModal.credentials')}
+				className="database-connection-dialog bg-slate-900 border border-slate-800 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]"
 			>
 				{/* Header */}
 				<div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-950/60">
@@ -188,18 +314,24 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 						</div>
 						<div>
 							<h2 className="text-sm font-semibold text-slate-100">
-								{t('credentialsModal.credentials')}
+								{t(databaseMode ? 'databaseConnections.title' : 'credentialsModal.credentials')}
 							</h2>
 							<p className="text-xs text-slate-400">
-								{t('credentialsModal.storeCredentialsSecurelyAndReuseThemInNodes')}
+								{t(
+									databaseMode
+										? 'databaseConnections.description'
+										: 'credentialsModal.storeCredentialsSecurelyAndReuseThemInNodes',
+								)}
 							</p>
 						</div>
 					</div>
 					<Button
 						variant="ghost"
 						size="icon"
-						aria-label={t('credentialsModal.closeCredentials')}
-						disabled={saving}
+						aria-label={t(
+							databaseMode ? 'databaseConnections.close' : 'credentialsModal.closeCredentials',
+						)}
+						disabled={busy}
 						onClick={onClose}
 					>
 						<X className="w-4 h-4" />
@@ -214,7 +346,10 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 					className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-5 flex flex-col gap-5 text-xs"
 				>
 					{statusMsg && (
-						<div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-2">
+						<div
+							role={statusError ? 'alert' : 'status'}
+							className={`p-2.5 rounded-lg border flex items-center gap-2 ${statusError ? 'border-rose-500/20 text-rose-300' : 'border-emerald-500/20 text-emerald-400'}`}
+						>
 							<Check className="w-4 h-4" />
 							<span>{statusMsg}</span>
 						</div>
@@ -226,92 +361,147 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 							<div className="flex items-center justify-between">
 								<span className="font-semibold text-sky-400 text-sm">
 									{credentials.some((c) => c.id === editingCred.id)
-										? t('credentialsModal.editCredential')
-										: t('credentials.create')}
+										? t(
+												databaseMode
+													? 'databaseConnections.edit'
+													: 'credentialsModal.editCredential',
+											)
+										: t(databaseMode ? 'databaseConnections.create' : 'credentials.create')}
 								</span>
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled={saving}
-									onClick={() => setEditingCred(null)}
-								>
-									{t('credentialsModal.backToList')}
-								</Button>
+								{(!databaseMode || (!initialCredential?.id && !databaseType)) && (
+									<Button
+										variant="ghost"
+										size="sm"
+										disabled={busy}
+										onClick={() => setEditingCred(null)}
+									>
+										{t(databaseMode ? 'databaseConnections.back' : 'credentialsModal.backToList')}
+									</Button>
+								)}
 							</div>
 
 							{/* Name */}
 							<div className="flex flex-col gap-1.5">
-								<label className="text-slate-300 font-medium">
-									{t('credentialsModal.credentialName')}
+								<label htmlFor="connection-name" className="text-slate-300 font-medium">
+									{t(databaseMode ? 'databaseConnections.name' : 'credentialsModal.credentialName')}
 								</label>
 								<input
+									id="connection-name"
+									aria-invalid={showErrors && !editingCred.name.trim() ? true : undefined}
 									type="text"
-									disabled={saving}
+									disabled={busy}
 									value={editingCred.name}
 									onChange={(e) => setEditingCred({ ...editingCred, name: e.target.value })}
-									placeholder={t('credentialsModal.myApiCredential')}
+									placeholder={t(
+										databaseMode
+											? 'databaseConnections.namePlaceholder'
+											: 'credentialsModal.myApiCredential',
+									)}
 									className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
 								/>
 							</div>
 
 							{/* Type */}
-							<div className="flex flex-col gap-1.5">
-								<label className="text-slate-300 font-medium">
-									{t('credentialsModal.credentialType')}
-								</label>
-								<select
-									disabled={saving}
-									value={editingCred.type}
-									onChange={(e) =>
-										setEditingCred({
-											...editingCred,
-											type: e.target.value,
-											data: {},
-										})
-									}
-									className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
-								>
-									{types.map((t) => (
-										<option key={t.type} value={t.type}>
-											{t.displayName}
-										</option>
-									))}
-								</select>
-								{activeTypeDesc && (
-									<p className="text-[11px] text-slate-400 italic">{activeTypeDesc.description}</p>
-								)}
-							</div>
+							{!databaseMode && (
+								<div className="flex flex-col gap-1.5">
+									<label className="text-slate-300 font-medium">
+										{t('credentialsModal.credentialType')}
+									</label>
+									<select
+										disabled={busy}
+										value={editingCred.type}
+										onChange={(e) =>
+											setEditingCred({
+												...editingCred,
+												type: e.target.value,
+												data: {},
+											})
+										}
+										className="w-full bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-sky-500"
+									>
+										{types.map((t) => (
+											<option key={t.type} value={t.type}>
+												{t.displayName}
+											</option>
+										))}
+									</select>
+									{activeTypeDesc && (
+										<p className="text-[11px] text-slate-400 italic">
+											{activeTypeDesc.description}
+										</p>
+									)}
+								</div>
+							)}
+							{databaseMode && (
+								<p className="form-help">
+									{activeTypeDesc?.displayName}
+									{initialCredential?.id && <> — {t('databaseConnections.sharedEdit')}</>}
+								</p>
+							)}
+							{databaseMode && editingCred.type !== 'sqliteConnection' && (
+								<details className="form-section" open={useURL}>
+									<summary>{t('propertyPanel.options')}</summary>
+									<label className="database-url-option">
+										<input
+											type="checkbox"
+											checked={useURL}
+											disabled={busy}
+											onChange={(event) => {
+												setUseURL(event.target.checked);
+												setStatusMsg('');
+												if (!event.target.checked)
+													setEditingCred({
+														...editingCred,
+														data: { ...editingCred.data, connectionString: '' },
+													});
+											}}
+										/>
+										{t('databaseConnections.useURL')}
+									</label>
+								</details>
+							)}
 
-							<fieldset disabled={saving}>
-								<DynamicForm
-									properties={activeTypeDesc?.properties ?? []}
-									values={editingCred.data ?? {}}
-									onChange={(key, value) =>
-										setEditingCred({ ...editingCred, data: { ...editingCred.data, [key]: value } })
-									}
-								/>
-							</fieldset>
+							<ValidationContext.Provider value={showErrors}>
+								<fieldset disabled={busy}>
+									<DynamicForm
+										properties={fields}
+										values={editingCred.data ?? {}}
+										onChange={(key, value) => {
+											setStatusMsg('');
+											setEditingCred({
+												...editingCred,
+												data: { ...editingCred.data, [key]: value },
+											});
+										}}
+									/>
+								</fieldset>
+							</ValidationContext.Provider>
 
-							<div className="flex justify-end gap-2 mt-2">
-								<Button
-									variant="secondary"
-									size="sm"
-									disabled={saving}
-									onClick={() => setEditingCred(null)}
-								>
-									{t('generic.cancel')}
-								</Button>
-								<Button
-									variant="primary"
-									size="sm"
-									loading={saving}
-									disabled={saving}
-									onClick={handleSave}
-								>
-									{t('credentials.save')}
-								</Button>
-							</div>
+							{!databaseMode && actions}
 						</div>
+					) : databaseMode ? (
+						<section className="database-driver-picker">
+							<h3>{t('databaseConnections.selectDatabase')}</h3>
+							<p className="form-help">{t('databaseConnections.chooseHelp')}</p>
+							<div className="database-driver-grid">
+								{databaseDrivers.map((driver) => (
+									<Button
+										key={driver.type}
+										className="database-driver-card"
+										variant="secondary"
+										onClick={() => {
+											setEditingCred(createDatabaseConnection(driver.type));
+											setUseURL(false);
+											setStatusMsg('');
+											setShowErrors(false);
+										}}
+									>
+										<Database aria-hidden="true" />
+										<span>{driver.name}</span>
+									</Button>
+								))}
+							</div>
+						</section>
 					) : (
 						/* Credentials List */
 						<div className="flex flex-col gap-3">
@@ -319,7 +509,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 								<span className="text-slate-400 font-medium">
 									{t('credentialsModal.listCount', { count: credentials.length })}
 								</span>
-								<Button variant="primary" size="sm" disabled={saving} onClick={handleStartCreate}>
+								<Button variant="primary" size="sm" disabled={busy} onClick={handleStartCreate}>
 									<Plus className="w-3.5 h-3.5" />
 									<span>{t('credentials.create')}</span>
 								</Button>
@@ -352,7 +542,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 													size="icon"
 													aria-label={t('credentialsModal.editCredential2', { p0: cred.name })}
 													loading={loading}
-													disabled={saving}
+													disabled={busy}
 													onClick={() => handleStartEdit(cred)}
 													title={t('credentialsModal.editCredential')}
 												>
@@ -362,7 +552,7 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 													variant="danger"
 													size="icon"
 													aria-label={t('credentialsModal.deleteCredential', { p0: cred.name })}
-													disabled={saving}
+													disabled={busy}
 													onClick={() => handleDelete(cred.id)}
 													title={t('credentialsModal.deleteCredential')}
 												>
@@ -376,6 +566,9 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 						</div>
 					)}
 				</div>
+				{databaseMode && editingCred && (
+					<footer className="database-dialog-actions">{actions}</footer>
+				)}
 			</div>
 		</div>
 	);

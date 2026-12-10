@@ -21,16 +21,19 @@ func EvaluateCondition(item model.Item, all []model.Item, ctx *model.ExecutionCo
 			return false, err
 		}
 	}
-	right, err := expr.EvaluateValue(rule.Value, item, all, ctx)
-	if err != nil {
-		return false, err
-	}
 	operation := rule.Operation
 	if operation == "exists" {
 		return left != nil, nil
 	}
 	if operation == "notExists" {
 		return left == nil, nil
+	}
+	if operation == "isEmpty" || operation == "isNotEmpty" {
+		return EvaluateSingle(map[string]interface{}{"value": left}, "value", operation, ""), nil
+	}
+	right, err := expr.EvaluateValue(rule.Value, item, all, ctx)
+	if err != nil {
+		return false, err
 	}
 	leftText, rightText := fmt.Sprint(left), fmt.Sprint(right)
 	if rule.IgnoreCase {

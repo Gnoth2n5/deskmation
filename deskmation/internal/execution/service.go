@@ -49,6 +49,8 @@ func (s *Service) SetNodeNotifier(notify func(string, model.NodeExecutionResult)
 	s.onNode = notify
 }
 
+func (s *Service) WebhookBaseURL() string { s.mu.Lock(); defer s.mu.Unlock(); return s.resumeBaseURL }
+
 func (s *Service) ValidateWorkflow(wf *model.Workflow) error {
 	_, _, err := s.engine.ExecutionSignatures(wf)
 	return err

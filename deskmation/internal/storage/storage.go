@@ -15,8 +15,9 @@ import (
 
 // Storage quản lý lưu trữ SQLite cục bộ
 type Storage struct {
-	db    *sql.DB
-	vault *vault.Vault
+	binaryDir string
+	db        *sql.DB
+	vault     *vault.Vault
 }
 
 // NewStorage khởi tạo database SQLite tại đường dẫn chỉ định
@@ -35,7 +36,7 @@ func NewStorage(dbPath string) (*Storage, error) {
 	}
 	db.SetMaxOpenConns(1)
 
-	s := &Storage{db: db}
+	s := &Storage{db: db, binaryDir: filepath.Join(dir, "temp")}
 	if err := s.initSchema(); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("Storage operation failed: %w", err)
@@ -84,6 +85,9 @@ func (s *Storage) initSchema() error {
 	);
 	`
 	if _, err := s.db.Exec(query); err != nil {
+		return err
+	}
+	if err := s.initDataTables(); err != nil {
 		return err
 	}
 	return s.initVersions()

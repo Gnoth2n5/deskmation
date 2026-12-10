@@ -70,6 +70,24 @@ func Bind(vm *goja.Runtime, current model.Item, all []model.Item, ctx *model.Exe
 	_ = inputItem.Set("pairedItem", current.PairedItem)
 	_ = input.Set("item", inputItem)
 	_ = vm.Set("$input", input)
+	_ = vm.Set("$getWorkflowStaticData", func(call goja.FunctionCall) goja.Value {
+		if ctx == nil {
+			return fail(fmt.Errorf("Workflow state is unavailable"))
+		}
+		scope := call.Argument(0).String()
+		key := "global"
+		if scope == "node" {
+			key = "node:" + ctx.CurrentNodeID
+		} else if scope != "global" {
+			return fail(fmt.Errorf("Use global or node workflow state"))
+		}
+		data, ok := ctx.StaticData[key].(map[string]interface{})
+		if !ok {
+			data = map[string]interface{}{}
+			ctx.StaticData[key] = data
+		}
+		return vm.ToValue(data)
+	})
 
 	lookup := func(name string) (string, error) {
 		if ctx != nil && ctx.Workflow != nil {
